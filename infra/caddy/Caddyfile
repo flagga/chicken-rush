@@ -7,9 +7,11 @@
 {$SITE_ADDRESS:localhost} {
 	encode zstd gzip
 
+	# Private API responses must never be cached; replace whatever Laravel sends.
 	handle /api/* {
-		header Cache-Control "no-store"
-		reverse_proxy api:8000
+		reverse_proxy api:8000 {
+			header_down Cache-Control "no-store"
+		}
 	}
 
 	handle /up {
