@@ -1,0 +1,22 @@
+{
+  "name": "@chicken-rush/game-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@chicken-rush/game-core": "0.1.0",
+    "@chicken-rush/protocol": "0.1.0",
+    "@colyseus/core": "0.18.30",
+    "@colyseus/schema": "5.0.52",
+    "@colyseus/ws-transport": "0.18.5",
+    "express": "5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6"
+  }
+}

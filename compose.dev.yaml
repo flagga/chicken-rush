@@ -1,0 +1,22 @@
+# Development overrides: bind-mount sources, expose api/game on localhost for the Vite dev server.
+# Usage: docker compose -f compose.yaml -f compose.dev.yaml up
+services:
+  api:
+    build:
+      target: dev
+    volumes:
+      - ./apps/api:/repo/apps/api
+      - ./packages/protocol:/repo/packages/protocol:ro
+      - ./levels:/repo/levels:ro
+      - sqlite-data:/var/lib/chicken-rush
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  game:
+    command: ["node", "--watch", "apps/game-server/src/index.ts"]
+    volumes:
+      - ./packages:/repo/packages:ro
+      - ./apps/game-server/src:/repo/apps/game-server/src:ro
+      - ./levels:/repo/levels:ro
+    ports:
+      - "127.0.0.1:2567:2567"

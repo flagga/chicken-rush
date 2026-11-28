@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.13.1
+          cache: npm
+      - run: npm ci
+      - run: npm run ci
+
+  php:
+    runs-on: ubuntu-latest
+    container: dunglas/frankenphp:1.14.0-php8.4-alpine
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - run: wget -qO /usr/local/bin/composer https://getcomposer.org/download/2.10.3/composer.phar && chmod +x /usr/local/bin/composer
+      - run: composer install --no-interaction --prefer-dist
+      - run: vendor/bin/pint --test
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan test
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
+        env:
+          APP_KEY: ci
+          GAME_SERVICE_SECRET: ci

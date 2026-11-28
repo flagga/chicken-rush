@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+.git
+.github
+docs
+tests/e2e
+apps/api/vendor
+apps/api/.env
+apps/api/storage/logs/*
+apps/api/storage/framework/cache/*
+apps/api/storage/framework/sessions/*
+apps/api/storage/framework/views/*
+apps/api/database/*.sqlite*
+**/.DS_Store
+.env

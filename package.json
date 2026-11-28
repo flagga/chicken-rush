@@ -1,0 +1,35 @@
+{
+  "name": "chicken-rush",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "workspaces": [
+    "packages/protocol",
+    "packages/game-core",
+    "apps/game-server",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w @chicken-rush/web",
+    "dev:game": "npm run dev -w @chicken-rush/game-server",
+    "build": "npm run build -w @chicken-rush/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "gen:schema": "node packages/protocol/scripts/generate-schemas.ts",
+    "check:schema": "node packages/protocol/scripts/generate-schemas.ts --check",
+    "validate:data": "node packages/protocol/scripts/validate-data.ts",
+    "ci": "npm run lint && npm run typecheck && npm run check:schema && npm run validate:data && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "eslint": "10.16.0",
+    "eslint-plugin-vue": "10.12.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "../schema/game-config.schema.json",
+  "version": "2026.11-draft.1",
+  "status": "draft",
+  "economy": {
+    "startingCoins": 0,
+    "rewardPerCorrectGuess": 100,
+    "rewardPerCompletedRound": 200
+  },
+  "quiz": {
+    "rounds": 5,
+    "questionsPerRound": 2,
+    "targetsPerQuestion": 3,
+    "optionsPerQuestion": 4,
+    "minEligiblePlayers": 4
+  },
+  "attributes": {
+    "permanentCap": 0.35,
+    "list": [
+      { "id": "speed", "label": "Geschwindigkeit", "base": 240, "unit": "px/s" },
+      { "id": "jump", "label": "Sprungkraft", "base": 100, "unit": "px Sprunghöhe" },
+      { "id": "stamina", "label": "Ausdauer", "base": 100, "unit": "Einheiten" },
+      { "id": "regeneration", "label": "Regeneration", "base": 20, "unit": "Einheiten/s" },
+      { "id": "acceleration", "label": "Beschleunigung", "base": 1200, "unit": "px/s²" },
+      { "id": "agility", "label": "Agilität", "base": 800, "unit": "px/s² Luftsteuerung" }
+    ]
+  },
+  "training": {
+    "bonusPerLevel": 0.05,
+    "levelPrices": [150, 250, 400, 600, 850]
+  },
+  "physics": {
+    "tickRate": 60,
+    "gravity": 1400,
+    "maxFallSpeed": 900,
+    "sprintMultiplier": 1.45,
+    "sprintStaminaCostPerSecond": 30,
+    "staminaRegenDelay": 0.5,
+    "sprintRestartFraction": 0.15,
+    "coyoteTime": 0.1,
+    "jumpBuffer": 0.1,
+    "jumpCutMultiplier": 0.5,
+    "iceControlFactor": 0.2,
+    "respawnDelay": 0.4,
+    "refillStaminaOnRespawn": true,
+    "collider": { "width": 28, "height": 36 }
+  },
+  "combat": {
+    "itemCooldown": 0.75,
+    "knockbackProtection": 1,
+    "respawnProtection": 2,
+    "flap": { "cooldown": 2, "range": 48, "knockbackX": 220, "knockbackY": 120 }
+  },
+  "race": {
+    "timeLimitSeconds": 480,
+    "countdownSeconds": 3
+  },
+  "equipment": [
+    { "id": "turbo_shoes", "name": "Turbo-Treter", "slot": "shoes", "price": 800, "description": "Geschwindigkeit +15 %", "attributeBonuses": { "speed": 0.15 } },
+    { "id": "mountain_boots", "name": "Bergsteiger-Stiefel", "slot": "shoes", "price": 800, "description": "Sprunghöhe +15 %", "attributeBonuses": { "jump": 0.15 } },
+    { "id": "flip_flops", "name": "Flip-Flops", "slot": "shoes", "price": 500, "description": "Beschleunigung +15 %", "attributeBonuses": { "acceleration": 0.15 } },
+    { "id": "ice_claws", "name": "Magnet-Krallen", "slot": "shoes", "price": 550, "description": "Agilität +15 %", "attributeBonuses": { "agility": 0.15 } },
+    { "id": "sports_jersey", "name": "Sporttrikot", "slot": "body", "price": 600, "description": "Ausdauer +20 %", "attributeBonuses": { "stamina": 0.2 } },
+    { "id": "aero_wings", "name": "Aerodynamische Flügel", "slot": "body", "price": 500, "description": "Agilität +10 %", "attributeBonuses": { "agility": 0.1 } },
+    { "id": "double_wings", "name": "Superhelden-Cape", "slot": "body", "price": 900, "description": "Ein zusätzlicher Luftsprung je Bodenberührung", "airJumps": 1 },
+    { "id": "eggshell_helmet", "name": "Eierschalenhelm", "slot": "head", "price": 400, "description": "Absorbiert den ersten gegnerischen Treffer im Rennen", "absorbHits": 1 },
+    { "id": "headphones", "name": "Motivationskopfhörer", "slot": "head", "price": 500, "description": "Regeneration +20 %", "attributeBonuses": { "regeneration": 0.2 } },
+    { "id": "racing_glasses", "name": "Rennbrille", "slot": "accessory", "price": 400, "description": "Beschleunigung +10 %", "attributeBonuses": { "acceleration": 0.1 } },
+    { "id": "sweatband", "name": "Schweißband", "slot": "accessory", "price": 350, "description": "Ausdauer +10 %", "attributeBonuses": { "stamina": 0.1 } },
+    { "id": "lucky_feather", "name": "Glücksfeder", "slot": "accessory", "price": 450, "description": "Sprunghöhe +10 %", "attributeBonuses": { "jump": 0.1 } }
+  ],
+  "specialItems": [
+    { "id": "nitro", "name": "Hühner-Nitro", "price": 350, "category": "mobility", "description": "3 s +30 % Laufgeschwindigkeit", "effect": { "type": "speed_boost", "duration": 3, "multiplier": 1.3, "maxTotalMultiplier": 1.75 } },
+    { "id": "corn", "name": "Power-Mais", "price": 200, "category": "mobility", "description": "Ausdauer vollständig auffüllen", "effect": { "type": "refill_stamina" } },
+    { "id": "bubble", "name": "Schutzblase", "price": 300, "category": "defensive", "description": "5 s Schutz gegen gegnerische Treffer", "effect": { "type": "protection_bubble", "duration": 5 } },
+    { "id": "angel_feather", "name": "Engelsfeder", "price": 300, "category": "mobility", "description": "Ein zusätzlicher Luftsprung", "effect": { "type": "extra_air_jump", "maxReserved": 1 } },
+    { "id": "parachute", "name": "Mini-Fallschirm", "price": 250, "category": "mobility", "description": "Bis 3 s reduzierte Fallgeschwindigkeit", "effect": { "type": "parachute", "duration": 3, "maxFallSpeed": 150 } },
+    { "id": "egg", "name": "Eiergranate", "price": 250, "category": "offensive", "description": "Vorwärts geworfenes Ei, Rückstoß bei Treffer", "effect": { "type": "projectile", "speed": 420, "range": 320, "knockbackX": 260, "knockbackY": 160 } },
+    { "id": "banana", "name": "Bananenschale", "price": 200, "category": "offensive", "description": "Hinter dem Huhn platziert, erstes Opfer rutscht aus", "effect": { "type": "trap", "lifetime": 12, "slipDuration": 0.8 } },
+    { "id": "cluck_bomb", "name": "Gackerbombe", "price": 400, "category": "offensive", "description": "Rückstoß im Nahbereich", "effect": { "type": "area_knockback", "radius": 100, "knockbackX": 300, "knockbackY": 220 } },
+    { "id": "freeze", "name": "Schockfroster", "price": 350, "category": "offensive", "description": "Getroffenes Huhn 2 s auf 70 % Bewegungsgeschwindigkeit", "effect": { "type": "slow", "duration": 2, "speedMultiplier": 0.7, "range": 320 } },
+    { "id": "feather_storm", "name": "Federsturm", "price": 300, "category": "offensive", "description": "1,5 s Federn am Bildrand", "effect": { "type": "vision", "duration": 1.5, "range": 400 } },
+    { "id": "power_flap", "name": "Hühnerfaust", "price": 250, "category": "offensive", "description": "Verstärkter Flügelschlag", "effect": { "type": "power_flap", "knockbackX": 380, "knockbackY": 160 } },
+    { "id": "shield", "name": "Anti-Gacker-Schild", "price": 300, "category": "defensive", "description": "Absorbiert den nächsten Angriff, max. 8 s aktiv", "effect": { "type": "shield", "duration": 8 } },
+    { "id": "rubber_rope", "name": "Gummiseil", "price": 400, "category": "offensive", "description": "Zieht das nächste sichtbare Huhn vor dir kurz zurück", "effect": { "type": "pull", "range": 600, "pullSpeed": 450, "duration": 0.4 } }
+  ]
+}
