@@ -1,0 +1,68 @@
+{
+  "$schema": "../packages/protocol/schema/level.schema.json",
+  "id": "test-track",
+  "version": 1,
+  "name": "M1 Physik-Teststrecke",
+  "kind": "training",
+  "bounds": { "width": 5000, "height": 1200 },
+  "spawn": { "x": 100, "y": 1000 },
+  "solids": [
+    { "x": 0, "y": 1000, "w": 700, "h": 200 },
+    { "x": 400, "y": 940, "w": 120, "h": 60 },
+
+    { "x": 810, "y": 1000, "w": 490, "h": 200 },
+
+    { "x": 1300, "y": 1000, "w": 600, "h": 200, "surface": "conveyor", "conveyorSpeed": -80 },
+    { "x": 1900, "y": 1000, "w": 400, "h": 200, "surface": "ice" },
+
+    { "x": 1340, "y": 895, "w": 120, "h": 16, "oneWay": true },
+    { "x": 1510, "y": 825, "w": 120, "h": 16, "oneWay": true },
+    { "x": 1680, "y": 755, "w": 120, "h": 16, "oneWay": true },
+    { "x": 1850, "y": 755, "w": 600, "h": 16, "surface": "conveyor", "conveyorSpeed": 120 },
+
+    { "x": 2400, "y": 1000, "w": 500, "h": 200 },
+    { "x": 2620, "y": 930, "w": 110, "h": 16, "oneWay": true },
+    { "x": 2770, "y": 860, "w": 110, "h": 16, "oneWay": true },
+    { "x": 2620, "y": 790, "w": 110, "h": 16, "oneWay": true },
+    { "x": 2770, "y": 720, "w": 110, "h": 16, "oneWay": true },
+    { "x": 2620, "y": 650, "w": 110, "h": 16, "oneWay": true },
+    { "x": 2770, "y": 580, "w": 110, "h": 16, "oneWay": true },
+    { "x": 2900, "y": 500, "w": 300, "h": 700 },
+
+    { "x": 3700, "y": 500, "w": 300, "h": 700 },
+    { "x": 4000, "y": 1000, "w": 1000, "h": 200 }
+  ],
+  "movingPlatforms": [
+    { "id": "gap-lift", "x": 3220, "y": 500, "w": 120, "h": 16, "motion": { "path": [{ "x": 0, "y": 0 }, { "x": 340, "y": 0 }], "period": 5 } }
+  ],
+  "hazards": [
+    { "id": "spikes-ledge", "kind": "spikes", "x": 3840, "y": 484, "w": 40, "h": 16 },
+    { "id": "saw-ledge", "kind": "saw", "x": 3930, "y": 440, "w": 30, "h": 30, "motion": { "path": [{ "x": 0, "y": 0 }, { "x": 0, "y": -100 }], "period": 2 } }
+  ],
+  "checkpoints": [
+    { "id": "cp-routes", "order": 1, "x": 1180, "y": 600, "w": 40, "h": 400, "spawn": { "x": 1240, "y": 1000 } },
+    { "id": "cp-shaft", "order": 2, "x": 2520, "y": 600, "w": 40, "h": 400, "spawn": { "x": 2580, "y": 1000 } },
+    { "id": "cp-lift", "order": 3, "x": 2960, "y": 380, "w": 40, "h": 120, "spawn": { "x": 3040, "y": 500 } },
+    { "id": "cp-ledge", "order": 4, "x": 3720, "y": 380, "w": 40, "h": 120, "spawn": { "x": 3780, "y": 500 } }
+  ],
+  "finish": { "x": 4800, "y": 860, "w": 60, "h": 140 },
+  "progressPath": [
+    { "x": 100, "y": 982 },
+    { "x": 2750, "y": 982 },
+    { "x": 2750, "y": 482 },
+    { "x": 4000, "y": 482 },
+    { "x": 4050, "y": 982 },
+    { "x": 4830, "y": 982 }
+  ],
+  "decorations": [
+    { "kind": "label", "label": "Sprung üben", "x": 380, "y": 880, "w": 160, "h": 30 },
+    { "kind": "label", "label": "Abgrund", "x": 700, "y": 940, "w": 110, "h": 30 },
+    { "kind": "label", "label": "Förderband ←", "x": 1450, "y": 1030, "w": 200, "h": 30 },
+    { "kind": "label", "label": "Eis", "x": 2050, "y": 1030, "w": 100, "h": 30 },
+    { "kind": "label", "label": "Hohe Route (Sprungkraft ≥ +15 %)", "x": 1340, "y": 700, "w": 300, "h": 30 },
+    { "kind": "label", "label": "Förderband →", "x": 2050, "y": 715, "w": 200, "h": 30 },
+    { "kind": "label", "label": "Schacht", "x": 2680, "y": 540, "w": 120, "h": 30 },
+    { "kind": "label", "label": "Lift abwarten", "x": 3300, "y": 430, "w": 160, "h": 30 },
+    { "kind": "label", "label": "Ziel", "x": 4790, "y": 820, "w": 80, "h": 30 }
+  ]
+}
