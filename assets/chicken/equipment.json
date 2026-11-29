@@ -42,6 +42,10 @@
           "attach": "footBack",
           "z": 15
         }
+      ],
+      "hides": [
+        "footFront",
+        "footBack"
       ]
     },
     "ice_claws": {
@@ -79,6 +83,10 @@
           "attach": "wingBack",
           "z": 11
         }
+      ],
+      "hides": [
+        "wingFront",
+        "wingBack"
       ]
     },
     "double_wings": {
@@ -108,7 +116,7 @@
         {
           "texture": "item_headphones",
           "attach": "head",
-          "z": 57
+          "z": 53
         }
       ]
     },
@@ -117,8 +125,12 @@
         {
           "texture": "item_racing_glasses",
           "attach": "face",
-          "z": 56
+          "z": 51,
+          "scale": 1.16
         }
+      ],
+      "hides": [
+        "eyes"
       ]
     },
     "sweatband": {
@@ -135,7 +147,8 @@
         {
           "texture": "item_lucky_feather",
           "attach": "head",
-          "z": 55
+          "z": 53,
+          "offset": { "x": 5, "y": 4 }
         }
       ]
     }
@@ -164,7 +177,7 @@
         {
           "texture": "cosmetic_monocle",
           "attach": "face",
-          "z": 55
+          "z": 51
         }
       ]
     },
@@ -173,8 +186,13 @@
         {
           "texture": "cosmetic_sunglasses",
           "attach": "face",
-          "z": 55
+          "z": 51,
+          "offset": { "x": 0, "y": -7 },
+          "scale": 1.06
         }
+      ],
+      "hides": [
+        "eyes"
       ]
     },
     "flower": {
