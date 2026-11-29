@@ -4,7 +4,8 @@ import { z } from 'zod';
  * Data model of the modular chicken (see ASSET_SPEC.md). Three files, kept apart from game logic:
  *  - rig.json        bones (hierarchy + pivots), body parts, attachment points
  *  - animations.json keyframe animations per bone, optional texture swaps per part
- *  - equipment.json  which PNG layers every item, cosmetic and hairstyle adds, where they attach, what they hide
+ *  - equipment.json  one template per equipment slot (layers, attachment points, replaced parts, regions), the items
+ *                    using them, and the hairstyles
  *
  * Convention: every part and item PNG is drawn on the same canvas (e.g. 512×512) in the rest pose. All coordinates
  * (pivots, offsets) are canvas pixels with the origin top-left and y pointing down; rotations in degrees, clockwise.
@@ -114,22 +115,153 @@ const Layer = z.strictObject({
 });
 export type VisualLayer = z.output<typeof Layer>;
 
-const VisualItem = z.strictObject({
-  layers: z.array(Layer).min(1),
+/** Placeholder in template texture names, replaced by the item id: "item_{id}" → "item_rocket_pack". */
+export const ITEM_ID_TOKEN = '{id}';
+const texturePattern = z
+  .string()
+  .regex(/^[a-z0-9_{}]+$/)
+  .refine((v) => v.includes(ITEM_ID_TOKEN), `texture pattern must contain ${ITEM_ID_TOKEN}`);
+
+/** Area of the canvas the artwork of a template layer must stay inside (canvas px), so all variants fit alike. */
+const Region = z.strictObject({ x: z.number(), y: z.number(), width: z.number().positive(), height: z.number().positive() });
+export type Region = z.output<typeof Region>;
+
+const TemplateLayer = z.strictObject({
+  key: id,
+  texture: texturePattern,
+  attach: AttachmentId,
+  z: z.number(),
+  offset: vec.default({ x: 0, y: 0 }),
+  rotation: z.number().default(0),
+  scale: z.number().positive().default(1),
+  /** Optional layers are skipped when an item has no PNG for them (e.g. backpack straps). */
+  optional: z.boolean().default(false),
+  /** Only drawn while one of these animations plays (e.g. the opened glider while gliding). */
+  visibleIn: z.array(id).optional(),
+  region: Region.optional(),
+});
+
+/** Swaps the PNG of a body part while worn; the part keeps its bone, pivot and drawing order (legs, feet). */
+const TemplateReplacement = z.strictObject({
+  part: id,
+  texture: texturePattern,
+  optional: z.boolean().default(false),
+  region: Region.optional(),
+});
+
+/**
+ * One fixed shape per equipment slot. Every item of the slot uses the same layers, attachment points and regions,
+ * so new variants only need new PNGs, never new positioning.
+ */
+const Template = z.strictObject({
+  label: z.string().min(1),
+  layers: z.array(TemplateLayer).default([]),
+  replaces: z.array(TemplateReplacement).default([]),
   /** Hidden while worn: part ids (e.g. "comb") or "hair" for every hairstyle layer (helmets). */
   hides: z.array(id).default([]),
 });
-export type VisualItem = z.output<typeof VisualItem>;
+export type EquipmentTemplate = z.output<typeof Template>;
+
+/** Per-item fine tuning of a template layer; meant for small corrections only. */
+const LayerAdjust = z.strictObject({
+  offset: vec.optional(),
+  rotation: z.number().optional(),
+  scale: z.number().positive().optional(),
+  z: z.number().optional(),
+  visibleIn: z.array(id).optional(),
+});
+export type LayerAdjust = z.output<typeof LayerAdjust>;
+
+const ItemVisual = z.strictObject({
+  template: id,
+  /** Keyed by template layer key. */
+  adjust: z.record(id, LayerAdjust).default({}),
+  /** Hidden in addition to the template's list (e.g. glasses with opaque lenses hide the eyes). */
+  hides: z.array(id).default([]),
+});
+export type ItemVisual = z.output<typeof ItemVisual>;
+
+const HairVisual = z.strictObject({
+  layers: z.array(Layer),
+  hides: z.array(id).default([]),
+});
+export type HairVisual = z.output<typeof HairVisual>;
 
 export const EquipmentVisualsSchema = z.strictObject({
   $schema: z.string().optional(),
   version: z.int().positive(),
-  items: z.record(id, VisualItem),
-  cosmetics: z.record(id, VisualItem),
-  hair: z.record(id, VisualItem.extend({ layers: z.array(Layer) })),
+  templates: z.record(id, Template),
+  items: z.record(id, ItemVisual),
+  hair: z.record(id, HairVisual),
 });
 export type EquipmentVisuals = z.output<typeof EquipmentVisualsSchema>;
 export type EquipmentVisualsInput = z.input<typeof EquipmentVisualsSchema>;
+
+/** A template layer with the item's texture name and adjustments applied. */
+export interface ResolvedLayer extends VisualLayer {
+  key: string;
+  optional: boolean;
+  visibleIn?: string[];
+  region?: Region;
+}
+export interface ResolvedReplacement {
+  part: string;
+  texture: string;
+  optional: boolean;
+  region?: Region;
+}
+export interface ResolvedItem {
+  layers: ResolvedLayer[];
+  replaces: ResolvedReplacement[];
+  hides: string[];
+}
+
+export const itemTexture = (pattern: string, itemId: string): string => pattern.split(ITEM_ID_TOKEN).join(itemId);
+
+/** Expands an item into concrete layers and part replacements (fresh objects; edits do not touch the data). */
+export function resolveItem(eq: EquipmentVisuals, itemId: string): ResolvedItem | undefined {
+  const item = eq.items[itemId];
+  const tpl = item && eq.templates[item.template];
+  if (!item || !tpl) return undefined;
+  return {
+    layers: tpl.layers.map((l) => {
+      const a = item.adjust[l.key] ?? {};
+      return {
+        key: l.key,
+        texture: itemTexture(l.texture, itemId),
+        attach: l.attach,
+        z: a.z ?? l.z,
+        offset: { ...(a.offset ?? l.offset) },
+        rotation: a.rotation ?? l.rotation,
+        scale: a.scale ?? l.scale,
+        optional: l.optional,
+        visibleIn: a.visibleIn ?? l.visibleIn,
+        region: l.region,
+      };
+    }),
+    replaces: tpl.replaces.map((r) => ({ part: r.part, texture: itemTexture(r.texture, itemId), optional: r.optional, region: r.region })),
+    hides: [...new Set([...tpl.hides, ...item.hides])],
+  };
+}
+
+/**
+ * Stores an edited resolved layer back as the item's adjustment (only what differs from the template), so the
+ * asset preview can tune single items without changing the shared template.
+ */
+export function storeAdjust(eq: EquipmentVisuals, itemId: string, layer: ResolvedLayer): void {
+  const item = eq.items[itemId];
+  const tl = item && eq.templates[item.template]?.layers.find((l) => l.key === layer.key);
+  if (!item || !tl) return;
+  const a: LayerAdjust = {};
+  if (layer.offset.x !== tl.offset.x || layer.offset.y !== tl.offset.y) a.offset = { ...layer.offset };
+  if (layer.rotation !== tl.rotation) a.rotation = layer.rotation;
+  if (layer.scale !== tl.scale) a.scale = layer.scale;
+  if (layer.z !== tl.z) a.z = layer.z;
+  const prev = item.adjust[layer.key];
+  if (prev?.visibleIn) a.visibleIn = prev.visibleIn;
+  if (Object.keys(a).length) item.adjust[layer.key] = a;
+  else delete item.adjust[layer.key];
+}
 
 export interface ChickenAssets {
   rig: Rig;
@@ -189,27 +321,60 @@ export function validateChickenAssets(a: ChickenAssets, textures?: ReadonlySet<s
     }
   }
 
-  for (const [group, entries] of Object.entries({ items: a.equipment.items, cosmetics: a.equipment.cosmetics, hair: a.equipment.hair })) {
-    for (const [itemId, item] of Object.entries(entries)) {
-      item.layers.forEach((l, i) => tex(l.texture, `${group}.${itemId}.layers[${i}]`));
-      item.hides.forEach((h) => {
-        if (h !== HIDE_HAIR && !parts.has(h)) issues.push(`${group}.${itemId}: hides unknown part ${h}`);
-      });
+  const checkHides = (where: string, hides: string[]) =>
+    hides.forEach((h) => {
+      if (h !== HIDE_HAIR && !parts.has(h)) issues.push(`${where}: hides unknown part ${h}`);
+    });
+  const animations = new Set(Object.keys(a.animations.animations));
+  for (const [tplId, tpl] of Object.entries(a.equipment.templates)) {
+    dup(tpl.layers.map((l) => l.key), `layer key in template ${tplId}`);
+    for (const l of tpl.layers) l.visibleIn?.forEach((n) => animations.has(n) || issues.push(`template ${tplId}.${l.key}: unknown animation ${n}`));
+    for (const r of tpl.replaces) if (!parts.has(r.part)) issues.push(`template ${tplId}: replaces unknown part ${r.part}`);
+    checkHides(`template ${tplId}`, tpl.hides);
+  }
+  for (const [itemId, item] of Object.entries(a.equipment.items)) {
+    const tpl = a.equipment.templates[item.template];
+    if (!tpl) {
+      issues.push(`items.${itemId}: unknown template ${item.template}`);
+      continue;
     }
+    for (const [key, adj] of Object.entries(item.adjust)) {
+      if (!tpl.layers.some((l) => l.key === key)) issues.push(`items.${itemId}: adjust for unknown layer ${key}`);
+      adj.visibleIn?.forEach((n) => animations.has(n) || issues.push(`items.${itemId}.${key}: unknown animation ${n}`));
+    }
+    checkHides(`items.${itemId}`, item.hides);
+    const r = resolveItem(a.equipment, itemId)!;
+    for (const x of [...r.layers, ...r.replaces]) if (!x.optional) tex(x.texture, `items.${itemId}`);
+  }
+  for (const [hairId, hair] of Object.entries(a.equipment.hair)) {
+    hair.layers.forEach((l, i) => tex(l.texture, `hair.${hairId}.layers[${i}]`));
+    checkHides(`hair.${hairId}`, hair.hides);
   }
   return issues;
 }
 
-/** Every texture name the asset files reference (for the atlas build and the asset checklist). */
+/**
+ * Every texture name the asset files reference (for the atlas build and the asset checklist); `optional` lists
+ * template textures an item may leave out.
+ */
 export function referencedTextures(a: ChickenAssets): Set<string> {
-  const names = new Set<string>();
+  return new Set(textureList(a).filter((t) => !t.optional).map((t) => t.name));
+}
+
+export function textureList(a: ChickenAssets): Array<{ name: string; optional: boolean; region?: Region; owner: string }> {
+  const list: Array<{ name: string; optional: boolean; region?: Region; owner: string }> = [];
   for (const p of a.rig.parts) {
-    names.add(p.texture);
-    if (p.mask) names.add(p.mask);
+    list.push({ name: p.texture, optional: false, owner: `part ${p.id}` });
+    if (p.mask) list.push({ name: p.mask, optional: false, owner: `part ${p.id}` });
   }
-  for (const anim of Object.values(a.animations.animations)) for (const keys of Object.values(anim.textures)) keys.forEach((k) => names.add(k.texture));
-  for (const group of [a.equipment.items, a.equipment.cosmetics, a.equipment.hair]) for (const item of Object.values(group)) item.layers.forEach((l) => names.add(l.texture));
-  return names;
+  for (const [n, anim] of Object.entries(a.animations.animations)) for (const keys of Object.values(anim.textures)) keys.forEach((k) => list.push({ name: k.texture, optional: false, owner: `animation ${n}` }));
+  for (const itemId of Object.keys(a.equipment.items)) {
+    const r = resolveItem(a.equipment, itemId);
+    for (const x of [...(r?.layers ?? []), ...(r?.replaces ?? [])]) list.push({ name: x.texture, optional: x.optional, region: x.region, owner: `item ${itemId}` });
+  }
+  for (const [hairId, hair] of Object.entries(a.equipment.hair)) hair.layers.forEach((l) => list.push({ name: l.texture, optional: false, owner: `hair ${hairId}` }));
+  const seen = new Set<string>();
+  return list.filter((t) => !seen.has(t.name) && seen.add(t.name));
 }
 
 export function parseChickenAssets(rig: unknown, animations: unknown, equipment: unknown): ChickenAssets {

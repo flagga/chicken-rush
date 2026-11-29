@@ -37,7 +37,6 @@ final class ShopService
                 'chickenName' => $profile->chicken_name ?? $player->name,
                 'color' => $profile->color ?? $defaults['colors'][0]['id'],
                 'hair' => $profile->hair ?? $defaults['hairstyles'][0]['id'],
-                'accessories' => $profile ? json_decode($profile->accessories, true) : [],
             ],
         ];
     }
@@ -92,7 +91,7 @@ final class ShopService
     public function equip(Player $player, string $slot, ?string $itemId): void
     {
         $this->mutate($player, function (Player $player) use ($slot, $itemId) {
-            if (! in_array($slot, ['head', 'body', 'shoes', 'accessory'], true)) {
+            if (! in_array($slot, array_column($this->config->data['equipment'], 'slot'), true)) {
                 throw new GameValidation('Unbekannter Slot.');
             }
             if ($itemId === null) {
@@ -145,8 +144,7 @@ final class ShopService
         });
     }
 
-    /** @param  list<string>  $accessories */
-    public function updateProfile(Player $player, string $name, string $color, string $hair, array $accessories): void
+    public function updateProfile(Player $player, string $name, string $color, string $hair): void
     {
         $c = $this->config->data['cosmetics'];
         $name = trim(preg_replace('/\s+/u', ' ', $name));
@@ -154,15 +152,14 @@ final class ShopService
             throw new GameValidation("Der Hühnername braucht 1 bis {$c['maxChickenNameLength']} Zeichen.");
         }
         $ids = fn (string $key) => array_column($c[$key], 'id');
-        $accessories = array_values(array_unique($accessories));
-        if (! in_array($color, $ids('colors'), true) || ! in_array($hair, $ids('hairstyles'), true) || array_diff($accessories, $ids('accessories')) !== [] || count($accessories) > $c['maxAccessories']) {
+        if (! in_array($color, $ids('colors'), true) || ! in_array($hair, $ids('hairstyles'), true)) {
             throw new GameValidation('Ungültige Auswahl.');
         }
-        $this->mutate($player, function (Player $player) use ($name, $color, $hair, $accessories) {
+        $this->mutate($player, function (Player $player) use ($name, $color, $hair) {
             DB::table('chicken_profiles')->upsert(
-                [['player_id' => $player->id, 'chicken_name' => $name, 'color' => $color, 'hair' => $hair, 'accessories' => json_encode($accessories), 'created_at' => now(), 'updated_at' => now()]],
+                [['player_id' => $player->id, 'chicken_name' => $name, 'color' => $color, 'hair' => $hair, 'created_at' => now(), 'updated_at' => now()]],
                 ['player_id'],
-                ['chicken_name', 'color', 'hair', 'accessories', 'updated_at'],
+                ['chicken_name', 'color', 'hair', 'updated_at'],
             );
         });
     }

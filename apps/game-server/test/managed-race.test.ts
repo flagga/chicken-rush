@@ -37,7 +37,7 @@ afterAll(async () => {
   fake.close();
 });
 
-const appearance = { chickenName: 'Cluck', color: 'gold', hair: 'comb', accessories: [], equipment: ['turbo_shoes'] };
+const appearance = { chickenName: 'Cluck', color: 'gold', hair: 'comb', equipment: ['turbo_shoes'] };
 const setup = (raceId: string, hash: string): RaceSetup => ({
   raceId,
   levelId: 'test-track',

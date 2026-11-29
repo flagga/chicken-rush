@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { HIDE_HAIR, type ChickenAssets, type RigAnimation, type VisualItem, type VisualLayer } from '@chicken-rush/protocol';
+import { HIDE_HAIR, resolveItem, storeAdjust, type ChickenAssets, type ResolvedItem, type ResolvedLayer, type RigAnimation, type VisualLayer } from '@chicken-rush/protocol';
 import { animTime, boneOrder, placeLayer, sampleTextures, sampleTrack, worldTransforms, type Vec, type WorldTransform } from './rig-math';
 
 export const CHICKEN_ATLAS = 'chicken';
@@ -7,24 +7,23 @@ export const CHICKEN_ATLAS = 'chicken';
 export const OVERRIDE_PREFIX = 'rig-override:';
 
 export function preloadChickenAtlas(scene: Phaser.Scene): void {
-  if (!scene.textures.exists(CHICKEN_ATLAS)) scene.load.atlas(CHICKEN_ATLAS, '/assets/chicken/chicken.png', '/assets/chicken/chicken.json');
+  if (!scene.textures.exists(CHICKEN_ATLAS)) scene.load.atlas(CHICKEN_ATLAS, '/art/chicken/chicken.png', '/art/chicken/chicken.json');
 }
 
 export interface RigAppearance {
   /** Feather colour applied through the colour masks; null keeps the original artwork colours. */
   color: number | null;
   hair: string | null;
-  cosmetics: string[];
   items: string[];
 }
 
-export type LayerKind = 'part' | 'item' | 'cosmetic' | 'hair';
+export type LayerKind = 'part' | 'item' | 'hair';
 
 /** One drawn image (+ optional colour mask); `def` points into the live asset data so edits apply immediately. */
 export interface LayerView {
   key: string;
   kind: LayerKind;
-  /** Part id, or item/cosmetic/hair id for equipment layers. */
+  /** Part id, or item/hair id for equipment layers. */
   owner: string;
   image: Phaser.GameObjects.Image;
   mask: Phaser.GameObjects.Image | null;
@@ -33,6 +32,10 @@ export interface LayerView {
   /** Rotation centre in canvas px (bone/part pivot or attachment anchor). */
   anchor: () => Vec;
   hiddenByUser: boolean;
+  /** Item layers: only drawn during these animations. */
+  visibleIn?: string[];
+  /** Item layers are resolved copies of their template; this writes edits back as the item's adjustment. */
+  commit?: () => void;
 }
 
 /**
@@ -54,7 +57,9 @@ export class ChickenRig {
   showPivots = false;
   showAttachments = false;
   showBones = false;
-  private appearance: RigAppearance = { color: null, hair: null, cosmetics: [], items: [] };
+  private appearance: RigAppearance = { color: null, hair: null, items: [] };
+  /** Resolved worn items (template + item data), refreshed on rebuild. */
+  private worn: ResolvedItem[] = [];
   private readonly extraRotation = new Map<string, () => number>();
   private world = new Map<string, WorldTransform>();
 
@@ -69,7 +74,7 @@ export class ChickenRig {
   }
 
   setAppearance(a: RigAppearance): void {
-    this.appearance = { ...a, cosmetics: [...a.cosmetics], items: [...a.items] };
+    this.appearance = { ...a, items: [...a.items] };
     this.rebuild();
   }
 
@@ -98,6 +103,7 @@ export class ChickenRig {
   /** Recreates all images, e.g. after appearance or asset data changed. */
   rebuild(): void {
     for (const l of this.layers) {
+      l.commit?.();
       l.image.destroy();
       l.mask?.destroy();
     }
@@ -108,18 +114,29 @@ export class ChickenRig {
     for (const part of rig.parts) {
       this.addLayer(`part:${part.id}`, 'part', part.id, part, part.bone, () => part.pivot ?? pivotOf(part.bone), part.mask ?? null);
     }
-    const addEquipment = (kind: Exclude<LayerKind, 'part'>, id: string, item: VisualItem | undefined) => {
-      item?.layers.forEach((layer: VisualLayer, i: number) => {
-        const attachment = rig.attachments.find((a) => a.id === layer.attach);
-        if (!attachment) return;
-        // The attachment's own rotation is added on top of the layer's rotation.
-        this.addLayer(`${kind}:${id}:${i}`, kind, id, layer, attachment.bone, () => attachment.pivot, null, () => attachment.rotation);
-      });
-    };
     const eq = this.assets.equipment;
-    if (this.appearance.hair) addEquipment('hair', this.appearance.hair, eq.hair[this.appearance.hair]);
-    for (const c of this.appearance.cosmetics) addEquipment('cosmetic', c, eq.cosmetics[c]);
-    for (const it of this.appearance.items) addEquipment('item', it, eq.items[it]);
+    const hair = this.appearance.hair ? eq.hair[this.appearance.hair] : undefined;
+    hair?.layers.forEach((layer: VisualLayer, i: number) => {
+      const attachment = rig.attachments.find((a) => a.id === layer.attach);
+      if (attachment) this.addLayer(`hair:${this.appearance.hair}:${i}`, 'hair', this.appearance.hair!, layer, attachment.bone, () => attachment.pivot, null, () => attachment.rotation);
+    });
+    this.worn = [];
+    for (const itemId of this.appearance.items) {
+      const item = resolveItem(eq, itemId);
+      if (!item) continue;
+      this.worn.push(item);
+      item.layers.forEach((layer: ResolvedLayer) => {
+        const attachment = rig.attachments.find((a) => a.id === layer.attach);
+        // Optional template layers (straps, active state) only exist for items that ship a PNG for them.
+        if (!attachment || (layer.optional && !this.has(layer.texture))) return;
+        const key = `item:${itemId}:${layer.key}`;
+        // The attachment's own rotation is added on top of the layer's rotation.
+        this.addLayer(key, 'item', itemId, layer, attachment.bone, () => attachment.pivot, null, () => attachment.rotation);
+        const view = this.layers[this.layers.length - 1]!;
+        view.visibleIn = layer.visibleIn;
+        view.commit = () => storeAdjust(eq, itemId, layer);
+      });
+    }
     this.sortLayers();
     this.update(0);
   }
@@ -130,6 +147,11 @@ export class ChickenRig {
     const maskImage = mask ? this.scene.add.image(0, 0, ...this.resolve(mask)).setBlendMode(Phaser.BlendModes.MULTIPLY) : null;
     if (extraRotation) this.extraRotation.set(key, extraRotation);
     this.layers.push({ key, kind, owner, image, mask: maskImage, def, bone, anchor, hiddenByUser: false });
+  }
+
+  /** True if a PNG with this name is loaded (atlas frame or preview replacement). */
+  has(texture: string): boolean {
+    return this.resolve(texture)[0] !== '__MISSING';
   }
 
   /** Atlas frame, unless a replacement PNG was loaded for this name. */
@@ -163,13 +185,11 @@ export class ChickenRig {
     this.world = worldTransforms(rig, (id) => sampleTrack(tracks[id], t), boneOrder(rig));
     const swaps = anim ? sampleTextures(anim, t) : {};
 
-    const eq = this.assets.equipment;
-    const active = [
-      ...(this.appearance.hair ? [eq.hair[this.appearance.hair]] : []),
-      ...this.appearance.cosmetics.map((c) => eq.cosmetics[c]),
-      ...this.appearance.items.map((i) => eq.items[i]),
-    ].filter((x): x is VisualItem => !!x);
-    const hidden = new Set(active.flatMap((x) => x.hides));
+    const hairItem = this.appearance.hair ? this.assets.equipment.hair[this.appearance.hair] : undefined;
+    const hidden = new Set([...(hairItem?.hides ?? []), ...this.worn.flatMap((x) => x.hides)]);
+    // Worn items may swap a body part's PNG (legs template); animation swaps (eyes) still win.
+    const replaced = new Map<string, string>();
+    for (const item of this.worn) for (const r of item.replaces) if (!r.optional || this.has(r.texture)) replaced.set(r.part, r.texture);
     const { width, height } = rig.canvas;
 
     for (const l of this.layers) {
@@ -177,8 +197,14 @@ export class ChickenRig {
       const world = this.world.get(l.bone);
       if (!bone || !world) continue;
       const partDef = l.kind === 'part' ? rig.parts.find((p) => p.id === l.owner) : undefined;
-      const visible = !l.hiddenByUser && (l.kind === 'part' ? !hidden.has(l.owner) && (partDef?.visible ?? true) : !(l.kind === 'hair' && hidden.has(HIDE_HAIR)));
-      const texture = (l.kind === 'part' && swaps[l.owner]) || l.def.texture;
+      const visible =
+        !l.hiddenByUser &&
+        (l.kind === 'part'
+          ? !hidden.has(l.owner) && (partDef?.visible ?? true)
+          : l.kind === 'hair'
+            ? !hidden.has(HIDE_HAIR)
+            : !l.visibleIn || l.visibleIn.includes(this.animationName));
+      const texture = (l.kind === 'part' && (swaps[l.owner] ?? replaced.get(l.owner))) || l.def.texture;
       const [key, frame] = this.resolve(texture);
       if (l.image.texture.key !== key || l.image.frame.name !== (frame ?? '__BASE')) l.image.setTexture(key, frame);
       const anchor = l.anchor();
@@ -191,7 +217,8 @@ export class ChickenRig {
         img.setVisible(visible);
       }
       if (l.mask) {
-        l.mask.setVisible(visible && this.appearance.color !== null);
+        // A replaced part has different artwork, so its feather mask no longer fits.
+        l.mask.setVisible(visible && this.appearance.color !== null && !replaced.has(l.owner));
         if (this.appearance.color !== null) l.mask.setTint(this.appearance.color);
       }
     }

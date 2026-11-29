@@ -59,7 +59,7 @@ export class RaceScene extends Phaser.Scene {
 
   private look(id: string): ChickenLook {
     const a = this.conn.appearanceOf(id);
-    const appearance: Appearance = a ? { color: a.color, hair: a.hair, accessories: a.accessories, equipment: a.equipment } : { ...DEFAULT_APPEARANCE };
+    const appearance: Appearance = a ? { color: a.color, hair: a.hair, equipment: a.equipment } : { ...DEFAULT_APPEARANCE };
     return { config: this.conn.ctx.config, appearance };
   }
 

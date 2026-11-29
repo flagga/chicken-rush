@@ -26,6 +26,7 @@
     "load:race": "node tests/load/race-bots.ts",
     "assets:placeholders": "node scripts/assets/make-placeholders.ts",
     "assets:build": "node scripts/assets/build-atlas.ts",
+    "assets:guides": "node scripts/assets/make-template-guides.ts",
     "check:assets": "node scripts/assets/build-atlas.ts --check"
   },
   "devDependencies": {

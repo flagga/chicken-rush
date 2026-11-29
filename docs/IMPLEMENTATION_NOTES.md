@@ -18,14 +18,14 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 **Entscheidung:** Das Spiel zeichnet keine eigenen Grafiken. Alle Grafiken (Huhn, Items, Umgebung, Effekte, UI) kommen extern als transparente PNGs im Stil des ausgewählten Casual-Cartoon-Huhns; Kenney höchstens als Platzhalter. Was die Zeichner liefern müssen, steht in [ASSET_SPEC.md](ASSET_SPEC.md).
 
 **Umgesetzt:**
-- Ein PNG pro Körperteil, alle auf derselben 512×512-Leinwand in der Ruhepose. Daten in `assets/chicken/`: `rig.json` (Knochen, Drehpunkte, Teile, Andockpunkte), `animations.json` (idle, run, jump, fall, glide, hit, celebrate) und `equipment.json` (Ebenen je Item, Frisur und Kosmetik). Zod-Schemata stehen in `packages/protocol/src/rig.ts`.
+- Ein PNG pro Körperteil, alle auf derselben 512×512-Leinwand in der Ruhepose. Daten in `assets/chicken/`: `rig.json` (Knochen, Drehpunkte, Teile, Andockpunkte), `animations.json` (idle, run, jump, fall, glide, hit, celebrate) und `equipment.json` (Vorlagen je Ausrüstungsplatz, Items, Frisuren). Zod-Schemata stehen in `packages/protocol/src/rig.ts`.
 - Renderer `apps/web/src/game/rig/ChickenRig.ts`:
   - Weltmatrizen werden selbst berechnet, damit die Zeichenreihenfolge global frei ist (ein Item kann zwischen zwei Körperteilen liegen).
   - Items hängen an Andockpunkten und folgen dem animierten Knochen.
   - `hides` blendet Kamm oder Frisur aus.
   - Augen werden in Animationen getauscht.
   - Federfarbe: Farbmaske, eingefärbt per Multiplikation.
-- Atlas: `npm run assets:build` beschneidet und packt alles in `apps/web/public/assets/chicken/` (nicht versioniert, wird bei `dev:web`, `build` und im Docker-Build erzeugt). `npm run check:assets` ist Teil von CI.
+- Atlas: `npm run assets:build` beschneidet und packt alles in `apps/web/public/art/chicken/` (nicht versioniert, wird bei `dev:web`, `build` und im Docker-Build erzeugt; feste Dateinamen, darum unter `/art/` mit Revalidierung statt unter dem dauerhaft gecachten `/assets/`). `npm run check:assets` ist Teil von CI.
 - Asset-Vorschau `/dev/assets` mit diesen Funktionen:
   - Ausrüstung kombinieren, Animationen mit Pause, Zeitlupe und Zeitleiste abspielen;
   - Drehpunkte, Versatz, Drehung, Skalierung und z per Maus, Tastatur oder Feld ändern;
@@ -39,6 +39,33 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 **Platzhalter:** `scripts/assets/make-placeholders.ts` erzeugt schlichte Formen, damit Größe, Drehpunkte und Ebenen testbar sind. Das ist **keine** finale Grafik. Das Skript überschreibt gelieferte PNGs nur mit `--force`.
 
 **Vorläufig:** Darstellungsmaßstab 0,14 (Huhn ca. 56 px hoch bei einer Kollisionsbox von 28×36). Alle Drehpunkte und Animationswerte werden nach Lieferung der echten Grafik in der Vorschau nachgestellt.
+
+## Änderung 2026-11-29: Ausrüstung als Vorlagen, keine Kosmetik
+
+**Anlass:** Mit den gelieferten Grafiken passten die einzelnen Items schlecht. Jedes hatte eine eigene Form (Schuhe über Füßen, Trikot, Flügel, Cape, Kopfhörer, Feder), und viele Accessoires kollidierten mit der Ausrüstung.
+
+**Entscheidung (Nutzer):** Wenige Item-Formen, viele gleich große Varianten. Kostenlose Accessoires entfallen.
+
+**Umsetzung:**
+- **Vier Vorlagen** in `equipment.json`; Kopf = Helm, Rücken = Rucksack, Beine, Gesicht = Brille.
+  - Eine Vorlage legt Ebenen, Andockpunkte, z-Reihenfolge, ausgeblendete Teile und einen Rahmen fest, in dem die Grafik liegen muss.
+  - Items nennen nur ihre Vorlage; Feinkorrekturen pro Item gehen über `adjust`.
+- **Beine ersetzen die Fuß- und Bein-PNGs**, statt etwas darüberzulegen; Knochen und Drehpunkte bleiben.
+- **Rucksäcke** haben optionale Ebenen: Gurte, und ein Einsatz-Bild nur in bestimmten Animationen (geöffneter Schirm beim Gleiten, Flamme beim Sprung).
+- **Katalog:** Wirkung und Preis unverändert, sechs Items neu benannt:
+
+  | Alt | Neu |
+  |---|---|
+  | Motivationskopfhörer | Sporthelm |
+  | Sporttrikot | Trinkrucksack |
+  | Gleitflügel | Gleitschirm-Rucksack |
+  | Superhelden-Cape | Raketenrucksack |
+  | Schweißband | Sportbrille |
+  | Glücksfeder | Glücksbrille |
+
+- **Slots** heißen jetzt `head`, `back`, `legs`, `glasses`. Die Migration `2026_11_29_000004` benennt vorhandene Käufe und angelegte Items um und entfernt die Spalte `accessories`.
+- **Prüfung:** `npm run check:assets` warnt, wenn eine Grafik ihren Vorlagenrahmen verlässt. `npm run assets:guides` erzeugt die Vorlagenbilder für die Zeichner (`docs/asset-templates/`).
+- **Übergang:** Gelieferte Schuhe wurden mit den Füßen zu Fuß-Ersatzbildern zusammengesetzt. Für die neuen Items gibt es Platzhalter. Die ersetzten Originalgrafiken sind im Commit „Delivered chicken artwork“ erhalten.
 
 ## M6 – Vollständige Rennintegration (Stand 2026-11-29)
 
@@ -54,7 +81,7 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 
 ## M5 – Shop, Fitnessstudio, Huhn-Editor, Training (Stand 2026-11-29)
 
-**Umgesetzt:** Shop mit vollständigem Katalog (Ausrüstung je 1×, Spezialitems bis 20×), Kaufen, Zurückgeben zum gezahlten Preis (angelegte Teile nur mit ausdrücklichem Ablegen), Anlegen/Ablegen pro Slot, Vorschau der Wertänderung. Fitnessstudio: 3 Attribute × 10 Stufen nach Preisleiter, nur die letzte Stufe zurückgebbar, Hinweis wenn die +35-%-Grenze erreicht ist. Editor: Hühnername, 10 Farben, 5 Frisuren, bis zu 2 Accessoires, Live-Vorschau mit sichtbarer Ausrüstung; Ausrüstung verdeckt Kosmetik in derselben Körperzone. Training: dieselbe Rennwelt wie auf dem Server lokal, mit echtem Build, Kopie der Spezialitems und grauen Dummy-Hühnern; nichts wird verbraucht, keine Coins. Alle Geldaktionen tragen einen Idempotenz-Schlüssel; Bereit, Pause und Rennstart sperren den Build.
+**Umgesetzt:** Shop mit vollständigem Katalog (Ausrüstung je 1×, Spezialitems bis 20×), Kaufen, Zurückgeben zum gezahlten Preis (angelegte Teile nur mit ausdrücklichem Ablegen), Anlegen/Ablegen pro Slot, Vorschau der Wertänderung. Fitnessstudio: 3 Attribute × 10 Stufen nach Preisleiter, nur die letzte Stufe zurückgebbar, Hinweis wenn die +35-%-Grenze erreicht ist. Editor: Hühnername, 10 Farben, 5 Frisuren (Accessoires später entfernt, siehe Änderung oben), Live-Vorschau mit sichtbarer Ausrüstung. Training: dieselbe Rennwelt wie auf dem Server lokal, mit echtem Build, Kopie der Spezialitems und grauen Dummy-Hühnern; nichts wird verbraucht, keine Coins. Alle Geldaktionen tragen einen Idempotenz-Schlüssel; Bereit, Pause und Rennstart sperren den Build.
 
 **Verifiziert:** 9 weitere PHP-Tests (exakte Preise, nie negativ, keine Preisvorgabe durch den Client, Mengen-/Slot-Grenzen, volle Rückerstattung, Preisleiter, nur letzte Stufe zurück, Sperren, Idempotenz, Kosmetik-Validierung). Browser: Quiz → 1.500 Coins, Turbo-Treter + 2 Eier + 2 Sprungstufen → genau 50 Coins übrig, Editor speichert, Training verbraucht nur die Kopie.
 

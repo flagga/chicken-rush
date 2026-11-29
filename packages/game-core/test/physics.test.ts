@@ -124,7 +124,7 @@ describe('movement physics', () => {
     };
     const base = sprintTicks(ctxFor());
     expect(base / TICK).toBeCloseTo(100 / 30, 1);
-    expect(sprintTicks(ctxFor({ equipped: ['sports_jersey'] }))).toBeGreaterThan(base);
+    expect(sprintTicks(ctxFor({ equipped: ['hydration_pack'] }))).toBeGreaterThan(base);
   });
 
   it('stamina regenerates only after the delay and refills a bigger pool in the same time', () => {
@@ -143,7 +143,7 @@ describe('movement physics', () => {
       }
       return n;
     };
-    expect(Math.abs(refillTicks(ctxFor({ equipped: ['sports_jersey'] })) - refillTicks(ctxFor()))).toBeLessThanOrEqual(2);
+    expect(Math.abs(refillTicks(ctxFor({ equipped: ['hydration_pack'] })) - refillTicks(ctxFor()))).toBeLessThanOrEqual(2);
   });
 
   it('ice is slippery, magnet claws give normal grip', () => {
@@ -167,7 +167,7 @@ describe('movement physics', () => {
       return p.vy;
     };
     const tower = flatLevel({ spawn: { x: 100, y: 200 }, solids: [{ x: 0, y: 200, w: 300, h: 20 }, { x: 0, y: 1900, w: 20000, h: 100 }] });
-    expect(fallSpeed(ctxFor({ equipped: ['aero_wings'] }, tower))).toBeLessThanOrEqual(config.physics.glideFallSpeed);
+    expect(fallSpeed(ctxFor({ equipped: ['glider_pack'] }, tower))).toBeLessThanOrEqual(config.physics.glideFallSpeed);
     expect(fallSpeed(ctxFor({}, tower))).toBeGreaterThan(config.physics.glideFallSpeed * 2);
   });
 
@@ -182,7 +182,7 @@ describe('movement physics', () => {
       }
       return minY;
     };
-    expect(peak(ctxFor({ equipped: ['double_wings'] }))).toBeLessThan(peak(ctxFor()) - 50);
+    expect(peak(ctxFor({ equipped: ['rocket_pack'] }))).toBeLessThan(peak(ctxFor()) - 50);
   });
 
   it('coyote time allows a jump shortly after walking off a ledge', () => {

@@ -124,17 +124,11 @@ export interface ChickenLook {
   appearance: Appearance;
 }
 
-/** Rig appearance from the game's look: colour id → hex for the masks, zone rule for cosmetics vs. equipment. */
+/** Rig appearance from the game's look: colour id → hex for the feather masks. */
 export function rigAppearance(look: ChickenLook | undefined, fallbackColor: number): RigAppearance {
-  if (!look) return { color: fallbackColor, hair: 'comb', cosmetics: [], items: [] };
+  if (!look) return { color: fallbackColor, hair: 'comb', items: [] };
   const { config, appearance: a } = look;
-  // Functional equipment wins over a cosmetic that uses the same body zone (GAME_DESIGN §5).
-  const covered = new Set(a.equipment.flatMap((id) => config.equipment.find((e) => e.id === id)?.zones ?? []));
-  const cosmetics = a.accessories.filter((id) => {
-    const zone = config.cosmetics.accessories.find((c) => c.id === id)?.zone;
-    return zone !== undefined && !covered.has(zone);
-  });
-  return { color: colorHex(config, a.color), hair: a.hair, cosmetics, items: a.equipment };
+  return { color: colorHex(config, a.color), hair: a.hair, items: a.equipment };
 }
 
 /**

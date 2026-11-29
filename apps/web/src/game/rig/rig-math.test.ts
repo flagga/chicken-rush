@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { parseChickenAssets, parseGameConfig, referencedTextures, validateChickenAssets, type AnimKey } from '@chicken-rush/protocol';
+import { parseChickenAssets, parseGameConfig, referencedTextures, resolveItem, storeAdjust, validateChickenAssets, type AnimKey } from '@chicken-rush/protocol';
 import { describe, expect, it } from 'vitest';
 import { animTime, placeLayer, sampleKeys, sampleTextures, worldTransforms, type BonePose } from './rig-math';
 
@@ -17,10 +17,26 @@ describe('chicken asset files', () => {
     expect([...referencedTextures(assets)].every((t) => files.has(t))).toBe(true);
   });
 
-  it('have a visual for every shop item, cosmetic and hairstyle of the game config', () => {
-    expect(config.equipment.map((e) => e.id).filter((id) => !assets.equipment.items[id])).toEqual([]);
-    expect(config.cosmetics.accessories.map((c) => c.id).filter((id) => !assets.equipment.cosmetics[id])).toEqual([]);
+  it('have a visual for every shop item and hairstyle, each item using the template of its slot', () => {
+    expect(config.equipment.filter((e) => assets.equipment.items[e.id]?.template !== e.slot).map((e) => e.id)).toEqual([]);
     expect(config.cosmetics.hairstyles.map((h) => h.id).filter((id) => !assets.equipment.hair[id])).toEqual([]);
+  });
+
+  it('resolve items from their template and store edits as per-item adjustments', () => {
+    const eq = structuredClone(assets.equipment);
+    const helmet = resolveItem(eq, 'sport_helmet')!;
+    expect(helmet.layers.map((l) => l.texture)).toEqual(['item_sport_helmet']);
+    expect(helmet.hides).toEqual(expect.arrayContaining(['comb', 'hair']));
+    expect(resolveItem(eq, 'turbo_shoes')!.replaces.find((r) => r.part === 'footFront')?.texture).toBe('item_turbo_shoes_foot_front');
+    expect(resolveItem(eq, 'rocket_pack')!.layers.find((l) => l.key === 'active')?.visibleIn).toEqual(['jump']);
+
+    helmet.layers[0]!.offset = { x: 3, y: -2 };
+    storeAdjust(eq, 'sport_helmet', helmet.layers[0]!);
+    expect(eq.items.sport_helmet!.adjust.main).toEqual({ offset: { x: 3, y: -2 } });
+    expect(eq.templates.head!.layers[0]!.offset).toEqual({ x: 0, y: 0 });
+    helmet.layers[0]!.offset = { x: 0, y: 0 };
+    storeAdjust(eq, 'sport_helmet', helmet.layers[0]!);
+    expect(eq.items.sport_helmet!.adjust.main).toBeUndefined();
   });
 });
 

@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import ChickenPreview from '../components/ChickenPreview.vue';
 import { api } from '../api';
 
-interface Result { rank: number; name: string; chickenName: string; status: string; finishMs: number | null; deaths: number; hitsDealt: number; appearance: { color: string; hair: string; accessories: string[]; equipment: string[] } | null }
+interface Result { rank: number; name: string; chickenName: string; status: string; finishMs: number | null; deaths: number; hitsDealt: number; appearance: { color: string; hair: string; equipment: string[] } | null }
 
 const published = ref<boolean | null>(null);
 const results = ref<Result[]>([]);

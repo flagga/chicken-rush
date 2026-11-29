@@ -23,7 +23,7 @@ Route::middleware('player')->group(function () {
     Route::get('/loadout', [LoadoutController::class, 'show']);
     Route::post('/shop/buy', [LoadoutController::class, 'buy']);
     Route::post('/shop/sell', [LoadoutController::class, 'sell']);
-    Route::put('/equipment/{slot}', [LoadoutController::class, 'equip'])->whereIn('slot', ['head', 'body', 'shoes', 'accessory']);
+    Route::put('/equipment/{slot}', [LoadoutController::class, 'equip'])->whereIn('slot', ['head', 'back', 'legs', 'glasses']);
     Route::post('/training/{attribute}/upgrade', [LoadoutController::class, 'upgrade'])->whereAlpha('attribute');
     Route::post('/training/{attribute}/refund', [LoadoutController::class, 'refund'])->whereAlpha('attribute');
     Route::put('/chicken', [LoadoutController::class, 'profile']);

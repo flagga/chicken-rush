@@ -3,9 +3,11 @@ import { computed, onMounted, reactive, watch } from 'vue';
 import ChickenPreview from '../components/ChickenPreview.vue';
 import { gameConfig } from '../game/data';
 import { asLoadout, loadout, refreshLoadout, saveProfile } from '../loadout';
+import { HIDE_HAIR, resolveItem } from '@chicken-rush/protocol';
+import { chickenAssets } from '../game/rig/chicken-assets';
 
 const c = gameConfig.cosmetics;
-const draft = reactive({ chickenName: '', color: c.colors[0]!.id, hair: c.hairstyles[0]!.id, accessories: [] as string[] });
+const draft = reactive({ chickenName: '', color: c.colors[0]!.id, hair: c.hairstyles[0]!.id });
 let saved = '';
 
 onMounted(refreshLoadout);
@@ -13,27 +15,19 @@ watch(
   () => loadout.state?.profile,
   (p) => {
     if (!p) return;
-    Object.assign(draft, { ...p, accessories: [...p.accessories] });
+    Object.assign(draft, { chickenName: p.chickenName, color: p.color, hair: p.hair });
     saved = JSON.stringify(draft);
   },
   { immediate: true },
 );
 
 const dirty = computed(() => JSON.stringify(draft) !== saved);
-const appearance = computed(() => ({ color: draft.color, hair: draft.hair, accessories: draft.accessories, equipment: loadout.state ? asLoadout(loadout.state).equipped : [] }));
-const hidden = computed(() => {
-  const zones = new Set(appearance.value.equipment.flatMap((id) => gameConfig.equipment.find((e) => e.id === id)?.zones ?? []));
-  return draft.accessories.filter((id) => zones.has(c.accessories.find((a) => a.id === id)!.zone));
-});
-
-function toggle(id: string) {
-  const i = draft.accessories.indexOf(id);
-  if (i >= 0) draft.accessories.splice(i, 1);
-  else if (draft.accessories.length < c.maxAccessories) draft.accessories.push(id);
-}
+const appearance = computed(() => ({ color: draft.color, hair: draft.hair, equipment: loadout.state ? asLoadout(loadout.state).equipped : [] }));
+/** A worn helmet covers every hairstyle. */
+const hairHidden = computed(() => appearance.value.equipment.some((id) => resolveItem(chickenAssets.equipment, id)?.hides.includes(HIDE_HAIR)));
 
 async function save() {
-  if (await saveProfile({ ...draft, accessories: [...draft.accessories] })) saved = JSON.stringify(draft);
+  if (await saveProfile({ ...draft })) saved = JSON.stringify(draft);
 }
 </script>
 
@@ -70,14 +64,7 @@ async function save() {
         <div class="flex flex-wrap gap-2">
           <button v-for="h in c.hairstyles" :key="h.id" class="rounded border px-3 py-1" :class="draft.hair === h.id ? 'border-amber-500 bg-amber-100 font-semibold' : ''" @click="draft.hair = h.id">{{ h.label }}</button>
         </div>
-      </section>
-
-      <section class="rounded border border-amber-200 bg-white p-3">
-        <h2 class="mb-2 font-semibold">Accessoires <span class="text-sm font-normal text-stone-500">(bis zu {{ c.maxAccessories }})</span></h2>
-        <div class="flex flex-wrap gap-2">
-          <button v-for="a in c.accessories" :key="a.id" class="rounded border px-3 py-1" :class="draft.accessories.includes(a.id) ? 'border-amber-500 bg-amber-100 font-semibold' : ''" @click="toggle(a.id)">{{ a.label }}</button>
-        </div>
-        <p v-if="hidden.length" class="mt-2 text-xs text-stone-500">Wird von deiner Ausrüstung verdeckt: {{ hidden.map((id) => c.accessories.find((a) => a.id === id)!.label).join(', ') }}</p>
+        <p v-if="hairHidden" class="mt-2 text-xs text-stone-500">Wird gerade von deinem Helm verdeckt.</p>
       </section>
 
       <button :disabled="!dirty || loadout.busy || !!loadout.state.locked" class="rounded bg-amber-500 px-4 py-2 font-semibold text-white disabled:opacity-40" @click="save">Speichern</button>

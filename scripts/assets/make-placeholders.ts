@@ -7,7 +7,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'pngjs';
-import { parseChickenAssets, referencedTextures } from '../../packages/protocol/src/index.ts';
+import { parseChickenAssets, textureList } from '../../packages/protocol/src/index.ts';
 
 const root = new URL('../../assets/chicken/', import.meta.url);
 const read = (f: string) => JSON.parse(readFileSync(new URL(f, root), 'utf8'));
@@ -117,59 +117,56 @@ const draw: Record<string, (c: Canvas) => void> = {
   hair_mohawk: (c) => c.polygon([[262, 178], [276, 90], [296, 150], [310, 70], [326, 150], [346, 92], [352, 178]], hex('#8e24aa')),
   hair_curls: (c) => [[272, 165], [300, 150], [330, 160]].forEach(([x, y]) => c.ellipse(x!, y!, 22, 22, hex('#795548'))),
   hair_swoop: (c) => c.polygon([[245, 190], [270, 130], [340, 115], [390, 140], [360, 160], [300, 160]], hex('#ffb300')),
-  item_double_wings: (c) => c.polygon([[230, 220], [60, 430], [215, 420], [250, 300]], hex('#e53935')),
-  item_sports_jersey: (c) => c.polygon([[140, 300], [360, 300], [352, 365], [148, 365]], hex('#1e88e5')),
-  item_aero_wings_front: (c) => c.ellipse(195, 335, 82, 46, hex('#81d4fa')),
-  item_aero_wings_back: (c) => c.ellipse(280, 300, 66, 36, hex('#4fc3f7')),
-  item_eggshell_helmet: (c) => c.polygon([[225, 200], [240, 140], [300, 110], [360, 140], [380, 200]], hex('#fff8e1')),
-  item_headphones: (c) => {
-    c.polygon([[250, 190], [262, 130], [300, 112], [342, 130], [356, 190], [340, 190], [330, 140], [300, 128], [272, 140], [266, 190]], hex('#424242'));
-    c.ellipse(258, 205, 18, 26, hex('#424242'));
+  // Items sit inside their template regions (equipment.json) on the delivered chicken.
+  item_eggshell_helmet: (c) => c.polygon([[225, 195], [240, 130], [300, 100], [360, 130], [378, 195]], hex('#fff8e1')),
+  item_sport_helmet: (c) => c.polygon([[222, 195], [235, 120], [300, 82], [365, 120], [380, 195]], hex('#1e88e5')),
+  item_hydration_pack: (c) => c.rect(70, 240, 195, 400, hex('#1565c0')),
+  item_glider_pack: (c) => c.rect(70, 240, 195, 400, hex('#43a047')),
+  item_glider_pack_active: (c) => {
+    c.ellipse(170, 110, 150, 46, hex('#66bb6a'));
+    c.line(60, 120, 110, 260, 4, INK);
+    c.line(280, 120, 170, 260, 4, INK);
+  },
+  item_rocket_pack: (c) => {
+    c.rect(70, 230, 128, 395, hex('#e53935'));
+    c.rect(132, 230, 190, 395, hex('#e53935'));
+  },
+  item_rocket_pack_active: (c) => {
+    c.polygon([[78, 398], [99, 480], [120, 398]], hex('#ff9800'), 0);
+    c.polygon([[140, 398], [161, 480], [182, 398]], hex('#ff9800'), 0);
   },
   item_racing_glasses: (c) => {
-    c.line(230, 205, 300, 205, 10, INK);
-    c.rect(296, 192, 340, 232, hex('#4fc3f7'), 6);
-    c.rect(344, 192, 380, 230, hex('#4fc3f7'), 6);
+    c.rect(286, 186, 330, 236, hex('#4fc3f7'), 6);
+    c.rect(336, 186, 380, 236, hex('#4fc3f7'), 6);
   },
-  item_sweatband: (c) => c.rect(245, 172, 370, 190, hex('#ffffff')),
-  item_lucky_feather: (c) => c.ellipse(262, 120, 12, 40, hex('#66bb6a')),
-  cosmetic_bow_tie: (c) => {
-    c.polygon([[330, 290], [330, 318], [350, 304]], hex('#d81b60'), 5);
-    c.polygon([[370, 290], [370, 318], [350, 304]], hex('#d81b60'), 5);
+  item_sport_glasses: (c) => {
+    c.rect(286, 186, 330, 236, hex('#ffd54f'), 6);
+    c.rect(336, 186, 380, 236, hex('#ffd54f'), 6);
   },
-  cosmetic_scarf: (c) => c.rect(270, 286, 380, 306, hex('#43a047')),
-  cosmetic_monocle: (c) => {
-    c.ellipse(318, 212, 30, 33, [0, 0, 0, 0], 6);
+  item_lucky_glasses: (c) => {
+    c.ellipse(308, 211, 24, 26, hex('#81c784'), 6);
+    c.ellipse(358, 211, 24, 26, hex('#81c784'), 6);
   },
-  cosmetic_sunglasses: (c) => {
-    c.rect(294, 198, 340, 226, hex('#212121'), 4);
-    c.rect(344, 198, 380, 224, hex('#212121'), 4);
-  },
-  cosmetic_flower: (c) => {
-    c.ellipse(258, 168, 16, 16, hex('#f06292'), 5);
-    c.ellipse(258, 168, 6, 6, hex('#ffeb3b'), 0);
-  },
-  cosmetic_party_hat: (c) => c.polygon([[300, 50], [262, 170], [338, 170]], hex('#29b6f6')),
 };
-// Shoes: one shape per item, a front and a darker back version around each foot.
+// Legs template: each item replaces the feet (and optionally the legs); front and a darker back version.
 const shoe: Record<string, { color: string; top: number }> = {
-  turbo_shoes: { color: '#e53935', top: 460 },
-  mountain_boots: { color: '#6d4c41', top: 440 },
-  flip_flops: { color: '#ffeb3b', top: 480 },
-  ice_claws: { color: '#90a4ae', top: 470 },
+  turbo_shoes: { color: '#e53935', top: 455 },
+  mountain_boots: { color: '#6d4c41', top: 432 },
+  flip_flops: { color: '#ffeb3b', top: 475 },
+  ice_claws: { color: '#90a4ae', top: 462 },
 };
 for (const [item, { color, top }] of Object.entries(shoe)) {
-  draw[`item_${item}_front`] = (c) => c.rect(258, top, 318, 490, hex(color));
-  draw[`item_${item}_back`] = (c) => c.rect(208, top, 268, 490, hex(color, 220));
+  draw[`item_${item}_foot_front`] = (c) => c.rect(262, top, 336, 488, hex(color));
+  draw[`item_${item}_foot_back`] = (c) => c.rect(210, top, 278, 488, hex(color, 220));
 }
 
 let written = 0;
-for (const name of [...referencedTextures(assets)].sort()) {
+for (const name of textureList(assets).map((t) => t.name).sort()) {
   const file = new URL(`textures/${name}.png`, root);
   if (existsSync(file) && !force) continue;
   const fn = draw[name];
   if (!fn) {
-    console.warn(`no placeholder drawing for ${name}`);
+    if (!textureList(assets).find((t) => t.name === name)?.optional) console.warn(`no placeholder drawing for ${name}`);
     continue;
   }
   const c = new Canvas();

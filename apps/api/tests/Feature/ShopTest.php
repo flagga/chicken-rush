@@ -68,7 +68,7 @@ class ShopTest extends GameTestCase
     {
         $this->giveCoins(1000);
         $this->send('/api/shop/buy', ['itemId' => 'turbo_shoes', 'quantity' => 1]);
-        $this->as($this->token)->putJson('/api/equipment/shoes', ['itemId' => 'turbo_shoes'])->assertOk()->assertJson(['equipment' => ['shoes' => 'turbo_shoes']]);
+        $this->as($this->token)->putJson('/api/equipment/legs', ['itemId' => 'turbo_shoes'])->assertOk()->assertJson(['equipment' => ['legs' => 'turbo_shoes']]);
         $this->send('/api/shop/sell', ['itemId' => 'turbo_shoes', 'quantity' => 1])->assertStatus(409);
         $this->send('/api/shop/sell', ['itemId' => 'turbo_shoes', 'quantity' => 1, 'unequip' => true])->assertOk()->assertJson(['coins' => 1000, 'equipment' => []]);
         $this->send('/api/shop/sell', ['itemId' => 'turbo_shoes', 'quantity' => 1])->assertStatus(409);
@@ -77,13 +77,13 @@ class ShopTest extends GameTestCase
     public function test_only_owned_items_in_the_matching_slot_can_be_equipped(): void
     {
         $this->giveCoins(2000);
-        $this->as($this->token)->putJson('/api/equipment/shoes', ['itemId' => 'turbo_shoes'])->assertStatus(409);
+        $this->as($this->token)->putJson('/api/equipment/legs', ['itemId' => 'turbo_shoes'])->assertStatus(409);
         $this->send('/api/shop/buy', ['itemId' => 'turbo_shoes', 'quantity' => 1]);
         $this->send('/api/shop/buy', ['itemId' => 'flip_flops', 'quantity' => 1]);
         $this->as($this->token)->putJson('/api/equipment/head', ['itemId' => 'turbo_shoes'])->assertStatus(422);
-        $this->as($this->token)->putJson('/api/equipment/shoes', ['itemId' => 'turbo_shoes'])->assertOk();
-        $this->as($this->token)->putJson('/api/equipment/shoes', ['itemId' => 'flip_flops'])->assertOk()->assertJson(['equipment' => ['shoes' => 'flip_flops']]);
-        $this->as($this->token)->putJson('/api/equipment/shoes', ['itemId' => null])->assertOk()->assertJson(['equipment' => []]);
+        $this->as($this->token)->putJson('/api/equipment/legs', ['itemId' => 'turbo_shoes'])->assertOk();
+        $this->as($this->token)->putJson('/api/equipment/legs', ['itemId' => 'flip_flops'])->assertOk()->assertJson(['equipment' => ['legs' => 'flip_flops']]);
+        $this->as($this->token)->putJson('/api/equipment/legs', ['itemId' => null])->assertOk()->assertJson(['equipment' => []]);
     }
 
     public function test_training_follows_the_price_ladder_and_refunds_only_the_last_level(): void
@@ -111,16 +111,16 @@ class ShopTest extends GameTestCase
         $this->event()->update(['paused_at' => now()]);
         $this->send('/api/training/jump/upgrade')->assertStatus(409);
         $this->event()->update(['paused_at' => null, 'state' => Event::RACING]);
-        $this->as($this->token)->putJson('/api/chicken', ['chickenName' => 'X', 'color' => 'gold', 'hair' => 'comb', 'accessories' => []])->assertStatus(409);
+        $this->as($this->token)->putJson('/api/chicken', ['chickenName' => 'X', 'color' => 'gold', 'hair' => 'comb'])->assertStatus(409);
         $this->as($this->token)->getJson('/api/loadout')->assertJsonPath('locked', 'Das Rennen hat begonnen – Ausrüstung ist eingefroren.');
     }
 
     public function test_chicken_profile_accepts_only_catalog_cosmetics(): void
     {
-        $ok = ['chickenName' => '  Cluck   Norris ', 'color' => 'gold', 'hair' => 'mohawk', 'accessories' => ['bow_tie', 'monocle']];
+        $ok = ['chickenName' => '  Cluck   Norris ', 'color' => 'gold', 'hair' => 'mohawk'];
         $this->as($this->token)->putJson('/api/chicken', $ok)->assertOk()->assertJson(['profile' => ['chickenName' => 'Cluck Norris', 'hair' => 'mohawk']]);
         $this->as($this->token)->putJson('/api/chicken', ['color' => 'neon'] + $ok)->assertStatus(422);
-        $this->as($this->token)->putJson('/api/chicken', ['accessories' => ['bow_tie', 'monocle', 'flower']] + $ok)->assertStatus(422);
+        $this->as($this->token)->putJson('/api/chicken', ['hair' => 'afro'] + $ok)->assertStatus(422);
         $this->as($this->token)->putJson('/api/chicken', ['chickenName' => ''] + $ok)->assertStatus(422);
     }
 }

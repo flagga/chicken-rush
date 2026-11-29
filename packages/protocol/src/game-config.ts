@@ -11,7 +11,9 @@ export const ATTRIBUTE_IDS = ['speed', 'jump', 'stamina'] as const;
 export const AttributeId = z.enum(ATTRIBUTE_IDS);
 export type AttributeId = z.infer<typeof AttributeId>;
 
-export const EQUIPMENT_SLOTS = ['head', 'body', 'shoes', 'accessory'] as const;
+// One visual template per slot (helmet, backpack, legs, glasses), so every item of a slot has the same shape
+// and attaches the same way (decision 2026-11-29).
+export const EQUIPMENT_SLOTS = ['head', 'back', 'legs', 'glasses'] as const;
 export const EquipmentSlot = z.enum(EQUIPMENT_SLOTS);
 export type EquipmentSlot = z.infer<typeof EquipmentSlot>;
 
@@ -30,11 +32,6 @@ const AttributeDefinition = z.strictObject({
 
 const AttributeBonuses = z.partialRecord(AttributeId, fraction);
 
-/** Body zones for layering: functional equipment wins over a cosmetic accessory in the same zone. */
-export const VISUAL_ZONES = ['head', 'face', 'neck', 'body', 'feet', 'back'] as const;
-export const VisualZone = z.enum(VISUAL_ZONES);
-export type VisualZone = z.infer<typeof VisualZone>;
-
 /** Qualitative equipment abilities instead of percentage stats. */
 export const ABILITY_IDS = ['iceGrip', 'glide'] as const;
 export const AbilityId = z.enum(ABILITY_IDS);
@@ -47,13 +44,11 @@ const EquipmentItem = z.strictObject({
   price: coins,
   description: z.string().min(1),
   attributeBonuses: AttributeBonuses.default({}),
-  /** Extra air jumps per ground contact (Superhelden-Cape). */
+  /** Extra air jumps per ground contact (Raketenrucksack). */
   airJumps: z.int().min(0).max(1).default(0),
   /** Number of opponent hits absorbed per race (Eierschalenhelm). */
   absorbHits: z.int().min(0).max(1).default(0),
   abilities: z.array(AbilityId).default([]),
-  /** Where the item is drawn on the chicken. */
-  zones: z.array(VisualZone).min(1),
 });
 
 const SpecialEffect = z.discriminatedUnion('type', [
@@ -85,8 +80,6 @@ const SpecialItem = z.strictObject({
 const Cosmetics = z.strictObject({
   colors: z.array(z.strictObject({ id, label: z.string().min(1), hex: z.string().regex(/^#[0-9a-f]{6}$/) })).min(1),
   hairstyles: z.array(z.strictObject({ id, label: z.string().min(1) })).min(1),
-  accessories: z.array(z.strictObject({ id, label: z.string().min(1), zone: VisualZone })),
-  maxAccessories: z.int().min(0),
   maxChickenNameLength: z.int().min(1).max(40),
 });
 
@@ -96,7 +89,7 @@ const Physics = z.strictObject({
   /** Gravity multiplier while falling: a snappier, less floaty jump. Apex height is unaffected. */
   fallGravityMultiplier: z.number().min(1),
   maxFallSpeed: positive,
-  /** Fall speed limit while gliding (Gleitflügel, jump held). */
+  /** Fall speed limit while gliding (Gleitschirm-Rucksack, jump held). */
   glideFallSpeed: positive,
   groundAcceleration: positive,
   groundDeceleration: positive,

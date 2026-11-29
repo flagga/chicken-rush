@@ -236,7 +236,6 @@ final class RaceService
                 'chickenName' => $loadout['profile']['chickenName'],
                 'color' => $loadout['profile']['color'],
                 'hair' => $loadout['profile']['hair'],
-                'accessories' => $loadout['profile']['accessories'],
                 'equipment' => $equipped,
             ],
         ];

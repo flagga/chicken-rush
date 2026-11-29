@@ -68,7 +68,7 @@ class RaceTest extends GameTestCase
     {
         app(CoinLedger::class)->book($this->players[1]->refresh(), 2000, 'test', 't', 'test:2');
         $this->as($this->tokens[1])->postJson('/api/shop/buy', ['itemId' => 'turbo_shoes', 'quantity' => 1, 'key' => (string) Str::uuid()]);
-        $this->as($this->tokens[1])->putJson('/api/equipment/shoes', ['itemId' => 'turbo_shoes']);
+        $this->as($this->tokens[1])->putJson('/api/equipment/legs', ['itemId' => 'turbo_shoes']);
         $this->as($this->tokens[1])->postJson('/api/shop/buy', ['itemId' => 'egg', 'quantity' => 2, 'key' => (string) Str::uuid()]);
         $this->as($this->tokens[1])->postJson('/api/training/speed/upgrade', ['key' => (string) Str::uuid()]);
         $this->admin('POST', '/api/admin/event/open-lobby')->assertOk();
@@ -97,7 +97,7 @@ class RaceTest extends GameTestCase
         });
         // Builds are frozen now, even after unready attempts.
         $this->as($this->tokens[1])->putJson('/api/lobby/ready', ['ready' => false])->assertStatus(409);
-        $this->as($this->tokens[1])->putJson('/api/equipment/shoes', ['itemId' => null])->assertStatus(409);
+        $this->as($this->tokens[1])->putJson('/api/equipment/legs', ['itemId' => null])->assertStatus(409);
     }
 
     public function test_a_rejected_handshake_returns_to_the_lobby(): void

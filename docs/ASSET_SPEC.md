@@ -1,6 +1,6 @@
 # Chicken Rush – Asset-Spezifikation
 
-**Für:** Illustration und Grafik (extern) · **Stand:** 2026-11-29 · **Status:** verbindlich für das Huhn, Entwurf für Umgebung/UI (wird mit dem Leveldesign in M7 konkretisiert)
+**Für:** Illustration und Grafik (extern) · **Stand:** 2026-11-29 (Vorlagen-System) · **Status:** verbindlich für das Huhn, Entwurf für Umgebung/UI (wird mit dem Leveldesign in M7 konkretisiert)
 
 Diese Spezifikation beschreibt alle Grafiken, die das Spiel braucht, und wie sie geliefert werden müssen, damit sie ohne Nacharbeit ins Spiel passen. Das Spiel erzeugt keine eigenen Grafiken; alles kommt als PNG von euch. Bis dahin stehen schlichte Platzhalter im Projekt.
 
@@ -20,7 +20,7 @@ Diese Spezifikation beschreibt alle Grafiken, die das Spiel braucht, und wie sie
 | Hintergrund | transparent, keine Farbsäume/Halos an Kanten (Kanten gegen Transparenz exportieren) |
 | Dateinamen | klein, `snake_case`, exakt wie in dieser Spezifikation (der Code findet Bilder über den Namen) |
 | Quelldateien | zusätzlich die Ebenen-Quelldatei (PSD, Krita oder Affinity), damit später nachexportiert werden kann |
-| Ablage | Huhn-Teile, Items, Frisuren, Kosmetik, Masken: `assets/chicken/textures/` |
+| Ablage | Huhn-Teile, Items, Frisuren, Masken: `assets/chicken/textures/`; Icons: `apps/web/public/art/icons/` |
 
 ## 3. Huhn – Koordinatensystem
 
@@ -92,67 +92,112 @@ Das Spiel multipliziert die gewählte Farbe über die Maske; helle Federbereiche
 
 ### 3.4 Andockpunkte für Ausrüstung
 
-Items werden an Andockpunkten befestigt und folgen deren Knochen automatisch (z. B. Schuhe den Füßen).
+Items werden an Andockpunkten befestigt und folgen deren Knochen automatisch.
 
 | Andockpunkt | Knochen | Punkt (x, y) | Für |
 |---|---|---|---|
-| `head` | `head` | (300, 150) | Hüte, Helme, Kopfhörer, Stirnband, Feder |
-| `face` | `head` | (335, 215) | Brillen, Monokel |
-| `neck` | `body` | (330, 300) | Fliege, Schal, Ketten |
-| `body` | `body` | (250, 330) | Trikots, Westen, Shirts |
-| `back` | `body` | (170, 260) | Cape, Rucksack, Jetpack |
-| `wingFront` | `wingFront` | (205, 320) | Flügel-Items (vorne) |
-| `wingBack` | `wingBack` | (255, 305) | Flügel-Items (hinten) |
-| `footFront` | `footFront` | (285, 478) | Schuh vorne |
-| `footBack` | `footBack` | (235, 478) | Schuh hinten |
+| `head` | `head` | (300, 150) | Helme |
+| `face` | `head` | (335, 215) | Brillen |
+| `neck` | `body` | (330, 300) | (derzeit ungenutzt) |
+| `body` | `body` | (250, 330) | Rucksack-Gurte |
+| `back` | `body` | (170, 260) | Rucksäcke |
+| `wingFront` | `wingFront` | (205, 320) | (derzeit ungenutzt) |
+| `wingBack` | `wingBack` | (255, 305) | (derzeit ungenutzt) |
+| `footFront` | `footFront` | (285, 478) | (Beine werden ersetzt, siehe 4.3) |
+| `footBack` | `footBack` | (235, 478) | (Beine werden ersetzt, siehe 4.3) |
 
-## 4. Ausrüstung, Frisuren, Kosmetik
+## 4. Ausrüstung und Frisuren
 
-Jedes Item wird **auf derselben 512 × 512-Leinwand in der Ruhepose** gezeichnet, genau dort, wo es am Huhn sitzt (Schuh über dem Fuß, Helm auf dem Kopf …). Gekaufte Ausrüstung muss am Huhn eindeutig erkennbar sein; die Silhouette des Huhns soll erhalten bleiben (keine Items, die den Körper komplett verdecken).
+### 4.0 Prinzip: eine Vorlage pro Ausrüstungsplatz
 
-- **Zweiteilige Items** (Schuhe, Gleitflügel) haben eine vordere und eine hintere Datei, die jeweils am vorderen bzw. hinteren Fuß/Flügel sitzen.
-- **„Blendet aus“**: `comb` = Standardkamm, `hair` = jede Frisur. Diese Bereiche werden unter dem Item ausgeblendet – das Item muss die Stelle selbst sauber abdecken.
-- Funktionale Ausrüstung hat Vorrang vor Kosmetik in derselben Zone (z. B. Rennbrille vor Sonnenbrille); Kosmetik wird dann automatisch ausgeblendet.
+Es gibt **vier Vorlagen**. Alle Items eines Platzes haben **dieselbe Form, dieselbe Größe und dieselbe Lage** – sie unterscheiden sich nur in Farbe, Muster und Details. Dadurch passt jedes Item ohne Einzelanpassung, und neue Varianten brauchen nur neue PNGs.
 
-### 4.1 Funktionale Ausrüstung (Shop)
-
-| Item | Name – Wirkung | Dateien → Andockpunkt (z) | Blendet aus |
+| Platz | Vorlage | Prinzip | Vorlagenbild |
 |---|---|---|---|
-| `turbo_shoes` | Turbo-Treter – Geschwindigkeit +15 % | `item_turbo_shoes_front.png` → `footFront` (z 34), `item_turbo_shoes_back.png` → `footBack` (z 15) | – |
-| `mountain_boots` | Bergsteiger-Stiefel – Sprunghöhe +15 % | `item_mountain_boots_front.png` → `footFront` (z 34), `item_mountain_boots_back.png` → `footBack` (z 15) | – |
-| `flip_flops` | Flip-Flops – Geschwindigkeit +8 %, Sprunghöhe +8 % | `item_flip_flops_front.png` → `footFront` (z 34), `item_flip_flops_back.png` → `footBack` (z 15) | – |
-| `ice_claws` | Magnet-Krallen – Kein Rutschen auf Eis | `item_ice_claws_front.png` → `footFront` (z 34), `item_ice_claws_back.png` → `footBack` (z 15) | – |
-| `sports_jersey` | Sporttrikot – Ausdauer +20 % | `item_sports_jersey.png` → `body` (z 24) | – |
-| `aero_wings` | Gleitflügel – Leertaste im Fall halten: langsam gleiten | `item_aero_wings_front.png` → `wingFront` (z 42), `item_aero_wings_back.png` → `wingBack` (z 11) | – |
-| `double_wings` | Superhelden-Cape – Ein zusätzlicher Luftsprung je Bodenberührung | `item_double_wings.png` → `back` (z 6) | – |
-| `eggshell_helmet` | Eierschalenhelm – Absorbiert den ersten gegnerischen Treffer im Rennen | `item_eggshell_helmet.png` → `head` (z 58) | comb, hair |
-| `headphones` | Motivationskopfhörer – Ausdauer +15 % | `item_headphones.png` → `head` (z 57) | – |
-| `racing_glasses` | Rennbrille – Geschwindigkeit +10 % | `item_racing_glasses.png` → `face` (z 56) | – |
-| `sweatband` | Schweißband – Ausdauer +10 % | `item_sweatband.png` → `head` (z 56) | – |
-| `lucky_feather` | Glücksfeder – Sprunghöhe +10 % | `item_lucky_feather.png` → `head` (z 55) | – |
+| Kopf | Helm | Haube über dem Oberkopf, verdeckt Kamm und Frisur | [`head.png`](asset-templates/head.png) |
+| Rücken | Rucksack | Rucksack hinten am Körper, optional Gurte vorne | [`back.png`](asset-templates/back.png) |
+| Beine | Beine | **ersetzt** Füße (und optional Beine) komplett | [`legs.png`](asset-templates/legs.png) |
+| Gesicht | Brille | Brille über den Augen | [`glasses.png`](asset-templates/glasses.png) |
 
-### 4.2 Frisuren (gratis, Editor)
+Die Vorlagenbilder zeigen das Huhn in der Ruhepose und **farbige Rahmen: Das Item muss vollständig innerhalb seines Rahmens liegen**. Liegt etwas außerhalb, warnt `npm run check:assets`. Wie bisher gilt: volle 512 × 512-Leinwand, Ruhepose, Item genau an der Stelle, an der es am Huhn sitzt.
 
-| Frisur | Name | Dateien → Andockpunkt (z) | Blendet aus |
+Gekaufte Ausrüstung muss am Huhn eindeutig erkennbar sein; die Silhouette des Huhns bleibt erhalten.
+
+### 4.1 Kopf – Helm
+
+- Datei: `item_<id>.png`, Rahmen x 205–385, y 55–200, Andockpunkt `head`, z 58 (vor allem).
+- Der Helm **verdeckt Kamm und Frisur** (beide werden ausgeblendet) und muss den Oberkopf bis über die Kammwurzel sauber abdecken. Unterkante über den Augen (Augen oben ab y ≈ 181), damit Augen und Mimik sichtbar bleiben.
+- Alle Helme haben dieselbe Kappenform wie der Eierschalenhelm, nur anderes Material, andere Farbe, andere Details.
+
+| Item | Name | Wirkung | Dateien |
+|---|---|---|---|
+| `eggshell_helmet` | Eierschalenhelm | Absorbiert den ersten gegnerischen Treffer im Rennen | `item_eggshell_helmet.png` |
+| `sport_helmet` | Sporthelm | Ausdauer +15 % | `item_sport_helmet.png` |
+
+### 4.2 Rücken – Rucksack
+
+- Hauptdatei: `item_<id>.png`, Rahmen x 50–230, y 200–420, Andockpunkt `back`, z 15 (**hinter** dem Körper; sichtbar ist der Teil, der links hinten übersteht).
+- Optional `item_<id>_straps.png`: Gurte vorne über dem Körper, Rahmen x 140–350, y 230–420, z 26 (vor dem Körper, hinter dem vorderen Flügel). Alle Rucksäcke nutzen dieselbe Gurtform.
+- Optional `item_<id>_active.png`: Zusatzbild für den Einsatz, frei im Bild (kein Rahmen):
+  - Gleitschirm-Rucksack: geöffneter Schirm über dem Huhn, sichtbar **während des Gleitens**.
+  - Raketenrucksack: Flammen unter den Düsen, sichtbar **beim Springen**.
+- Alle Rucksäcke haben dieselbe Grundform und Größe (z. B. abgerundeter Rucksack); Unterschiede kommen über Aufbauten (Düsen, Schirmpaket, Trinkflasche), Farbe und Muster.
+
+| Item | Name | Wirkung | Dateien |
+|---|---|---|---|
+| `hydration_pack` | Trinkrucksack | Ausdauer +20 % | `item_hydration_pack.png`, optional `item_hydration_pack_straps.png` |
+| `glider_pack` | Gleitschirm-Rucksack | Leertaste im Fall halten: Gleitschirm öffnen und langsam gleiten | `item_glider_pack.png`, optional `item_glider_pack_straps.png`, `item_glider_pack_active.png` |
+| `rocket_pack` | Raketenrucksack | Ein zusätzlicher Luftsprung je Bodenberührung | `item_rocket_pack.png`, optional `item_rocket_pack_straps.png`, `item_rocket_pack_active.png` |
+
+### 4.3 Beine
+
+Statt etwas über die Füße zu legen, **ersetzen** diese Items die Bein-PNGs. Das Spiel tauscht die Bilder aus; Knochen, Drehpunkte und Zeichenreihenfolge bleiben die des Huhns, darum passt jede Variante automatisch.
+
+| Datei | ersetzt | Pflicht | Rahmen |
+|---|---|---|---|
+| `item_<id>_foot_front.png` | `foot_front.png` | ja | x 248–352, y 400–492 |
+| `item_<id>_foot_back.png` | `foot_back.png` | ja | x 196–292, y 400–492 |
+| `item_<id>_leg_front.png` | `leg_front.png` | optional (nur wenn sich das Bein ändert, z. B. Stiefelschaft, Stulpen) | x 250–306, y 390–480 |
+| `item_<id>_leg_back.png` | `leg_back.png` | optional | x 198–256, y 390–480 |
+
+- Der Fuß wird **mit Schuh** gezeichnet, also Fuß und Schuh zusammen in einem Bild. Zehen, die aus Sandalen herausschauen, gehören mit ins Bild.
+- Gelenke bleiben, wo sie sind: Knöchel bei (280, 468) vorne bzw. (230, 468) hinten, Sohle auf y = 487. Ein Stiefelschaft gehört in das Bein-Bild, nicht ins Fuß-Bild, damit er beim Laufen nicht abknickt.
+- Hinterer Fuß und hinteres Bein etwas dunkler als vorne (wie beim Huhn).
+
+| Item | Name | Wirkung | Dateien |
+|---|---|---|---|
+| `turbo_shoes` | Turbo-Treter | Geschwindigkeit +15 % | `item_turbo_shoes_foot_front.png`, `item_turbo_shoes_foot_back.png` (+ optional `_leg_front`, `_leg_back`) |
+| `mountain_boots` | Bergsteiger-Stiefel | Sprunghöhe +15 % | `item_mountain_boots_foot_front.png`, `item_mountain_boots_foot_back.png` (+ optional `_leg_front`, `_leg_back`) |
+| `flip_flops` | Flip-Flops | Geschwindigkeit +8 %, Sprunghöhe +8 % | `item_flip_flops_foot_front.png`, `item_flip_flops_foot_back.png` (+ optional `_leg_front`, `_leg_back`) |
+| `ice_claws` | Magnet-Krallen | Kein Rutschen auf Eis | `item_ice_claws_foot_front.png`, `item_ice_claws_foot_back.png` (+ optional `_leg_front`, `_leg_back`) |
+
+Übergangsweise sind die bisher gelieferten Schuhe mit den Füßen zu einem Bild zusammengesetzt. Turbo-Treter und Bergstiefel passen so; bei Flip-Flops und Magnet-Krallen bitte Fuß und Item gemeinsam neu zeichnen.
+
+### 4.4 Gesicht – Brille
+
+- Datei: `item_<id>.png`, Rahmen x 262–398, y 172–252, Andockpunkt `face`, z 56.
+- Alle Brillen haben dieselbe Gestellform und Größe wie die Rennbrille; Unterschiede kommen über Glasfarbe, Gestellfarbe und Details.
+- Gläser durchsichtig oder getönt zeichnen, damit die Augen sichtbar bleiben. (Die Rennbrille verdeckt die Augen derzeit ganz; das ist im Projekt als Ausnahme so eingestellt.)
+
+| Item | Name | Wirkung | Dateien |
+|---|---|---|---|
+| `racing_glasses` | Rennbrille | Geschwindigkeit +10 % | `item_racing_glasses.png` |
+| `sport_glasses` | Sportbrille | Ausdauer +10 % | `item_sport_glasses.png` |
+| `lucky_glasses` | Glücksbrille | Sprunghöhe +10 % | `item_lucky_glasses.png` |
+
+### 4.5 Frisuren (gratis, Editor)
+
+Frisuren werden unter Helmen ausgeblendet. Kostenlose Accessoires (Hut, Brille, Fliege …) gibt es nicht mehr.
+
+| Frisur | Name | Datei | Blendet aus |
 |---|---|---|---|
 | `comb` | Klassischer Kamm | – (keine eigene Grafik) | – |
-| `mohawk` | Irokese | `hair_mohawk.png` → `head` (z 54) | comb |
-| `curls` | Locken | `hair_curls.png` → `head` (z 54) | comb |
-| `swoop` | Tolle | `hair_swoop.png` → `head` (z 54) | comb |
+| `mohawk` | Irokese | `hair_mohawk.png` | comb |
+| `curls` | Locken | `hair_curls.png` | comb |
+| `swoop` | Tolle | `hair_swoop.png` | comb |
 | `bald` | Glatze | – (keine eigene Grafik) | comb |
 
-### 4.3 Kosmetische Accessoires (gratis, Editor, max. 2 gleichzeitig)
-
-| Accessoire | Name | Dateien → Andockpunkt (z) | Blendet aus |
-|---|---|---|---|
-| `bow_tie` | Fliege | `cosmetic_bow_tie.png` → `neck` (z 45) | – |
-| `scarf` | Schal | `cosmetic_scarf.png` → `neck` (z 44) | – |
-| `monocle` | Monokel | `cosmetic_monocle.png` → `face` (z 55) | – |
-| `sunglasses` | Sonnenbrille | `cosmetic_sunglasses.png` → `face` (z 55) | – |
-| `flower` | Blume | `cosmetic_flower.png` → `head` (z 55) | – |
-| `party_hat` | Partyhut | `cosmetic_party_hat.png` → `head` (z 57) | comb, hair |
-
-Neue Items: Datei nach obiger Regel benennen (`item_<id>.png`, `cosmetic_<id>.png`, `hair_<id>.png`), in `assets/chicken/equipment.json` eintragen; die Zuordnung prüft `npm run check:assets`.
+Neue Items: im Spiel-Katalog anlegen, in `assets/chicken/equipment.json` mit der Vorlage des Platzes eintragen (z. B. `{"template": "back"}`) und die PNGs nach obiger Benennung liefern. Mehr ist nicht nötig.
 
 ## 5. Animationen
 
@@ -172,7 +217,7 @@ Animationen entstehen im Spiel aus Drehung, Verschiebung und Skalierung der Teil
 | `run` | 0.4 s | ja | Laufen: Beine im Wechsel ±30°, Körper wippt, Flügel schwingen; Tempo folgt der Laufgeschwindigkeit |
 | `jump` | 0.3 s | nein | Absprung: Körper streckt sich, Beine angezogen, Flügel nach oben (einmalig) |
 | `fall` | 0.3 s | ja | Fallen: Flügel flattern schnell, Beine hängen |
-| `glide` | 0.8 s | ja | Gleiten (Gleitflügel): Flügel weit ausgebreitet |
+| `glide` | 0.8 s | ja | Gleiten (Gleitschirm-Rucksack): Flügel ausgebreitet, Schirm offen |
 | `hit` | 0.5 s | nein | Getroffen: Huhn kippt nach hinten, Augen wechseln zu `eyes_hit` (einmalig) |
 | `celebrate` | 0.8 s | ja | Jubeln im Ziel: Hüpfen, Flügel nach oben, Augen `eyes_happy` |
 
@@ -227,18 +272,20 @@ Welten in Reihenfolge: Büro-Prolog (Cyberhouse), Hühnerstall, Aquarium, Weltal
 
 | Datei | Item |
 |---|---|
+| `icon_eggshell_helmet.png` | Eierschalenhelm |
+| `icon_sport_helmet.png` | Sporthelm |
+| `icon_hydration_pack.png` | Trinkrucksack |
+| `icon_glider_pack.png` | Gleitschirm-Rucksack |
+| `icon_rocket_pack.png` | Raketenrucksack |
 | `icon_turbo_shoes.png` | Turbo-Treter |
 | `icon_mountain_boots.png` | Bergsteiger-Stiefel |
 | `icon_flip_flops.png` | Flip-Flops |
 | `icon_ice_claws.png` | Magnet-Krallen |
-| `icon_sports_jersey.png` | Sporttrikot |
-| `icon_aero_wings.png` | Gleitflügel |
-| `icon_double_wings.png` | Superhelden-Cape |
-| `icon_eggshell_helmet.png` | Eierschalenhelm |
-| `icon_headphones.png` | Motivationskopfhörer |
 | `icon_racing_glasses.png` | Rennbrille |
-| `icon_sweatband.png` | Schweißband |
-| `icon_lucky_feather.png` | Glücksfeder |
+| `icon_sport_glasses.png` | Sportbrille |
+| `icon_lucky_glasses.png` | Glücksbrille |
+
+Ablage aller Icons: `apps/web/public/art/icons/`.
 
 ### 6.5 Effekte und Partikel
 
@@ -253,23 +300,18 @@ Coin-Icon (`ui_coin.png`, 64 px), Buttons und Panels als 9-Slice-PNGs (Ecken unv
 ## 7. Arbeitsablauf bei Lieferung
 
 1. PNGs nach `assets/chicken/textures/` legen (Dateinamen exakt wie oben). Bestehende Platzhalter werden einfach überschrieben.
-2. `npm run check:assets` – meldet fehlende oder falsch benannte Dateien und Fehler in den JSON-Dateien.
+2. `npm run check:assets` – meldet fehlende oder falsch benannte Dateien, Fehler in den JSON-Dateien und Items außerhalb ihres Vorlagen-Rahmens.
 3. `npm run assets:build` – packt alles in den Texturatlas fürs Spiel.
-4. Im Browser `/dev/assets` öffnen: Items kombinieren, Animationen abspielen/verlangsamen, Drehpunkte, Andockpunkte, Versatz, Drehung, Skalierung und Zeichenreihenfolge anpassen, Kollisionsbox prüfen, Federfarben testen. Einzelne PNGs lassen sich dort auch ohne Build zur Vorschau austauschen.
+4. Im Browser `/dev/assets` öffnen (ein ausgewähltes Item zeigt seinen Vorlagen-Rahmen blau): Items kombinieren, Animationen abspielen/verlangsamen, Drehpunkte, Andockpunkte, Versatz, Drehung, Skalierung und Zeichenreihenfolge anpassen, Kollisionsbox prüfen, Federfarben testen. Einzelne PNGs lassen sich dort auch ohne Build zur Vorschau austauschen.
 5. „Alle 3 exportieren“ und die JSON-Dateien nach `assets/chicken/` übernehmen, committen.
+6. Nach Änderungen an Vorlagen oder am Huhn: `npm run assets:guides` erzeugt die Vorlagenbilder in `docs/asset-templates/` neu.
 
-## 8. Checkliste Huhn (41 Dateien)
+## 8. Checkliste Huhn (34 Pflicht-Dateien)
 
 - [ ] `beak.png`
 - [ ] `body.png`
 - [ ] `body_mask.png`
 - [ ] `comb.png`
-- [ ] `cosmetic_bow_tie.png`
-- [ ] `cosmetic_flower.png`
-- [ ] `cosmetic_monocle.png`
-- [ ] `cosmetic_party_hat.png`
-- [ ] `cosmetic_scarf.png`
-- [ ] `cosmetic_sunglasses.png`
 - [ ] `eyes.png`
 - [ ] `eyes_happy.png`
 - [ ] `eyes_hit.png`
@@ -278,26 +320,42 @@ Coin-Icon (`ui_coin.png`, 64 px), Buttons und Panels als 9-Slice-PNGs (Ecken unv
 - [ ] `hair_curls.png`
 - [ ] `hair_mohawk.png`
 - [ ] `hair_swoop.png`
-- [ ] `item_aero_wings_back.png`
-- [ ] `item_aero_wings_front.png`
-- [ ] `item_double_wings.png`
 - [ ] `item_eggshell_helmet.png`
-- [ ] `item_flip_flops_back.png`
-- [ ] `item_flip_flops_front.png`
-- [ ] `item_headphones.png`
-- [ ] `item_ice_claws_back.png`
-- [ ] `item_ice_claws_front.png`
-- [ ] `item_lucky_feather.png`
-- [ ] `item_mountain_boots_back.png`
-- [ ] `item_mountain_boots_front.png`
+- [ ] `item_flip_flops_foot_back.png`
+- [ ] `item_flip_flops_foot_front.png`
+- [ ] `item_glider_pack.png`
+- [ ] `item_hydration_pack.png`
+- [ ] `item_ice_claws_foot_back.png`
+- [ ] `item_ice_claws_foot_front.png`
+- [ ] `item_lucky_glasses.png`
+- [ ] `item_mountain_boots_foot_back.png`
+- [ ] `item_mountain_boots_foot_front.png`
 - [ ] `item_racing_glasses.png`
-- [ ] `item_sports_jersey.png`
-- [ ] `item_sweatband.png`
-- [ ] `item_turbo_shoes_back.png`
-- [ ] `item_turbo_shoes_front.png`
+- [ ] `item_rocket_pack.png`
+- [ ] `item_sport_glasses.png`
+- [ ] `item_sport_helmet.png`
+- [ ] `item_turbo_shoes_foot_back.png`
+- [ ] `item_turbo_shoes_foot_front.png`
 - [ ] `leg_back.png`
 - [ ] `leg_front.png`
 - [ ] `wing_back.png`
 - [ ] `wing_back_mask.png`
 - [ ] `wing_front.png`
 - [ ] `wing_front_mask.png`
+
+**Optional** (14):
+
+- [ ] `item_flip_flops_leg_back.png`
+- [ ] `item_flip_flops_leg_front.png`
+- [ ] `item_glider_pack_active.png`
+- [ ] `item_glider_pack_straps.png`
+- [ ] `item_hydration_pack_active.png`
+- [ ] `item_hydration_pack_straps.png`
+- [ ] `item_ice_claws_leg_back.png`
+- [ ] `item_ice_claws_leg_front.png`
+- [ ] `item_mountain_boots_leg_back.png`
+- [ ] `item_mountain_boots_leg_front.png`
+- [ ] `item_rocket_pack_active.png`
+- [ ] `item_rocket_pack_straps.png`
+- [ ] `item_turbo_shoes_leg_back.png`
+- [ ] `item_turbo_shoes_leg_front.png`

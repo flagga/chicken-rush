@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Phaser from 'phaser';
-import { AnimationSetSchema, EQUIPMENT_SLOTS, EquipmentVisualsSchema, RigSchema, validateChickenAssets, type ChickenAssets, type EquipmentSlot } from '@chicken-rush/protocol';
+import { AnimationSetSchema, EQUIPMENT_SLOTS, EquipmentVisualsSchema, RigSchema, textureList, validateChickenAssets, type ChickenAssets, type EquipmentSlot, type ResolvedLayer } from '@chicken-rush/protocol';
 import { computed, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue';
 import { colorHex } from '../game/appearance';
 import { gameConfig } from '../game/data';
@@ -17,13 +17,16 @@ const host = ref<HTMLDivElement>();
 const scene = shallowRef<AssetLabScene>();
 const assets = shallowRef<ChickenAssets>(cloneAssets());
 const version = ref(0); // bumped after every edit so lists and inputs re-read the plain (non-reactive) data
-const bump = () => version.value++;
+// Item layers are resolved copies of their template: every edit is written back as the item's adjustment.
+const bump = () => {
+  scene.value?.rig.layers.forEach((l) => l.commit?.());
+  version.value++;
+};
 let game: Phaser.Game | undefined;
 
-const SLOT_LABEL: Record<EquipmentSlot, string> = { head: 'Kopf', body: 'Körper', shoes: 'Schuhe', accessory: 'Accessoire' };
+const SLOT_LABEL: Record<EquipmentSlot, string> = { head: 'Helm', back: 'Rucksack', legs: 'Beine', glasses: 'Brille' };
 const look = reactive({
   slots: Object.fromEntries(EQUIPMENT_SLOTS.map((s) => [s, ''])) as Record<EquipmentSlot, string>,
-  cosmetics: [] as string[],
   hair: 'comb',
   color: 'white' as string | null,
   customColor: '#f4a261',
@@ -65,7 +68,7 @@ function applyLook() {
   const s = scene.value;
   if (!s) return;
   const color = look.color === null ? null : look.color === 'custom' ? parseInt(look.customColor.slice(1), 16) : colorHex(gameConfig, look.color);
-  s.rig.setAppearance({ color, hair: look.hair || null, cosmetics: look.cosmetics, items: Object.values(look.slots).filter(Boolean) });
+  s.rig.setAppearance({ color, hair: look.hair || null, items: Object.values(look.slots).filter(Boolean) });
   bump();
 }
 watch(look, applyLook, { deep: true });
@@ -147,12 +150,27 @@ function resetPivot() {
   bump();
 }
 function setAttach(value: string) {
-  const def = selected.value?.def as { attach?: string } | undefined;
-  if (!def) return;
-  def.attach = value;
+  const sel = selected.value;
+  const def = sel?.def as { attach?: string } | undefined;
+  if (!sel || !def) return;
+  // Item layers attach where their template says, for every item of the slot.
+  const tl = sel.kind === 'item' ? templateLayer(sel) : undefined;
+  if (tl) tl.attach = value as typeof tl.attach;
+  else def.attach = value;
   scene.value?.rig.rebuild();
   bump();
 }
+
+/** Template layer behind an item layer (key `item:<itemId>:<layerKey>`). */
+function templateLayer(l: LayerView) {
+  const item = assets.value.equipment.items[l.owner];
+  return item ? assets.value.equipment.templates[item.template]?.layers.find((t) => t.key === (l.def as ResolvedLayer).key) : undefined;
+}
+const selectedTemplate = computed(() => {
+  const sel = selected.value;
+  const item = sel?.kind === 'item' ? assets.value.equipment.items[sel.owner] : undefined;
+  return item ? { id: item.template, label: assets.value.equipment.templates[item.template]?.label ?? item.template, region: (sel!.def as ResolvedLayer).region } : null;
+});
 
 function onKey(e: KeyboardEvent) {
   const tag = (e.target as HTMLElement).tagName;
@@ -193,12 +211,9 @@ const issues = computed(() => {
 });
 const allTextures = computed(() => {
   void version.value;
-  const a = assets.value;
-  const names = new Set<string>();
-  a.rig.parts.forEach((p) => (names.add(p.texture), p.mask && names.add(p.mask)));
-  Object.values(a.animations.animations).forEach((an) => Object.values(an.textures).forEach((ks) => ks.forEach((k) => names.add(k.texture))));
-  [a.equipment.items, a.equipment.cosmetics, a.equipment.hair].forEach((g) => Object.values(g).forEach((it) => it.layers.forEach((l) => names.add(l.texture))));
-  return [...names].sort();
+  return textureList(assets.value)
+    .map((t) => t.name)
+    .sort();
 });
 
 function download(name: string, data: unknown) {
@@ -321,9 +336,6 @@ const isOverridden = (n: string) => scene.value?.textures.exists(OVERRIDE_PREFIX
               <option v-for="h in gameConfig.cosmetics.hairstyles" :key="h.id" :value="h.id">{{ h.label }}</option>
             </select>
           </label>
-          <div class="flex flex-wrap gap-x-3">
-            <label v-for="c in gameConfig.cosmetics.accessories" :key="c.id"><input v-model="look.cosmetics" type="checkbox" :value="c.id" /> {{ c.label }}</label>
-          </div>
         </div>
 
         <div class="rounded border bg-white p-3 text-sm">
@@ -383,6 +395,10 @@ const isOverridden = (n: string) => scene.value?.textures.exists(OVERRIDE_PREFIX
 
         <div v-if="selected" :key="`${selected.key}-${version}`" class="rounded border bg-white p-3 text-sm">
           <h2 class="mb-2 font-semibold">{{ selected.key }}</h2>
+          <p v-if="selectedTemplate" class="mb-2 text-xs text-stone-500">
+            Vorlage „{{ selectedTemplate.label }}“: Werte hier gelten nur für dieses Item.
+            <template v-if="selectedTemplate.region"> Die Grafik muss im <span class="text-sky-600">blauen Rahmen</span> bleiben.</template>
+          </p>
           <div class="grid grid-cols-2 gap-2">
             <label>Versatz X <input type="number" step="1" :value="selected.def.offset.x" class="w-full rounded border px-1" @change="setNum(selected.def as never, 'offset.x', ($event.target as HTMLInputElement).value)" /></label>
             <label>Versatz Y <input type="number" step="1" :value="selected.def.offset.y" class="w-full rounded border px-1" @change="setNum(selected.def as never, 'offset.y', ($event.target as HTMLInputElement).value)" /></label>

@@ -61,7 +61,7 @@ async function setReady(ready: boolean) {
         <h2 class="mb-2 font-semibold">Steuerung</h2>
         <ul class="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
           <li><kbd>A</kbd>/<kbd>D</kbd> oder <kbd>←</kbd>/<kbd>→</kbd> laufen</li>
-          <li><kbd>Leertaste</kbd> springen (halten = höher, Gleitflügel: im Fall halten)</li>
+          <li><kbd>Leertaste</kbd> springen (halten = höher, Gleitschirm-Rucksack: im Fall halten)</li>
           <li><kbd>Shift</kbd> sprinten (kostet Ausdauer)</li>
           <li><kbd>F</kbd> Flügelschlag – schubst das Huhn vor dir</li>
           <li><kbd>1</kbd>–<kbd>9</kbd> Items, <kbd>Tab</kbd> nächste Item-Seite</li>

@@ -29,10 +29,10 @@ describe('game config', () => {
   it.each([
     ['Minimal-Speed', price('turbo_shoes') + price('corn'), 1000],
     ['Minimal-Sprung', price('mountain_boots') + price('corn'), 1000],
-    ['Vielseitig', price('turbo_shoes') + price('sports_jersey') + price('racing_glasses') + price('corn') + training(1), 2060],
-    ['Parkour', price('mountain_boots') + price('double_wings') + price('lucky_feather') + training(3) + price('angel_feather'), 2720],
+    ['Vielseitig', price('turbo_shoes') + price('hydration_pack') + price('racing_glasses') + price('corn') + training(1), 2060],
+    ['Parkour', price('mountain_boots') + price('rocket_pack') + price('lucky_glasses') + training(3) + price('angel_feather'), 2720],
     ['Chaos', price('turbo_shoes') + price('eggshell_helmet') + 3 * price('egg') + 2 * price('banana') + 2 * price('cluck_bomb') + price('bubble'), 3450],
-    ['Speed-Max', price('turbo_shoes') + training(7) + price('sports_jersey') + price('nitro') + price('corn'), 3130],
+    ['Speed-Max', price('turbo_shoes') + training(7) + price('hydration_pack') + price('nitro') + price('corn'), 3130],
   ])('example build %s costs %i', (_name, total, expected) => {
     expect(total).toBe(expected);
   });

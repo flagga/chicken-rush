@@ -1,109 +1,21 @@
 {
   "$schema": "./schema/equipment.schema.json",
-  "version": 1,
-  "items": {
-    "turbo_shoes": {
+  "version": 2,
+  "templates": {
+    "head": {
+      "label": "Helm",
       "layers": [
         {
-          "texture": "item_turbo_shoes_front",
-          "attach": "footFront",
-          "z": 34
-        },
-        {
-          "texture": "item_turbo_shoes_back",
-          "attach": "footBack",
-          "z": 15
-        }
-      ]
-    },
-    "mountain_boots": {
-      "layers": [
-        {
-          "texture": "item_mountain_boots_front",
-          "attach": "footFront",
-          "z": 34
-        },
-        {
-          "texture": "item_mountain_boots_back",
-          "attach": "footBack",
-          "z": 15
-        }
-      ]
-    },
-    "flip_flops": {
-      "layers": [
-        {
-          "texture": "item_flip_flops_front",
-          "attach": "footFront",
-          "z": 34
-        },
-        {
-          "texture": "item_flip_flops_back",
-          "attach": "footBack",
-          "z": 15
-        }
-      ],
-      "hides": [
-        "footFront",
-        "footBack"
-      ]
-    },
-    "ice_claws": {
-      "layers": [
-        {
-          "texture": "item_ice_claws_front",
-          "attach": "footFront",
-          "z": 34
-        },
-        {
-          "texture": "item_ice_claws_back",
-          "attach": "footBack",
-          "z": 15
-        }
-      ]
-    },
-    "sports_jersey": {
-      "layers": [
-        {
-          "texture": "item_sports_jersey",
-          "attach": "body",
-          "z": 24
-        }
-      ]
-    },
-    "aero_wings": {
-      "layers": [
-        {
-          "texture": "item_aero_wings_front",
-          "attach": "wingFront",
-          "z": 42
-        },
-        {
-          "texture": "item_aero_wings_back",
-          "attach": "wingBack",
-          "z": 11
-        }
-      ],
-      "hides": [
-        "wingFront",
-        "wingBack"
-      ]
-    },
-    "double_wings": {
-      "layers": [
-        {
-          "texture": "item_double_wings",
-          "attach": "back",
-          "z": 6
-        }
-      ]
-    },
-    "eggshell_helmet": {
-      "layers": [
-        {
-          "texture": "item_eggshell_helmet",
+          "key": "main",
+          "texture": "item_{id}",
           "attach": "head",
-          "z": 58
+          "z": 58,
+          "region": {
+            "x": 205,
+            "y": 55,
+            "width": 180,
+            "height": 145
+          }
         }
       ],
       "hides": [
@@ -111,111 +23,163 @@
         "hair"
       ]
     },
-    "headphones": {
+    "back": {
+      "label": "Rucksack",
       "layers": [
         {
-          "texture": "item_headphones",
-          "attach": "head",
-          "z": 53
+          "key": "main",
+          "texture": "item_{id}",
+          "attach": "back",
+          "z": 15,
+          "region": {
+            "x": 50,
+            "y": 200,
+            "width": 180,
+            "height": 220
+          }
+        },
+        {
+          "key": "straps",
+          "texture": "item_{id}_straps",
+          "attach": "body",
+          "z": 26,
+          "optional": true,
+          "region": {
+            "x": 140,
+            "y": 230,
+            "width": 210,
+            "height": 190
+          }
+        },
+        {
+          "key": "active",
+          "texture": "item_{id}_active",
+          "attach": "back",
+          "z": 16,
+          "optional": true,
+          "visibleIn": [
+            "glide"
+          ]
         }
       ]
     },
-    "racing_glasses": {
+    "legs": {
+      "label": "Beine",
+      "replaces": [
+        {
+          "part": "legFront",
+          "texture": "item_{id}_leg_front",
+          "optional": true,
+          "region": {
+            "x": 250,
+            "y": 390,
+            "width": 56,
+            "height": 90
+          }
+        },
+        {
+          "part": "footFront",
+          "texture": "item_{id}_foot_front",
+          "region": {
+            "x": 248,
+            "y": 400,
+            "width": 104,
+            "height": 92
+          }
+        },
+        {
+          "part": "legBack",
+          "texture": "item_{id}_leg_back",
+          "optional": true,
+          "region": {
+            "x": 198,
+            "y": 390,
+            "width": 58,
+            "height": 90
+          }
+        },
+        {
+          "part": "footBack",
+          "texture": "item_{id}_foot_back",
+          "region": {
+            "x": 196,
+            "y": 400,
+            "width": 96,
+            "height": 92
+          }
+        }
+      ]
+    },
+    "glasses": {
+      "label": "Brille",
       "layers": [
         {
-          "texture": "item_racing_glasses",
+          "key": "main",
+          "texture": "item_{id}",
           "attach": "face",
-          "z": 51,
-          "scale": 1.16
-        }
-      ],
-      "hides": [
-        "eyes"
-      ]
-    },
-    "sweatband": {
-      "layers": [
-        {
-          "texture": "item_sweatband",
-          "attach": "head",
-          "z": 56
-        }
-      ]
-    },
-    "lucky_feather": {
-      "layers": [
-        {
-          "texture": "item_lucky_feather",
-          "attach": "head",
-          "z": 53,
-          "offset": { "x": 5, "y": 4 }
+          "z": 56,
+          "region": {
+            "x": 262,
+            "y": 172,
+            "width": 136,
+            "height": 80
+          }
         }
       ]
     }
   },
-  "cosmetics": {
-    "bow_tie": {
-      "layers": [
-        {
-          "texture": "cosmetic_bow_tie",
-          "attach": "neck",
-          "z": 45
-        }
-      ]
+  "items": {
+    "eggshell_helmet": {
+      "template": "head"
     },
-    "scarf": {
-      "layers": [
-        {
-          "texture": "cosmetic_scarf",
-          "attach": "neck",
-          "z": 44
-        }
-      ]
+    "sport_helmet": {
+      "template": "head"
     },
-    "monocle": {
-      "layers": [
-        {
-          "texture": "cosmetic_monocle",
-          "attach": "face",
-          "z": 51
-        }
-      ]
+    "hydration_pack": {
+      "template": "back"
     },
-    "sunglasses": {
-      "layers": [
-        {
-          "texture": "cosmetic_sunglasses",
-          "attach": "face",
+    "glider_pack": {
+      "template": "back"
+    },
+    "rocket_pack": {
+      "template": "back",
+      "adjust": {
+        "active": {
+          "visibleIn": [
+            "jump"
+          ]
+        }
+      }
+    },
+    "turbo_shoes": {
+      "template": "legs"
+    },
+    "mountain_boots": {
+      "template": "legs"
+    },
+    "flip_flops": {
+      "template": "legs"
+    },
+    "ice_claws": {
+      "template": "legs"
+    },
+    "racing_glasses": {
+      "template": "glasses",
+      "adjust": {
+        "main": {
           "z": 51,
-          "offset": { "x": 0, "y": -7 },
-          "scale": 1.06
+          "scale": 1.16
         }
-      ],
+      },
       "hides": [
         "eyes"
       ]
     },
-    "flower": {
-      "layers": [
-        {
-          "texture": "cosmetic_flower",
-          "attach": "head",
-          "z": 55
-        }
-      ]
+    "sport_glasses": {
+      "template": "glasses"
     },
-    "party_hat": {
-      "layers": [
-        {
-          "texture": "cosmetic_party_hat",
-          "attach": "head",
-          "z": 57
-        }
-      ],
-      "hides": [
-        "comb",
-        "hair"
-      ]
+    "lucky_glasses": {
+      "template": "glasses"
     }
   },
   "hair": {

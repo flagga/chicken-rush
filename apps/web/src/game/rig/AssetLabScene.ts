@@ -110,6 +110,11 @@ export class AssetLabScene extends Phaser.Scene {
       g.lineStyle(2, 0xff00ff, 1).strokeRect(fx - w / 2, fy - h, w, h);
     }
     const sel = this.selected;
+    const region = (sel?.def as { region?: { x: number; y: number; width: number; height: number } } | undefined)?.region;
+    if (region) {
+      // Template region in canvas px (rest pose), relative to the feet like the rig container.
+      s.lineStyle(2, 0x0288d1, 1).strokeRect(fx + (region.x - rig.feet.x) * z, fy + (region.y - rig.feet.y) * z, region.width * z, region.height * z);
+    }
     if (sel && sel.image.visible) {
       const b = sel.image.getBounds();
       s.lineStyle(2, 0xff9100, 1).strokeRect(b.x, b.y, b.width, b.height);

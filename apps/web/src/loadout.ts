@@ -12,7 +12,7 @@ export interface LoadoutState {
   inventory: Array<{ itemId: string; quantity: number; unitPricePaid: number }>;
   equipment: Partial<Record<EquipmentSlot, string>>;
   training: Record<AttributeId, number>;
-  profile: { chickenName: string; color: string; hair: string; accessories: string[] };
+  profile: { chickenName: string; color: string; hair: string };
 }
 
 /** The player's private build. Balances always come from the server response, never from local arithmetic. */
@@ -61,5 +61,5 @@ export function statsOf(s: LoadoutState, override: Partial<Loadout> = {}): Effec
 }
 
 export function appearanceOf(s: LoadoutState): Appearance {
-  return { color: s.profile.color, hair: s.profile.hair, accessories: s.profile.accessories, equipment: asLoadout(s).equipped };
+  return { color: s.profile.color, hair: s.profile.hair, equipment: asLoadout(s).equipped };
 }

@@ -56,11 +56,9 @@ class LoadoutController
             'chickenName' => ['required', 'string', 'max:60'],
             'color' => ['required', 'string', 'max:20'],
             'hair' => ['required', 'string', 'max:20'],
-            'accessories' => ['present', 'array', 'max:10'],
-            'accessories.*' => ['string', 'max:20'],
         ]);
 
-        return $this->after($request, fn ($p) => $this->shop->updateProfile($p, $d['chickenName'], $d['color'], $d['hair'], $d['accessories']));
+        return $this->after($request, fn ($p) => $this->shop->updateProfile($p, $d['chickenName'], $d['color'], $d['hair']));
     }
 
     /** Every mutation answers with the fresh loadout so the UI never computes balances itself. */

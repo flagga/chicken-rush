@@ -60,7 +60,6 @@ export const AppearanceSchema = z.strictObject({
   chickenName: z.string().min(1).max(40),
   color: z.string().max(20),
   hair: z.string().max(20),
-  accessories: z.array(z.string().max(20)).max(10),
   equipment: z.array(z.string().max(40)).max(4),
 });
 export type AppearanceData = z.infer<typeof AppearanceSchema>;
