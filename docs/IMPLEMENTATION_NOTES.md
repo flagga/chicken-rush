@@ -27,7 +27,7 @@ Budget pro Tick sind 16,7 ms; der Server nutzt etwa ein Zehntel davon. Speicher 
 
 **Erkenntnisse für später:**
 - Die Bots scheitern vor allem am 120 px breiten Lift: 25 Hühner schieben sich gegenseitig in den Abgrund. Engstellen der finalen Strecke (M7) für den Pulk breit genug bauen oder mehrere Wege anbieten.
-- Ein Flügelschlag trifft jedes Huhn in Reichweite. Im Pulk bremst das stark (siehe Tabelle), ist aber keine ausweglose Kette. Option: nur das nächste Huhn treffen.
+- Ein Flügelschlag traf zunächst jedes Huhn in Reichweite; im Pulk bremste das stark (siehe Tabelle). Entscheidung 2026-11-29: nur noch das nächste Huhn (`combat.flap.maxTargets = 1`).
 - Noch nicht simuliert (M6): Engelsfeder, Fallschirm, Banane, Gackerbombe, Schockfroster, Federsturm, Hühnerfaust, Gummiseil; Inventarseiten per Tab.
 
 **Vorläufige Werte:** Start-Geisterphase 3 s (`race.startGhostSeconds`, alle starten am selben Punkt), Rückstoß reduziert die Steuerung 0,35 s auf 15 %, Hühner schieben sich max. 1,5 px/Tick auseinander, max. 8 gepufferte Eingaben pro Spieler, Rennen endet auch, wenn alle Noch-nicht-Fertigen getrennt sind.

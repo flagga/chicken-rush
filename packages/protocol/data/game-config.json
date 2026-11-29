@@ -1,6 +1,6 @@
 {
   "$schema": "../schema/game-config.schema.json",
-  "version": "2026.11-draft.2",
+  "version": "2026.11-draft.3",
   "status": "draft",
   "economy": {
     "startingCoins": 0,
@@ -84,6 +84,7 @@
     "flap": {
       "cooldown": 2,
       "range": 48,
+      "maxTargets": 1,
       "knockbackX": 220,
       "knockbackY": 120
     }

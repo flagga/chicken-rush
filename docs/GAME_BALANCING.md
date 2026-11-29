@@ -90,7 +90,7 @@ Einmalige Verwendung im Finale, Trainingsmodus mit Kopie des Inventars. Beliebig
 | shield | Anti-Gacker-Schild | Absorbiert nächsten Angriff, max. 8 s aktiv | 300 |
 | rubber_rope | Gummiseil | Nächstes sichtbares Huhn vor Spieler kurz zurückziehen | 400 |
 
-Vorläufige Werte: normaler Flügelschlag frei, 2 s Cooldown, 48 px Reichweite, horizontaler Impuls 220 px/s + kleiner vertikaler Impuls; verstärkt 380 px/s. Ei Reichweite max. 320 px, Projektilgeschwindigkeit 420 px/s; Bombe Radius 100 px. Banane despawnt nach 12 s oder Treffer, nicht direkt im Spawn/Zielbereich. Keine Offensivnutzung durch Zuschauer oder vor Countdown. Keine Teammechanik. Defensive Effekte haben klaren Vorrang vor gegnerischem Treffer; bei gleichzeitigem Treffer serverseitig deterministisch auflösen. Federsturm ohne Blitze oder komplett verdeckte Sicht. Alle Zahlen tunen.
+Vorläufige Werte: normaler Flügelschlag frei, 2 s Cooldown, 48 px Reichweite, trifft nur das nächste Huhn (Entscheidung 2026-11-29 nach Lasttest, verhindert Knockback-Ketten im Pulk), horizontaler Impuls 220 px/s + kleiner vertikaler Impuls; verstärkt 380 px/s. Ei Reichweite max. 320 px, Projektilgeschwindigkeit 420 px/s; Bombe Radius 100 px. Banane despawnt nach 12 s oder Treffer, nicht direkt im Spawn/Zielbereich. Keine Offensivnutzung durch Zuschauer oder vor Countdown. Keine Teammechanik. Defensive Effekte haben klaren Vorrang vor gegnerischem Treffer; bei gleichzeitigem Treffer serverseitig deterministisch auflösen. Federsturm ohne Blitze oder komplett verdeckte Sicht. Alle Zahlen tunen.
 
 ## 6. Beispiel-Builds
 

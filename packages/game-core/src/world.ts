@@ -252,10 +252,12 @@ function flap(world: RaceWorld, attacker: RacePlayer): void {
     w: body.w / 2 + cfg.range,
     h: body.h + 16,
   };
-  for (const target of world.players) {
-    if (target === attacker || !isTargetable(target)) continue;
-    if (overlaps(reach, colliderRect(target.state, target.ctx))) applyHit(world, attacker, target, facing, cfg.knockbackX, cfg.knockbackY, 'flap');
-  }
+  const from = center(attacker).x;
+  const targets = world.players
+    .filter((t) => t !== attacker && isTargetable(t) && overlaps(reach, colliderRect(t.state, t.ctx)))
+    .sort((a, b) => Math.abs(center(a).x - from) - Math.abs(center(b).x - from) || (a.id < b.id ? -1 : 1))
+    .slice(0, cfg.maxTargets);
+  for (const target of targets) applyHit(world, attacker, target, facing, cfg.knockbackX, cfg.knockbackY, 'flap');
 }
 
 function useItem(world: RaceWorld, p: RacePlayer, itemId: string): void {

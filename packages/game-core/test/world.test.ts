@@ -59,6 +59,14 @@ describe('race world', () => {
     expect(b.combat.hitsTaken).toBe(1);
   });
 
+  it('a flap hits only the nearest chicken in reach', () => {
+    const w = world([{ id: 'a', x: 200 }, { id: 'far', x: 250 }, { id: 'near', x: 230 }]);
+    startRace(w);
+    run(w, 1, (id) => inp({ flap: id === 'a' }));
+    expect(player(w, 'near').combat.hitsTaken).toBe(1);
+    expect(player(w, 'far').combat.hitsTaken).toBe(0);
+  });
+
   it('cannot flap backwards', () => {
     const w = world([{ id: 'a', x: 250 }, { id: 'b', x: 200 }]);
     startRace(w);

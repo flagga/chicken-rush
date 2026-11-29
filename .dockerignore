@@ -13,3 +13,4 @@ apps/api/storage/framework/views/*
 apps/api/database/*.sqlite*
 **/.DS_Store
 .env
+apps/api/.env.example

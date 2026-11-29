@@ -111,6 +111,8 @@ const Combat = z.strictObject({
   flap: z.strictObject({
     cooldown: seconds,
     range: positive,
+    /** How many chickens one flap can hit, nearest first (decision 2026-11-29: 1, against crowd knockback chains). */
+    maxTargets: z.int().min(1),
     knockbackX: positive,
     knockbackY: z.number().nonnegative(),
   }),
