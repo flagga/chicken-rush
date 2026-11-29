@@ -1,6 +1,6 @@
 # Chicken Rush – Game Balancing
 
-**Status:** Budget, sechs Attribute, fünf Stufen, +35 % permanente Attributobergrenze, vier Slots und unbegrenzte Spezialitems sind beschlossen. Alle konkreten Preise, physikalischen Parameter und Itemeffekte sind Startwerte für den Prototyp, keine getesteten Werte.
+**Status:** Budget, drei Attribute (Geschwindigkeit, Sprungkraft, Ausdauer; Entscheidung 2026-11-29), zehn Stufen, +35 % permanente Attributobergrenze, vier Slots und unbegrenzte Spezialitems sind beschlossen. Alle konkreten Preise, physikalischen Parameter und Itemeffekte sind Startwerte für den Prototyp, keine getesteten Werte.
 
 ## 1. Wirtschaft
 
@@ -20,32 +20,34 @@ Reines gleichverteiltes Raten hat Erwartungswert 7,5 richtige Tipps und 1.750 Co
 
 ## 2. Attribute und Physik
 
-Werte relativ zum Standardhuhn, UI zeigt 100–135 %. Permanente Boni additiv, danach begrenzen: `multiplier = 1 + min(0.35, training_bonus + equipped_bonus)`. Keine negativen Boni. Temporäre Spezialeffekte sind separat begrenzte Zustände; die +35%-Grenze gilt nach bisheriger Planung für permanente Attribute, temporäre Überschreitungen müssen im Playtest bestätigt werden.
+Drei Attribute, Werte relativ zum Standardhuhn, UI zeigt 100–135 %. Permanente Boni additiv, danach begrenzen: `multiplier = 1 + min(0.35, training_bonus + equipped_bonus)`. Keine negativen Boni. Temporäre Spezialeffekte sind separat begrenzte Zustände.
 
 | Attribut | Basiswert (Vorschlag) | Wirkung bei +35 % |
 |---|---:|---:|
-| Geschwindigkeit | 240 px/s | 324 px/s |
+| Geschwindigkeit | 260 px/s | 351 px/s |
 | Sprungkraft | 100 px maximale Sprunghöhe | 135 px |
-| Ausdauer | 100 Einheiten | 135 Einheiten |
-| Regeneration | 20 Einheiten/s | 27 Einheiten/s |
-| Beschleunigung | 1.200 px/s² | 1.620 px/s² |
-| Agilität | 800 px/s² Luftsteuerung | 1.080 px/s² |
+| Ausdauer | 100 Einheiten (3,3 s Sprint) | 135 Einheiten (4,5 s Sprint) |
 
-Vorschläge: Schwerkraft 1.400 px/s²; Sprungimpuls `sqrt(2 * gravity * target_height)` (Basis ca. 529 px/s), damit Sprunghöhenbonus tatsächlich proportional wirkt. Sprint 1,45 × aktuelle Laufgeschwindigkeit, Verbrauch 30/s, Regeneration nach 0,5 s ohne Sprint; erschöpfte Hühner können weiter normal laufen. Geschwindigkeit wird als horizontales Limit behandelt, Beschleunigung als Annäherung an Sollgeschwindigkeit; Agilität beeinflusst Luftsteuerung und Eis-Bremsen, nicht die Höchstgeschwindigkeit. Werte bei einer festen Server-Zeitschritt-Simulation testen. Optional Coyote Time und Jump Buffer je 100 ms, um Nicht-Gamer zu unterstützen. Keine Ausrüstung notwendig, um Pflichtsprünge zu schaffen. Keine kosmetischen Collider-Unterschiede.
+Beschleunigung, Luftsteuerung und Regeneration sind feste Steuerwerte für alle Hühner (gestrichen als Attribute am 2026-11-29). Startwerte, auf Spielgefühl getunt: Boden-Beschleunigung 2.600 px/s² (volles Tempo in ca. 0,1 s), Bremsen/Wenden 3.400 px/s², Luftsteuerung 1.600 px/s², Eis 350 px/s². Schwerkraft 1.500 px/s² beim Steigen, ×1,6 beim Fallen (weniger schwammig, Scheitelhöhe unverändert). Sprungimpuls `sqrt(2 * gravity * target_height)` plus Halbschritt-Korrektur. Sprint 1,45 × Laufgeschwindigkeit, Verbrauch 30/s; Regeneration nach 0,5 s ohne Sprint mit 25 % der maximalen Ausdauer pro Sekunde, sodass ein größerer Vorrat in derselben Zeit voll ist; erschöpfte Hühner laufen normal weiter. Variable Sprunghöhe (früh loslassen = niedriger), Coyote Time 100 ms, Jump Buffer 120 ms. Keine Ausrüstung notwendig, um Pflichtsprünge zu schaffen. Keine kosmetischen Collider-Unterschiede.
 
 ## 3. Training
 
-Pro Attribut fünf Stufen, jeweils +5 Prozentpunkte. Training allein max. +25 %, Ausrüstung kann bis zur Gesamtgrenze ergänzen. Rückgabe nur der zuletzt gekauften Stufe, exakt zum gezahlten Preis; kein Verbrauch im Trainingsmodus.
+Pro Attribut zehn Stufen, jeweils +3 Prozentpunkte. Training allein max. +30 %, Ausrüstung kann bis zur Gesamtgrenze ergänzen. Rückgabe nur der zuletzt gekauften Stufe, exakt zum gezahlten Preis; kein Verbrauch im Trainingsmodus.
 
-| Stufe | Zusätzlicher Bonus | Preis | Kumulierte Kosten | Gesamtbonus |
-|---:|---:|---:|---:|---:|
-| 1 | +5 % | 150 | 150 | +5 % |
-| 2 | +5 % | 250 | 400 | +10 % |
-| 3 | +5 % | 400 | 800 | +15 % |
-| 4 | +5 % | 600 | 1.400 | +20 % |
-| 5 | +5 % | 850 | 2.250 | +25 % |
+| Stufe | Bonus gesamt | Preis | Kumulierte Kosten |
+|---:|---:|---:|---:|
+| 1 | +3 % | 60 | 60 |
+| 2 | +6 % | 90 | 150 |
+| 3 | +9 % | 120 | 270 |
+| 4 | +12 % | 160 | 430 |
+| 5 | +15 % | 200 | 630 |
+| 6 | +18 % | 250 | 880 |
+| 7 | +21 % | 300 | 1.180 |
+| 8 | +24 % | 360 | 1.540 |
+| 9 | +27 % | 430 | 1.970 |
+| 10 | +30 % | 500 | 2.470 |
 
-UI zeigt Rohbonus, effektiven Bonus nach Cap, Grenznutzen und Rückerstattung. Kauf oberhalb der effektiven Grenze nicht verbieten, aber warnen (kann für andere Loadouts sinnvoll sein).
+Alle drei Attribute voll trainiert kosten 7.410 Coins, also deutlich mehr als das Maximalbudget: Spieler müssen sich entscheiden. UI zeigt Rohbonus, effektiven Bonus nach Cap, Grenznutzen und Rückerstattung. Kauf oberhalb der effektiven Grenze nicht verbieten, aber warnen.
 
 ## 4. Permanente Ausrüstung
 
@@ -55,14 +57,14 @@ Pro Slot ein angelegtes Item. Mehrere Items desselben Slots dürfen besessen wer
 |---|---|---|---|---:|
 | turbo_shoes | Turbo-Treter | Schuhe | Geschwindigkeit +15 % | 800 |
 | mountain_boots | Bergsteiger-Stiefel | Schuhe | Sprunghöhe +15 % | 800 |
-| flip_flops | Flip-Flops | Schuhe | Beschleunigung +15 % | 500 |
-| ice_claws | Magnet-Krallen | Schuhe | Agilität +15 % | 550 |
+| flip_flops | Flip-Flops | Schuhe | Geschwindigkeit +8 %, Sprunghöhe +8 % | 600 |
+| ice_claws | Magnet-Krallen | Schuhe | Kein Rutschen auf Eis (Fähigkeit) | 450 |
 | sports_jersey | Sporttrikot | Körper | Ausdauer +20 % | 600 |
-| aero_wings | Aerodynamische Flügel | Körper | Agilität +10 % | 500 |
+| aero_wings | Gleitflügel | Körper | Leertaste im Fall halten: langsam gleiten (Fähigkeit) | 700 |
 | double_wings | Superhelden-Cape | Körper | Ein zusätzlicher Luftsprung je Bodenberührung | 900 |
 | eggshell_helmet | Eierschalenhelm | Kopf | Absorbiert ersten gegnerischen Treffer im Rennen | 400 |
-| headphones | Motivationskopfhörer | Kopf | Regeneration +20 % | 500 |
-| racing_glasses | Rennbrille | Accessoire | Beschleunigung +10 % | 400 |
+| headphones | Motivationskopfhörer | Kopf | Ausdauer +15 % | 450 |
+| racing_glasses | Rennbrille | Accessoire | Geschwindigkeit +10 % | 400 |
 | sweatband | Schweißband | Accessoire | Ausdauer +10 % | 350 |
 | lucky_feather | Glücksfeder | Accessoire | Sprunghöhe +10 % | 450 |
 
@@ -96,10 +98,10 @@ Vorläufige Werte: normaler Flügelschlag frei, 2 s Cooldown, 48 px Reichweite, 
 |---|---|---:|---|
 | Minimal-Speed | Turbo-Treter + Power-Mais | 1.000 | +15 % Geschwindigkeit, einmal Ausdauer |
 | Minimal-Sprung | Bergsteiger-Stiefel + Power-Mais | 1.000 | +15 % Höhe, einmal Ausdauer |
-| Vielseitig | Turbo-Treter + Sporttrikot + Rennbrille + Power-Mais + Regeneration Stufe 1 | 2.150 | +15 % Speed, +20 % Ausdauer, +10 % Beschleunigung, +5 % Regen |
-| Parkour | Bergsteiger-Stiefel + Superhelden-Cape + Glücksfeder + Sprungtraining Stufe 2 + Engelsfeder | 2.850 | +35 % Sprunghöhe, Doppelsprung, weiterer einmaliger Sprung |
+| Vielseitig | Turbo-Treter + Sporttrikot + Rennbrille + Power-Mais + Ausdauer Stufe 1 | 2.060 | +25 % Speed, +23 % Ausdauer |
+| Parkour | Bergsteiger-Stiefel + Superhelden-Cape + Glücksfeder + Sprungtraining Stufe 3 + Engelsfeder | 2.720 | +34 % Sprunghöhe, Doppelsprung, weiterer einmaliger Sprung |
 | Chaos | Turbo-Treter + Helm + 3 Eier + 2 Bananen + 2 Gackerbomben + Schutzblase | 3.450 | Moderate Geschwindigkeit, viele Angriffe |
-| Speed-Max | Turbo-Treter + Speedtraining Stufe 4 + Sporttrikot + Nitro + Power-Mais | 3.350 | +35 % Speed, +20 % Ausdauer, Turbo |
+| Speed-Max | Turbo-Treter + Speedtraining Stufe 7 + Sporttrikot + Nitro + Power-Mais | 3.130 | +35 % Speed (roh 36 %), +20 % Ausdauer, Turbo |
 
 Diese Beispiele sind keine optimalen Builds. Spieler können jederzeit bis zum Ready-Status umschichten. Kontrolliere beim Implementieren automatisch die Summen aus dem Katalog.
 
@@ -107,7 +109,7 @@ Diese Beispiele sind keine optimalen Builds. Spieler können jederzeit bis zum R
 
 Rennzeit für durchschnittliche Spieler 180–300 s, maximal 480 s. Vorgeschlagene Zielzeiten: Büro 15–25 s, Stall 25–40 s, Aquarium 30–45 s, Weltall 30–45 s, Freistadt 35–55 s, Superhelden 30–50 s, Stall-Finale 15–40 s. Summe 180–300 s als Orientierung, keine harten Abschnittslimits. Jeder Abschnitt bietet eine zuverlässige Standardroute und ausgewählte alternative Routen für Builds. Kein zwingender Doppelsprung. Checkpoints an Übergängen und vor schwierigen Passagen; ungefähr alle 20–40 Sekunden bei typischem Tempo als erster Testwert. Respawn ohne zusätzliche künstliche Strafzeit. Keine zufälligen Ereignisse; bewegliche Hindernisse deterministisch.
 
-Schnelle Route braucht Speed/Ausdauer, hohe Route Sprunghöhe, technische Route Agilität/Beschleunigung; sichere Route bleibt mit Standardhuhn erreichbar. Unterschiedliche Route auf gemeinsame Fortschrittssegmente abbilden. Für Standardhuhn Pflichtabgründe zunächst deutlich kürzer als theoretische Reichweite bei regulärem Lauf und Grundsprung gestalten; mit realer Kollisionsbox testen. Aquarium-/Weltall-Physikzonen nur verwenden, wenn sie in Training verständlich demonstriert werden. Kein Spawn-Camping; sichere Respawnpositionen und kurze Schutzphase.
+Schnelle Route braucht Speed/Ausdauer, hohe Route Sprunghöhe, technische Route Fähigkeiten (Gleiten, Eisgriff, Doppelsprung); sichere Route bleibt mit Standardhuhn erreichbar. Unterschiedliche Route auf gemeinsame Fortschrittssegmente abbilden. Für Standardhuhn Pflichtabgründe zunächst deutlich kürzer als theoretische Reichweite bei regulärem Lauf und Grundsprung gestalten; mit realer Kollisionsbox testen. Aquarium-/Weltall-Physikzonen nur verwenden, wenn sie in Training verständlich demonstriert werden. Kein Spawn-Camping; sichere Respawnpositionen und kurze Schutzphase.
 
 ## 8. Playtest-Matrix und Anpassung
 

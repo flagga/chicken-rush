@@ -28,7 +28,9 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 | Max. Fallgeschwindigkeit | 900 px/s | `physics.maxFallSpeed` |
 | Variable Sprunghöhe | Loslassen halbiert Aufwärtsgeschwindigkeit (1 = aus) | `physics.jumpCutMultiplier` |
 | Sprint nach Erschöpfung | erst wieder ab 15 % Ausdauer | `physics.sprintRestartFraction` |
-| Eis-Steuerung | 20 % der Agilität | `physics.iceControlFactor` |
+| Steuerung | Boden 2.600, Bremsen 3.400, Luft 1.600, Eis 350 px/s² (feste Werte) | `physics.*Acceleration` |
+| Fallen | Schwerkraft ×1,6 beim Fallen, Gleiten max. 110 px/s | `physics.fallGravityMultiplier`, `glideFallSpeed` |
+| Ausdauer-Regeneration | 25 % des Maximums pro Sekunde | `physics.staminaRegenFraction` |
 | Respawn-Verzögerung | 0,4 s (Lesbarkeit, keine Strafzeit) | `physics.respawnDelay` |
 | Ausdauer bei Respawn | wird aufgefüllt | `physics.refillStaminaOnRespawn` |
 | Flügelschlag vertikal | 120 px/s | `combat.flap.knockbackY` |
@@ -37,6 +39,10 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 | Sprunghöhe | Impuls `sqrt(2gh) + g·dt/2`, damit der diskrete Scheitel die Zielhöhe trifft | `game-core/player.ts` |
 | Spawnpunkte | markieren die Füße (Mitte unten) | Level-Schema |
 | Checkpoints | alle verpflichtend, in Reihenfolge; Ziel zählt erst nach dem letzten | Level-Schema |
+
+## Änderung 2026-11-29: weniger Attribute, mehr Stufen
+
+Auf Wunsch nach dem ersten Spieltest: Agilität, Beschleunigung und Regeneration gestrichen. Es bleiben Geschwindigkeit, Sprungkraft und Ausdauer mit je 10 Stufen à +3 %. Die betroffenen Items haben neue Effekte: Flip-Flops (Speed + Sprung je +8 %), Magnet-Krallen (Eisgriff), Gleitflügel (Gleiten), Kopfhörer (Ausdauer +15 %), Rennbrille (Speed +10 %). Gleichzeitig wurde das Spielgefühl getunt: schnellere Beschleunigung und Bremsen, Fall-Schwerkraft ×1,6, Basisgeschwindigkeit 260 px/s. Dazu kommen rein optische Effekte (Laufanimation, Squash beim Landen, Staub, Flügelschlag, Kamera-Vorausschau). Die Uhr in der Sandbox startet erst mit der ersten Eingabe. GAME_DESIGN.md, GAME_BALANCING.md und IMPLEMENTATION_PLAN.md sind angepasst.
 
 ## Teststrecke (M1)
 
@@ -47,6 +53,7 @@ Abgrund, Sprungstufe, Förderband gegen die Laufrichtung (Standardroute), Eis, h
 ## Bekannte Einschränkungen / offen
 
 - Sprint verbraucht Ausdauer auch, wenn das Huhn gegen eine Wand läuft.
+- Die Teststrecke hat noch keine Passage, die Gleiten belohnt; das kommt mit der finalen Strecke (M7).
 - Die Sandbox ist ein Entwicklerwerkzeug, nicht der Trainings-Screen aus GAME_DESIGN §6 (kommt in M5).
 - Spezialitems sind nur konfiguriert, noch nicht simuliert (M2/M6).
 - `GAME_SERVICE_SECRET` wird schon verlangt, aber erst ab M2 (Tickets, interne API) genutzt.

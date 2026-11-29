@@ -38,6 +38,7 @@ export interface PlayerState {
   jumpHeld: boolean;
   jumpRising: boolean;
   airJumpsUsed: number;
+  gliding: boolean;
   /** Order of the last checkpoint reached, 0 = none yet. */
   checkpoint: number;
   progress: number;
@@ -76,6 +77,7 @@ export function createPlayer(ctx: SimContext): PlayerState {
     jumpHeld: false,
     jumpRising: false,
     airJumpsUsed: 0,
+    gliding: false,
     checkpoint: 0,
     progress: ctx.level.spawnProgress,
     status: 'alive',
@@ -137,15 +139,17 @@ export function stepPlayer(p: PlayerState, input: InputFrame, ctx: SimContext, t
     if (p.stamina === 0) p.exhausted = true;
   } else {
     p.timeSinceSprint += dt;
-    if (p.timeSinceSprint >= phys.staminaRegenDelay) p.stamina = Math.min(stats.stamina, p.stamina + stats.regeneration * dt);
+    if (p.timeSinceSprint >= phys.staminaRegenDelay) p.stamina = Math.min(stats.stamina, p.stamina + stats.stamina * phys.staminaRegenFraction * dt);
   }
 
-  // --- horizontal control: speed is the limit, acceleration the approach rate; agility rules air and ice
+  // --- horizontal control: speed is the limit; fixed snappy acceleration, slippery ice unless ice grip
   const targetVx = dir * stats.speed * (p.sprinting ? phys.sprintMultiplier : 1);
+  // Braking (stop, turn, slow down from a sprint) is stronger than speeding up, which makes turns feel tight.
+  const braking = Math.abs(targetVx) < Math.abs(p.vx) || (p.vx !== 0 && Math.sign(targetVx) !== Math.sign(p.vx));
   let control: number;
-  if (!p.grounded) control = stats.agility;
-  else if (p.groundSurface === 'ice') control = stats.agility * phys.iceControlFactor;
-  else control = stats.acceleration;
+  if (!p.grounded) control = phys.airAcceleration;
+  else if (p.groundSurface === 'ice' && !stats.iceGrip) control = phys.iceAcceleration;
+  else control = braking ? phys.groundDeceleration : phys.groundAcceleration;
   p.vx = approach(p.vx, targetVx, control * dt);
 
   // --- jumping (ground jump uses buffer + coyote time, air jumps only on a fresh press)
@@ -161,9 +165,13 @@ export function stepPlayer(p: PlayerState, input: InputFrame, ctx: SimContext, t
     p.jumpRising = false;
   }
 
-  // --- gravity (physics zones scale it, e.g. aquarium / space)
+  // --- gravity: stronger while falling (less floaty); zones scale it, e.g. aquarium / space
   const zone = zoneAt(ctx, p.x + w / 2, p.y + h / 2);
-  p.vy = Math.min(p.vy + phys.gravity * zone.gravityScale * dt, phys.maxFallSpeed * zone.fallSpeedScale);
+  const falling = p.vy > 0;
+  p.gliding = falling && stats.glide && input.jump && !p.grounded;
+  const gravity = phys.gravity * (falling ? phys.fallGravityMultiplier : 1) * zone.gravityScale;
+  const maxFall = (p.gliding ? phys.glideFallSpeed : phys.maxFallSpeed) * zone.fallSpeedScale;
+  p.vy = Math.min(p.vy + gravity * dt, maxFall);
 
   // --- displacement: own velocity + conveyor + moving platform carry
   let dx = p.vx * dt;
@@ -310,6 +318,7 @@ function placeAtSpawn(p: PlayerState, ctx: SimContext, spawn: { x: number; y: nu
   p.airJumpsUsed = 0;
   p.timeSinceSprint = 0;
   p.sprinting = false;
+  p.gliding = false;
 }
 
 const NO_ZONE = { gravityScale: 1, fallSpeedScale: 1 };

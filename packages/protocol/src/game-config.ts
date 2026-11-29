@@ -6,14 +6,8 @@ import { z } from 'zod';
  * All fractions are decimals (0.15 = +15 %); all prices are integer coins; durations in seconds.
  */
 
-export const ATTRIBUTE_IDS = [
-  'speed',
-  'jump',
-  'stamina',
-  'regeneration',
-  'acceleration',
-  'agility',
-] as const;
+// Reduced from six to three attributes with more levels each (decision 2026-11-29).
+export const ATTRIBUTE_IDS = ['speed', 'jump', 'stamina'] as const;
 export const AttributeId = z.enum(ATTRIBUTE_IDS);
 export type AttributeId = z.infer<typeof AttributeId>;
 
@@ -36,6 +30,11 @@ const AttributeDefinition = z.strictObject({
 
 const AttributeBonuses = z.partialRecord(AttributeId, fraction);
 
+/** Qualitative equipment abilities instead of percentage stats. */
+export const ABILITY_IDS = ['iceGrip', 'glide'] as const;
+export const AbilityId = z.enum(ABILITY_IDS);
+export type AbilityId = z.infer<typeof AbilityId>;
+
 const EquipmentItem = z.strictObject({
   id,
   name: z.string().min(1),
@@ -47,6 +46,7 @@ const EquipmentItem = z.strictObject({
   airJumps: z.int().min(0).max(1).default(0),
   /** Number of opponent hits absorbed per race (Eierschalenhelm). */
   absorbHits: z.int().min(0).max(1).default(0),
+  abilities: z.array(AbilityId).default([]),
 });
 
 const SpecialEffect = z.discriminatedUnion('type', [
@@ -78,18 +78,27 @@ const SpecialItem = z.strictObject({
 const Physics = z.strictObject({
   tickRate: z.int().min(20).max(240),
   gravity: positive,
+  /** Gravity multiplier while falling: a snappier, less floaty jump. Apex height is unaffected. */
+  fallGravityMultiplier: z.number().min(1),
   maxFallSpeed: positive,
+  /** Fall speed limit while gliding (Gleitflügel, jump held). */
+  glideFallSpeed: positive,
+  groundAcceleration: positive,
+  groundDeceleration: positive,
+  airAcceleration: positive,
+  /** Ground acceleration/braking on ice unless the chicken has ice grip. */
+  iceAcceleration: positive,
   sprintMultiplier: z.number().min(1),
   sprintStaminaCostPerSecond: positive,
   staminaRegenDelay: seconds,
+  /** Regeneration per second as a fraction of max stamina, so a bigger pool refills in the same time. */
+  staminaRegenFraction: fraction,
   /** Fraction of max stamina required before an exhausted chicken can sprint again (avoids flicker). */
   sprintRestartFraction: fraction,
   coyoteTime: seconds,
   jumpBuffer: seconds,
   /** Upward velocity multiplier when jump is released early; 1 disables variable jump height. */
   jumpCutMultiplier: fraction,
-  /** Ground control on ice as a fraction of agility. */
-  iceControlFactor: fraction,
   respawnDelay: seconds,
   refillStaminaOnRespawn: z.boolean(),
   collider: z.strictObject({ width: positive, height: positive }),

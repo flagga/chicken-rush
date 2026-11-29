@@ -40,11 +40,17 @@ export class TrackScene extends Phaser.Scene {
   private accumulator = 0;
   private jumpLatch = false;
   private showCollider = false;
+  /** The run (clock, moving obstacles) starts with the first key press. */
+  private started = false;
+  private squash = 0;
+  private runPhase = 0;
+  private lookAhead = 0;
 
   private keys!: Record<'left' | 'right' | 'a' | 'd' | 'jump' | 'sprint' | 'reset' | 'collider', Phaser.Input.Keyboard.Key>;
   private dynamic!: Phaser.GameObjects.Graphics;
   private checkpointGfx!: Phaser.GameObjects.Graphics;
   private chicken!: Phaser.GameObjects.Container;
+  private chickenParts!: { body: Phaser.GameObjects.Ellipse; wing: Phaser.GameObjects.Ellipse; legL: Phaser.GameObjects.Rectangle; legR: Phaser.GameObjects.Rectangle };
   private colliderBox!: Phaser.GameObjects.Rectangle;
   private hud!: Phaser.GameObjects.Text;
   private staminaBar!: Phaser.GameObjects.Graphics;
@@ -117,7 +123,7 @@ export class TrackScene extends Phaser.Scene {
     });
 
     this.resetRun();
-    this.cameras.main.startFollow(this.chicken, true, 0.12, 0.12, 0, 40);
+    this.cameras.main.startFollow(this.chicken, true, 0.15, 0.12, 0, 40);
   }
 
   override update(_time: number, deltaMs: number): void {
@@ -125,11 +131,18 @@ export class TrackScene extends Phaser.Scene {
     // Clamp so a long frame (tab in background) cannot trigger a spiral of catch-up ticks.
     this.accumulator += Math.min(deltaMs, 250);
     while (this.accumulator >= dtMs) {
+      const input = this.sampleInput();
+      if (!this.started && (input.left || input.right || input.jump)) this.started = true;
+      if (!this.started) {
+        this.accumulator -= dtMs;
+        continue;
+      }
       this.prev = clonePlayer(this.player);
-      stepPlayer(this.player, this.sampleInput(), this.ctx, this.tick++);
+      stepPlayer(this.player, input, this.ctx, this.tick++);
+      this.onStepEffects(this.prev, this.player);
       this.accumulator -= dtMs;
     }
-    this.render(this.accumulator / dtMs);
+    this.render(this.started ? this.accumulator / dtMs : 1, deltaMs / 1000);
   }
 
   private sampleInput(): InputFrame {
@@ -154,10 +167,42 @@ export class TrackScene extends Phaser.Scene {
     this.prev = clonePlayer(this.player);
     this.tick = 0;
     this.accumulator = 0;
-    this.banner?.setVisible(false);
+    this.started = false;
+    this.banner?.setText('Laufen oder springen zum Starten').setVisible(true);
   }
 
-  private render(alpha: number): void {
+  /** Juice: dust and squash on take-off and landing, derived from state changes of the simulation. */
+  private onStepEffects(before: PlayerState, after: PlayerState): void {
+    const { width: cw, height: ch } = this.ctx.config.physics.collider;
+    const feetX = after.x + cw / 2;
+    const feetY = after.y + ch;
+    if (!before.grounded && after.grounded && before.vy > 250) {
+      this.squash = Math.min(1, before.vy / 700);
+      this.dust(feetX, feetY, 8);
+    } else if (before.grounded && !after.grounded && after.vy < 0) {
+      this.squash = -0.6;
+      this.dust(feetX, feetY, 5);
+    } else if (after.grounded && after.sprinting && this.tick % 6 === 0) {
+      this.dust(feetX - after.facing * 10, feetY, 1);
+    }
+  }
+
+  private dust(x: number, y: number, count: number): void {
+    for (let i = 0; i < count; i++) {
+      const puff = this.add.circle(x, y - 2, Phaser.Math.Between(3, 6), 0xffffff, 0.8).setDepth(4);
+      this.tweens.add({
+        targets: puff,
+        x: x + Phaser.Math.Between(-28, 28),
+        y: y - Phaser.Math.Between(4, 18),
+        alpha: 0,
+        scale: 0.3,
+        duration: Phaser.Math.Between(250, 450),
+        onComplete: () => puff.destroy(),
+      });
+    }
+  }
+
+  private render(alpha: number, frameSeconds: number): void {
     const p = this.player;
     const { width: cw, height: ch } = this.ctx.config.physics.collider;
     // Do not interpolate across a respawn teleport.
@@ -165,13 +210,29 @@ export class TrackScene extends Phaser.Scene {
     const x = teleported ? p.x : Phaser.Math.Linear(this.prev.x, p.x, alpha);
     const y = teleported ? p.y : Phaser.Math.Linear(this.prev.y, p.y, alpha);
 
-    this.chicken.setPosition(x + cw / 2, y + ch);
-    this.chicken.setScale(p.facing, 1);
-    this.chicken.setAlpha(p.status === 'dead' ? 0.3 : 1);
+    // Purely cosmetic animation; the collider never changes.
     const anim = animationState(p);
-    const body = this.chicken.getAt(0) as Phaser.GameObjects.Ellipse;
-    body.setScale(1, anim === 'jump' ? 1.08 : anim === 'fall' ? 0.94 : 1);
+    const speedRatio = Math.min(1.6, Math.abs(p.vx) / this.ctx.stats.speed);
+    this.runPhase += frameSeconds * (anim === 'run' ? 14 + 8 * speedRatio : 0);
+    this.squash *= Math.pow(0.0005, frameSeconds);
+    const squashY = 1 - 0.28 * Math.max(0, this.squash) + 0.15 * Math.max(0, -this.squash) + (anim === 'jump' ? 0.06 : 0);
+    const bob = anim === 'run' ? Math.abs(Math.sin(this.runPhase)) * -4 : 0;
+    const { body, wing, legL, legR } = this.chickenParts;
+
+    this.chicken.setPosition(x + cw / 2, y + ch + bob);
+    this.chicken.setScale(p.facing * (2 - squashY), squashY);
+    this.chicken.setRotation(anim === 'run' ? p.facing * 0.12 * speedRatio : anim === 'fall' && p.gliding ? p.facing * 0.05 : 0);
+    this.chicken.setAlpha(p.status === 'dead' ? 0.3 : 1);
+    body.setFillStyle(p.sprinting ? 0xfff3e0 : COLORS.chicken);
+    const flap = anim === 'jump' || anim === 'fall' ? Math.sin(this.time.now / (p.gliding ? 160 : 45)) : 0;
+    wing.setScale(1, p.gliding ? 1.4 : 1 + 0.5 * flap).setRotation(p.gliding ? -0.9 : -0.3 + 0.6 * flap);
+    legL.setY(-1 + (anim === 'run' ? Math.sin(this.runPhase) * 3 : 0));
+    legR.setY(-1 + (anim === 'run' ? -Math.sin(this.runPhase) * 3 : 0));
     this.colliderBox.setPosition(x, y).setSize(cw, ch);
+
+    // Camera looks ahead in the running direction so the player sees what comes next.
+    this.lookAhead = Phaser.Math.Linear(this.lookAhead, p.facing * 140 * Math.min(1, speedRatio + 0.3), Math.min(1, frameSeconds * 2.5));
+    this.cameras.main.setFollowOffset(-this.lookAhead, 40);
 
     this.drawDynamic((this.tick - 1 + alpha) / this.ctx.config.physics.tickRate);
     this.drawCheckpoints();
@@ -257,8 +318,10 @@ export class TrackScene extends Phaser.Scene {
       .fillRect(12, 52, 200, 10)
       .fillStyle(p.exhausted ? 0xe53935 : 0x43a047)
       .fillRect(12, 52, (200 * p.stamina) / max, 10);
-    if (p.status === 'finished' && !this.banner.visible) {
+    if (p.status === 'finished' && !this.banner.text.startsWith('Ziel')) {
       this.banner.setText(`Ziel! ${elapsed.toFixed(2)} s – R für Neustart`).setVisible(true);
+    } else if (this.started && p.status !== 'finished' && this.banner.visible) {
+      this.banner.setVisible(false);
     }
   }
 
@@ -271,6 +334,8 @@ export class TrackScene extends Phaser.Scene {
     const beak = this.add.triangle(w / 2 + 2, -h + 20, 0, 0, 10, 4, 0, 8, 0xffa000);
     const legL = this.add.rectangle(-6, -1, 3, 6, 0xffa000);
     const legR = this.add.rectangle(6, -1, 3, 6, 0xffa000);
-    return this.add.container(0, 0, [body, comb, eye, beak, legL, legR]).setDepth(5);
+    const wing = this.add.ellipse(-4, -h / 2 + 2, 18, 12, 0xeeeeee).setStrokeStyle(2, 0x5d4037).setOrigin(0.8, 0.3);
+    this.chickenParts = { body, wing, legL, legR };
+    return this.add.container(0, 0, [legL, legR, body, comb, eye, beak, wing]).setDepth(5);
   }
 }

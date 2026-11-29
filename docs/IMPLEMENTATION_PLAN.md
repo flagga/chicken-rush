@@ -24,12 +24,12 @@
 
 ### M1 – Solo-Physik (P0, kritischer Pfad)
 
-- [ ] Shared kinematic physics: fixed timestep, Laufbewegung, Beschleunigung, Sprung, Schwerkraft, Luftsteuerung, Sprint, Regeneration.
+- [ ] Shared kinematic physics: fixed timestep, Laufbewegung, Beschleunigung, Sprung, Schwerkraft, Luftsteuerung, Sprint, Ausdauer-Regeneration (feste Steuerwerte, keine Attribute).
 - [ ] Kollisionen, Plattformen, einfache deterministische bewegliche Hindernisse, Checkpoints, Respawn, Ziel.
 - [ ] Phaser-Renderer, Kamera, Tastatursteuerung, HUD, Platzhalterhuhn.
 - [ ] Kleine Teststrecke mit Abgrund, vertikalem Abschnitt, zwei Routen, Eis oder Förderband.
 
-**Abnahme:** Ein Standardhuhn kann Strecke vollständig abschließen; alle sechs Attribute haben messbaren Nutzen; Spritegröße verändert Collider nicht; bei Tabwechsel/Focusverlust keine klemmenden Tasten; reproduzierbare Physics-Tests mit gleichem Input.
+**Abnahme:** Ein Standardhuhn kann Strecke vollständig abschließen; alle drei Attribute und die Ausrüstungsfähigkeiten haben messbaren Nutzen; Spritegröße verändert Collider nicht; bei Tabwechsel/Focusverlust keine klemmenden Tasten; reproduzierbare Physics-Tests mit gleichem Input.
 
 ### M2 – Autoritativer Multiplayer (P0, Go/No-Go)
 
@@ -63,7 +63,7 @@
 ### M5 – Shop, Training und Hühnereditor (P0)
 
 - [ ] Versionierter vollständiger Katalog, Kauf/Rückgabe, 4 Slots, Mengen für Spezialitems.
-- [ ] Sechs Attribute × fünf Stufen, steigende Kosten, Cap +35 %, letzter Level vollständig rückgebbar.
+- [ ] Drei Attribute × zehn Stufen, steigende Kosten, Cap +35 %, letzter Level vollständig rückgebbar.
 - [ ] Kostenloser Editor (Name/Farbe/Frisur/Accessoires), sichtbare Ausrüstung.
 - [ ] Private Inventar-/Statansicht, Vorschau und Coin-Bilanz.
 - [ ] Solo-Trainingsstrecke mit aktueller Ausrüstung und simulierter Itemkopie, keine echten Einnahmen/Verluste.

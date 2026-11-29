@@ -22,11 +22,10 @@ export interface EffectiveStats {
   speed: number;
   jumpHeight: number;
   stamina: number;
-  regeneration: number;
-  acceleration: number;
-  agility: number;
   airJumps: number;
   absorbHits: number;
+  iceGrip: boolean;
+  glide: boolean;
 }
 
 export class LoadoutError extends Error {}
@@ -69,11 +68,10 @@ export function computeEffectiveStats(config: GameConfig, loadout: Loadout): Eff
     speed: value.speed,
     jumpHeight: value.jump,
     stamina: value.stamina,
-    regeneration: value.regeneration,
-    acceleration: value.acceleration,
-    agility: value.agility,
     airJumps: items.reduce((sum, item) => sum + item.airJumps, 0),
     absorbHits: items.reduce((sum, item) => sum + item.absorbHits, 0),
+    iceGrip: items.some((item) => item.abilities.includes('iceGrip')),
+    glide: items.some((item) => item.abilities.includes('glide')),
   };
 }
 

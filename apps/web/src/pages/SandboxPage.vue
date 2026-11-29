@@ -85,11 +85,10 @@ onUnmounted(() => game?.destroy(true));
         <h2 class="mb-2 font-semibold">Effektive Werte</h2>
         <div>Geschwindigkeit {{ stats.speed.toFixed(0) }} px/s</div>
         <div>Sprunghöhe {{ stats.jumpHeight.toFixed(0) }} px</div>
-        <div>Ausdauer {{ stats.stamina.toFixed(0) }}</div>
-        <div>Regeneration {{ stats.regeneration.toFixed(1) }}/s</div>
-        <div>Beschleunigung {{ stats.acceleration.toFixed(0) }} px/s²</div>
-        <div>Agilität {{ stats.agility.toFixed(0) }} px/s²</div>
+        <div>Ausdauer {{ stats.stamina.toFixed(0) }} ({{ (stats.stamina / gameConfig.physics.sprintStaminaCostPerSecond).toFixed(1) }} s Sprint)</div>
         <div>Luftsprünge {{ stats.airJumps }}</div>
+        <div v-if="stats.glide">Kann gleiten</div>
+        <div v-if="stats.iceGrip">Rutscht nicht auf Eis</div>
       </div>
     </aside>
   </main>

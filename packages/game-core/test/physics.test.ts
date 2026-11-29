@@ -28,14 +28,19 @@ function apex(ctx: SimContext): number {
 
 describe('stats', () => {
   it('caps permanent bonuses at +35 % but reports the raw value', () => {
-    const s = computeEffectiveStats(config, { training: { speed: 5 }, equipped: ['turbo_shoes'] });
-    expect(s.bonuses.speed).toEqual({ training: 0.25, equipment: 0.15, raw: 0.4, effective: 0.35 });
-    expect(s.speed).toBeCloseTo(324);
+    const s = computeEffectiveStats(config, { training: { speed: 10 }, equipped: ['turbo_shoes'] });
+    expect(s.bonuses.speed).toEqual({ training: 0.3, equipment: 0.15, raw: 0.45, effective: 0.35 });
+    expect(s.speed).toBeCloseTo(260 * 1.35);
+  });
+
+  it('has exactly three attributes with ten levels each', () => {
+    expect(config.attributes.list.map((a) => a.id)).toEqual(['speed', 'jump', 'stamina']);
+    expect(config.training.levelPrices).toHaveLength(10);
   });
 
   it('rejects two items in one slot and invalid training levels', () => {
     expect(() => computeEffectiveStats(config, { training: {}, equipped: ['turbo_shoes', 'flip_flops'] })).toThrow(LoadoutError);
-    expect(() => computeEffectiveStats(config, { training: { speed: 6 }, equipped: [] })).toThrow(LoadoutError);
+    expect(() => computeEffectiveStats(config, { training: { speed: 11 }, equipped: [] })).toThrow(LoadoutError);
     expect(() => computeEffectiveStats(config, { training: {}, equipped: ['nitro'] })).toThrow(LoadoutError);
   });
 });
@@ -43,7 +48,22 @@ describe('stats', () => {
 describe('movement physics', () => {
   it('jumps to the configured apex height, proportional to the jump bonus', () => {
     expect(apex(ctxFor())).toBeCloseTo(100, 0);
-    expect(apex(ctxFor({ training: { jump: 4 }, equipped: ['mountain_boots'] }))).toBeCloseTo(135, 0);
+    expect(apex(ctxFor({ training: { jump: 4 }, equipped: ['mountain_boots'] }))).toBeCloseTo(127, 0);
+  });
+
+  it('falls faster than it rises (less floaty)', () => {
+    const ctx = ctxFor();
+    const p = grounded(ctx);
+    let t = 5;
+    let rise = 0;
+    let fall = 0;
+    stepPlayer(p, input({ jump: true }), ctx, t++);
+    while (!p.grounded && t < 5 + 2 * TICK) {
+      if (p.vy < 0) rise++;
+      else fall++;
+      stepPlayer(p, input({ jump: true }), ctx, t++);
+    }
+    expect(fall).toBeLessThan(rise);
   });
 
   it('releasing jump early gives a lower jump', () => {
@@ -61,30 +81,38 @@ describe('movement physics', () => {
   it('speed raises the top running speed', () => {
     const base = run(ctxFor(), 2 * TICK, input({ right: true }));
     const fast = run(ctxFor({ training: { speed: 5 } }), 2 * TICK, input({ right: true }));
-    expect(base.vx).toBeCloseTo(240);
-    expect(fast.vx).toBeCloseTo(300);
+    expect(base.vx).toBeCloseTo(260);
+    expect(fast.vx).toBeCloseTo(260 * 1.15);
   });
 
-  it('acceleration reaches top speed sooner', () => {
-    const ticksToTop = (ctx: SimContext) => {
-      const p = grounded(ctx);
-      let t = 0;
-      while (p.vx < ctx.stats.speed && t < TICK) stepPlayer(p, input({ right: true }), ctx, 5 + t++);
-      return t;
-    };
-    expect(ticksToTop(ctxFor({ training: { acceleration: 5 } }))).toBeLessThan(ticksToTop(ctxFor()));
+  it('reaches top speed in about 0.1 s and stops faster than it starts', () => {
+    const ctx = ctxFor();
+    const p = grounded(ctx);
+    let t = 5;
+    let startTicks = 0;
+    while (p.vx < ctx.stats.speed) {
+      stepPlayer(p, input({ right: true }), ctx, t++);
+      startTicks++;
+    }
+    let stopTicks = 0;
+    while (p.vx > 0) {
+      stepPlayer(p, NO_INPUT, ctx, t++);
+      stopTicks++;
+    }
+    expect(startTicks).toBeLessThanOrEqual(8);
+    expect(stopTicks).toBeLessThan(startTicks);
   });
 
   it('sprint is 1.45x, drains stamina, and an exhausted chicken still walks normally', () => {
     const ctx = ctxFor();
     const p = run(ctx, TICK, input({ right: true, sprint: true }));
-    expect(p.vx).toBeCloseTo(240 * 1.45);
+    expect(p.vx).toBeCloseTo(260 * 1.45);
     expect(p.stamina).toBeCloseTo(100 - 30);
     let t = TICK;
     while (!p.exhausted) stepPlayer(p, input({ right: true, sprint: true }), ctx, t++);
     run(ctx, 20, input({ right: true, sprint: true }), p, t);
     expect(p.exhausted).toBe(true);
-    expect(p.vx).toBeCloseTo(240);
+    expect(p.vx).toBeCloseTo(260);
   });
 
   it('stamina lets the chicken sprint longer', () => {
@@ -99,29 +127,26 @@ describe('movement physics', () => {
     expect(sprintTicks(ctxFor({ equipped: ['sports_jersey'] }))).toBeGreaterThan(base);
   });
 
-  it('regeneration refills stamina faster, only after the regen delay', () => {
-    const regained = (ctx: SimContext) => {
-      const p = run(ctx, 2 * TICK, input({ right: true, sprint: true }));
+  it('stamina regenerates only after the delay and refills a bigger pool in the same time', () => {
+    const refillTicks = (ctx: SimContext) => {
+      const p = grounded(ctx);
+      let t = 5;
+      while (!p.exhausted) stepPlayer(p, input({ right: true, sprint: true }), ctx, t++);
       const before = p.stamina;
-      run(ctx, Math.round(0.4 * TICK), input({ right: true }), p, 2 * TICK);
+      run(ctx, Math.round(0.4 * TICK), input({ right: true }), p, t);
       expect(p.stamina).toBe(before);
-      run(ctx, TICK, input({ right: true }), p, 2 * TICK + Math.round(0.4 * TICK));
-      return p.stamina - before;
+      t += Math.round(0.4 * TICK);
+      let n = 0;
+      while (p.stamina < ctx.stats.stamina) {
+        stepPlayer(p, input({ right: true }), ctx, t++);
+        n++;
+      }
+      return n;
     };
-    expect(regained(ctxFor({ equipped: ['headphones'] }))).toBeGreaterThan(regained(ctxFor()));
+    expect(Math.abs(refillTicks(ctxFor({ equipped: ['sports_jersey'] })) - refillTicks(ctxFor()))).toBeLessThanOrEqual(2);
   });
 
-  it('agility improves air control', () => {
-    const airTurn = (ctx: SimContext) => {
-      const p = run(ctx, TICK, input({ right: true }));
-      run(ctx, 1, input({ right: true, jump: true }), p, TICK);
-      run(ctx, 10, input({ left: true, jump: true }), p, TICK + 1);
-      return p.vx;
-    };
-    expect(airTurn(ctxFor({ training: { agility: 5 } }))).toBeLessThan(airTurn(ctxFor()));
-  });
-
-  it('agility shortens braking distance on ice', () => {
+  it('ice is slippery, magnet claws give normal grip', () => {
     const iceLevel = flatLevel({ solids: [{ x: 0, y: 1000, w: 20000, h: 200, surface: 'ice' }] });
     const brake = (ctx: SimContext) => {
       const p = run(ctx, 3 * TICK, input({ right: true }));
@@ -130,7 +155,20 @@ describe('movement physics', () => {
       expect(p.vx).toBe(0);
       return p.x - x0;
     };
-    expect(brake(ctxFor({ training: { agility: 5 } }, iceLevel))).toBeLessThan(brake(ctxFor({}, iceLevel)));
+    const slip = brake(ctxFor({}, iceLevel));
+    expect(slip).toBeGreaterThan(60);
+    expect(brake(ctxFor({ equipped: ['ice_claws'] }, iceLevel))).toBeLessThan(slip / 5);
+  });
+
+  it('glide wings slow the fall while jump is held', () => {
+    const fallSpeed = (ctx: SimContext) => {
+      const p = grounded(ctx);
+      for (let t = 5; t < 5 + TICK; t++) stepPlayer(p, input({ jump: true, right: true }), ctx, t);
+      return p.vy;
+    };
+    const tower = flatLevel({ spawn: { x: 100, y: 200 }, solids: [{ x: 0, y: 200, w: 300, h: 20 }, { x: 0, y: 1900, w: 20000, h: 100 }] });
+    expect(fallSpeed(ctxFor({ equipped: ['aero_wings'] }, tower))).toBeLessThanOrEqual(config.physics.glideFallSpeed);
+    expect(fallSpeed(ctxFor({}, tower))).toBeGreaterThan(config.physics.glideFallSpeed * 2);
   });
 
   it('double jump only with the cape', () => {

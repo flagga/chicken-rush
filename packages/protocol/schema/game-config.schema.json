@@ -90,8 +90,8 @@
           "maximum": 1
         },
         "list": {
-          "minItems": 6,
-          "maxItems": 6,
+          "minItems": 3,
+          "maxItems": 3,
           "type": "array",
           "items": {
             "type": "object",
@@ -101,10 +101,7 @@
                 "enum": [
                   "speed",
                   "jump",
-                  "stamina",
-                  "regeneration",
-                  "acceleration",
-                  "agility"
+                  "stamina"
                 ]
               },
               "label": {
@@ -172,7 +169,31 @@
           "type": "number",
           "exclusiveMinimum": 0
         },
+        "fallGravityMultiplier": {
+          "type": "number",
+          "minimum": 1
+        },
         "maxFallSpeed": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "glideFallSpeed": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "groundAcceleration": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "groundDeceleration": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "airAcceleration": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "iceAcceleration": {
           "type": "number",
           "exclusiveMinimum": 0
         },
@@ -188,6 +209,11 @@
           "type": "number",
           "minimum": 0
         },
+        "staminaRegenFraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
         "sprintRestartFraction": {
           "type": "number",
           "minimum": 0,
@@ -202,11 +228,6 @@
           "minimum": 0
         },
         "jumpCutMultiplier": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
-        },
-        "iceControlFactor": {
           "type": "number",
           "minimum": 0,
           "maximum": 1
@@ -240,15 +261,21 @@
       "required": [
         "tickRate",
         "gravity",
+        "fallGravityMultiplier",
         "maxFallSpeed",
+        "glideFallSpeed",
+        "groundAcceleration",
+        "groundDeceleration",
+        "airAcceleration",
+        "iceAcceleration",
         "sprintMultiplier",
         "sprintStaminaCostPerSecond",
         "staminaRegenDelay",
+        "staminaRegenFraction",
         "sprintRestartFraction",
         "coyoteTime",
         "jumpBuffer",
         "jumpCutMultiplier",
-        "iceControlFactor",
         "respawnDelay",
         "refillStaminaOnRespawn",
         "collider"
@@ -365,10 +392,7 @@
               "enum": [
                 "speed",
                 "jump",
-                "stamina",
-                "regeneration",
-                "acceleration",
-                "agility"
+                "stamina"
               ]
             },
             "additionalProperties": {
@@ -388,6 +412,17 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 1
+          },
+          "abilities": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "iceGrip",
+                "glide"
+              ]
+            }
           }
         },
         "required": [
