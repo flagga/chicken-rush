@@ -75,7 +75,21 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 - Der obere Weg der Abzweigung ist nur mit Sprung-Build (Bergstiefel + 6 Trainingsstufen, ≈ +31 %) oder Raketenschweif erreichbar.
 - Im Browser durchgesehen.
 
-**Vorläufig:** Sprunghöhe für den oberen Weg, Förderband −90 px/s, Schleier 28 %. Lebendigere Hintergrundgrafik ist bei den Zeichnern angefragt.
+**Büro-Prolog** (`scripts/levels/buero.ts`, 125 Kacheln ≈ 4 000 px):
+- breiter Start für das ganze Feld mit Startbogen;
+- über die Kaffeetasse auf den Schreibtisch, Reißnägel;
+- ein **mitlaufendes** Förderband zum Kennenlernen, Regalbretter darüber, Tastatur als Stufe;
+- Tischventilator als Säge, Ablagekorb über dem Kabelschacht;
+- Förderband gegen die Laufrichtung mit Tassen;
+- vom letzten Schreibtisch hinunter in den Stall.
+
+Zwischen Büro und Stall liegt eine Lücke von 3 Kacheln, damit die beiden Bodenstile nicht aneinanderstoßen.
+
+**Gesamtstrecke** `levels/track.json` (`scripts/levels/track.ts`): Abschnitte hängen auf einer gemeinsamen Bodenreihe aneinander; noch fehlende Welten fehlen einfach. Derzeit Büro + Stall mit Ziel und Zuschauer-Hühnern.
+
+**Zeiten des Route-Bots** (Standardhuhn, spielt nahezu optimal mit Sprint): Büro 12,5 s, Stall 23,6 s, zusammen 35,9 s. Hochgerechnet auf alle sieben Abschnitte ≈ 2,5 min für den Bot, für Menschen geschätzt 4–5 min. Passt zum Ziel von 3–5 min.
+
+**Vorläufig:** Sprunghöhe für den oberen Weg, Förderbänder +100/−80/−90 px/s, Schleier 28 %. Lebendigere Hintergrundgrafik ist bei den Zeichnern angefragt.
 
 ## Änderung 2026-11-29: geschlossene, lustige Schuhe
 

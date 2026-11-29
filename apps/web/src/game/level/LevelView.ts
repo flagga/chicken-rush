@@ -277,7 +277,7 @@ export class LevelView {
         if (d.label) this.scene.add.text(d.x, d.y, d.label, { fontFamily: 'sans-serif', fontSize: '16px', color: '#37474f' }).setDepth(DEPTH.decoBack);
         continue;
       }
-      const folder = d.kind.split('_')[0]!;
+      const folder = this.has(COMMON_ART, d.kind) ? COMMON_ART : d.kind.split('_')[0]!;
       if (!this.has(folder, d.kind)) continue;
       this.image(folder, d.kind, d.x, d.y, d.layer === 'front' ? DEPTH.decoFront : DEPTH.decoBack, { w: d.w, h: d.h }).setFlipX(d.flipX);
     }

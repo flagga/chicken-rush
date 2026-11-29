@@ -4,21 +4,23 @@ import { describe, expect, it } from 'vitest';
 import { compileLevel, createPlayer, replay, searchRoute, stepPlayer } from '../src/index.ts';
 import { config, ctxFor } from './helpers.ts';
 
-const stall = compileLevel(parseLevel(JSON.parse(readFileSync(new URL('../../../levels/stall.json', import.meta.url), 'utf8'))));
+const load = (id: string) => compileLevel(parseLevel(JSON.parse(readFileSync(new URL(`../../../levels/${id}.json`, import.meta.url), 'utf8'))));
+const stall = load('stall');
 const TICK = config.physics.tickRate;
 const F = 32 * 32;
 
-describe('stall section', () => {
+describe.each(['buero', 'stall', 'track'])('%s', (id) => {
   it('a standard chicken without equipment can finish, reproducibly and without dying', () => {
-    const ctx = ctxFor({}, stall);
+    const ctx = ctxFor({}, load(id));
     const result = searchRoute(ctx, { beamWidth: 64 });
     expect(result.finished, `stuck at checkpoint ${result.bestCheckpoint}, progress ${result.bestProgress}`).toBe(true);
     const replayed = replay(ctx, result.inputs);
     expect(replayed.status).toBe('finished');
     expect(replayed.deaths).toBe(0);
-    console.info(`stall, standard chicken: ${(result.ticks / TICK).toFixed(1)} s`);
-  }, 120_000);
+  }, 180_000);
+});
 
+describe('stall section', () => {
   it('the upper route at the fork needs a jump build (≈ +31 %) or the rocket tail', () => {
     // Standing below the first upper plank (tile 77, 4 tiles up): can the chicken land on it?
     const reaches = (loadout: Parameters<typeof ctxFor>[0]) => {

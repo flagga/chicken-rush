@@ -7,11 +7,12 @@ import { LevelBuilder } from './builder.ts';
 
 /** Walkable floor row of the stall; the level is 36 rows high, so only 4 rows of ground show below the floor. */
 const F = 32;
-const ROWS = F + 4;
+export const ROWS = F + 4;
+export const STALL_TILES = 224;
 
 export function buildStall(b: LevelBuilder, x0 = 0): number {
   const x = (t: number) => x0 + t;
-  b.region('stall', x(0), 224, F);
+  b.region('stall', x(0), STALL_TILES, F);
 
   // A — intro: barn door, first hay bales, a crate step and the pitchfork tines.
   b.floor(x(0), 30, F)
@@ -95,14 +96,14 @@ export function buildStall(b: LevelBuilder, x0 = 0): number {
     [x(160), F],
     [x(186), F],
     [x(198), F],
-    [x(224), F],
+    [x(STALL_TILES), F],
   ]);
-  return x(224);
+  return x(STALL_TILES);
 }
 
 /** Standalone stall level for testing the section on its own. */
 export function stallLevel() {
-  const b = new LevelBuilder({ id: 'stall', name: 'Hühnerstall', kind: 'race', widthTiles: 224, heightTiles: ROWS, spawn: { tx: 4, floor: F } });
+  const b = new LevelBuilder({ id: 'stall', name: 'Hühnerstall', kind: 'race', widthTiles: STALL_TILES, heightTiles: ROWS, spawn: { tx: 4, floor: F } });
   buildStall(b);
   b.finish(216, F);
   return b.build();

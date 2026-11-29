@@ -4,7 +4,7 @@
  * Coordinates are tiles: `tx` from the left, `ty` from the top; a "floor" row is the walkable top surface.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { ART_SCALE, OBJECT_BLOCKS, TILE, WORLD_PIECES, type LevelInput } from '../../packages/protocol/src/index.ts';
+import { ART_SCALE, COMMON_ART, COMMON_PIECES, OBJECT_BLOCKS, TILE, WORLD_PIECES, type LevelInput } from '../../packages/protocol/src/index.ts';
 
 type Motion = { path: Array<{ x: number; y: number }>; period: number; mode?: 'pingpong' | 'loop'; phase?: number };
 type Solid = LevelInput['solids'][number];
@@ -16,7 +16,7 @@ const BODY = 18;
 
 /** PNG size from the header, so deco keeps its delivered proportions (world px = PNG / 2). */
 function decoSize(kind: string): { w: number; h: number } {
-  const world = kind.split('_')[0]!;
+  const world = COMMON_PIECES[kind] ? COMMON_ART : kind.split('_')[0]!;
   const file = new URL(`${world}/${kind}.png`, artDir);
   if (!existsSync(file)) throw new Error(`deco ${kind}: ${world}/${kind}.png not delivered`);
   const head = readFileSync(file).subarray(16, 24);
@@ -158,9 +158,9 @@ export class LevelBuilder {
     return this;
   }
 
-  /** Standard route for progress/DNF ranking, as (tile x, floor row) points. */
+  /** Appends to the standard route for progress/DNF ranking, as (tile x, floor row) points; sections chain up. */
   path(points: Array<[number, number]>): this {
-    this.level.progressPath = points.map(([tx, floor]) => ({ x: px(tx), y: px(floor) - BODY }));
+    this.level.progressPath.push(...points.map(([tx, floor]) => ({ x: px(tx), y: px(floor) - BODY })));
     return this;
   }
 
