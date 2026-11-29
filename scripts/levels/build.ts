@@ -1,18 +1,18 @@
 /**
  * Writes the authored levels to levels/*.json (validated by the shared schema).
  *
- *   node scripts/levels/build.ts           → levels/{track,buero,stall,aquarium}.json
+ *   node scripts/levels/build.ts           → levels/{track,buero,stall,aquarium,weltall}.json
  *   node scripts/levels/build.ts --check   → fail if the JSON files are out of date
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseLevel } from '../../packages/protocol/src/index.ts';
 import { stallLevel } from './stall.ts';
-import { aquariumLevel, bueroLevel, trackLevel } from './track.ts';
+import { aquariumLevel, bueroLevel, trackLevel, weltallLevel } from './track.ts';
 
 const out = new URL('../../levels/', import.meta.url);
 const check = process.argv.includes('--check');
 let stale = 0;
-for (const level of [trackLevel(), bueroLevel(), stallLevel(), aquariumLevel()]) {
+for (const level of [trackLevel(), bueroLevel(), stallLevel(), aquariumLevel(), weltallLevel()]) {
   parseLevel(level);
   const file = new URL(`${level.id}.json`, out);
   const json = JSON.stringify({ $schema: '../packages/protocol/schema/level.schema.json', ...level }, null, 2) + '\n';

@@ -62,7 +62,7 @@ export class TrainingScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, level.level.bounds.width, level.level.bounds.height);
     this.cameras.main.setBackgroundColor('#bfe6ff');
     this.levelView = new LevelView(this, level);
-    const style = { fontFamily: 'monospace', fontSize: '14px', color: '#1b1b1b' };
+    const style = { fontFamily: 'monospace', fontSize: '14px', color: '#1b1b1b', backgroundColor: '#ffffffcc', padding: { x: 6, y: 3 } };
     this.hud = this.add.text(12, 10, '', style).setScrollFactor(0).setDepth(10);
     this.staminaBar = this.add.graphics().setScrollFactor(0).setDepth(10);
     this.feedText = this.add.text(this.scale.width - 12, 10, '', { ...style, align: 'right', fontSize: '13px' }).setOrigin(1, 0).setScrollFactor(0).setDepth(10);
@@ -190,7 +190,7 @@ export class TrainingScene extends Phaser.Scene {
         : 'Keine Spezialitems – im Shop kaufen',
     ].join('\n'));
     const max = me.ctx.stats.stamina;
-    this.staminaBar.clear().fillStyle(0x000000, 0.25).fillRect(12, 70, 200, 10).fillStyle(p.exhausted ? 0xe53935 : 0x43a047).fillRect(12, 70, (200 * p.stamina) / max, 10);
+    this.staminaBar.clear().fillStyle(0x000000, 0.25).fillRect(12, 78, 200, 10).fillStyle(p.exhausted ? 0xe53935 : 0x43a047).fillRect(12, 78, (200 * p.stamina) / max, 10);
     if (p.status === 'finished') this.banner.setText(`Ziel! ${elapsed.toFixed(2)} s – R für Neustart`).setVisible(true);
     else if (this.started) this.banner.setVisible(false);
     const now = this.time.now;

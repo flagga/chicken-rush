@@ -30,8 +30,11 @@ export const LEVEL_COLORS = {
 const DEPTH = { bgFar: -30, bgMid: -29, bgNear: -28, haze: -27, decoBack: -5, terrain: 0, overlay: 1, dynamic: 2, checkpoint: 3, decoFront: 7 };
 /** Horizontal scroll factor and how strongly a layer follows the floor line vertically (1 = fixed to the world). */
 const PARALLAX: Record<string, { x: number; y: number }> = { far: { x: 0.08, y: 0 }, mid: { x: 0.25, y: 0.55 }, near: { x: 0.5, y: 0.85 } };
-/** Light veil between backgrounds and the play layer, so platforms read clearly against busy scenery. */
-const HAZE = { color: 0xfff8f0, alpha: 0.28 };
+/**
+ * Light veil between backgrounds and the play layer, so platforms read clearly against busy scenery; per world,
+ * because a night sky must stay dark.
+ */
+const HAZE: Record<string, { color: number; alpha: number }> = { default: { color: 0xfff8f0, alpha: 0.28 }, aquarium: { color: 0xe0f7fa, alpha: 0.2 }, weltall: { color: 0x1a1030, alpha: 0.15 } };
 /** Distance over which the backgrounds of neighbouring regions cross-fade (world px). */
 const FADE = 640;
 
@@ -67,7 +70,7 @@ export class LevelView {
   private readonly movers: Mover[] = [];
   private readonly placeholderMovers: Array<MovingPlatform | Hazard> = [];
   private readonly checkpointFlags: Array<{ idle: Phaser.GameObjects.Image; active: Phaser.GameObjects.Image }> = [];
-  private readonly backgrounds: Array<{ x: number; w: number; horizon: number; layers: Array<{ sprite: Phaser.GameObjects.TileSprite; layer: string }> }> = [];
+  private readonly backgrounds: Array<{ x: number; w: number; horizon: number; haze: Phaser.GameObjects.Rectangle; layers: Array<{ sprite: Phaser.GameObjects.TileSprite; layer: string }> }> = [];
   private reached = -1;
 
   constructor(
@@ -133,8 +136,10 @@ export class LevelView {
         sprite.setTileScale(width / src.width, height / src.height);
         return { sprite, layer };
       });
-      if (layers.length && !this.backgrounds.length) this.scene.add.rectangle(0, 0, width, height, HAZE.color, HAZE.alpha).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.haze);
-      if (layers.length) this.backgrounds.push({ x: r.x, w: r.w, horizon: r.horizon ?? this.level.bounds.height, layers });
+      if (!layers.length) continue;
+      const h = HAZE[r.world] ?? HAZE.default!;
+      const haze = this.scene.add.rectangle(0, 0, width, height, h.color, h.alpha).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.haze);
+      this.backgrounds.push({ x: r.x, w: r.w, horizon: r.horizon ?? this.level.bounds.height, haze, layers });
     }
   }
 
@@ -264,11 +269,40 @@ export class LevelView {
       this.placeholderOverlay.fillStyle(LEVEL_COLORS.water, 0.85).fillRect(hz.x, hz.y, hz.w, hz.h);
       return;
     }
-    if (hz.kind === 'laser' && !hz.motion && this.has(COMMON_ART, 'laser_beam_1')) {
-      for (let x = 0; x < hz.w; x += TILE) this.scene.add.sprite(hz.x + x, hz.y + hz.h / 2 - 8, key(COMMON_ART), 'laser_beam_1').setOrigin(0, 0).setScale(1 / ART_SCALE).setDepth(DEPTH.dynamic).play('level-laser');
+    if (hz.kind === 'laser' && this.has(COMMON_ART, 'laser_beam_1')) {
+      const box = this.laser(hz);
+      if (hz.motion) this.movers.push({ item: hz, view: box, spin: false });
       return;
     }
     this.placeholderMovers.push(hz);
+  }
+
+  /**
+   * Laser barrier as one unit (positioned at the hazard's top-left): an animated beam along the long side with an
+   * emitter at each end; vertical when the hazard is taller than wide.
+   */
+  private laser(hz: Hazard): Phaser.GameObjects.Container {
+    const box = this.scene.add.container(hz.x, hz.y).setDepth(DEPTH.dynamic);
+    const vertical = hz.h > hz.w;
+    const length = vertical ? hz.h : hz.w;
+    const across = vertical ? hz.w : hz.h;
+    for (let d = TILE / 2; d < length - TILE / 2; d += TILE) {
+      const beam = this.scene.add.sprite(0, 0, key(COMMON_ART), 'laser_beam_1').setScale(1 / ART_SCALE).play('level-laser');
+      if (vertical) beam.setPosition(across / 2, d + TILE / 2).setAngle(90);
+      else beam.setPosition(d + TILE / 2, across / 2);
+      box.add(beam);
+    }
+    if (this.has(COMMON_ART, 'laser_emitter')) {
+      for (const end of [0, 1]) {
+        const at = end === 0 ? TILE / 4 : length - TILE / 4;
+        const emitter = this.scene.add.image(0, 0, key(COMMON_ART), 'laser_emitter').setScale(1 / ART_SCALE);
+        // The emitter art points right; turn it so it faces along the beam from either end.
+        if (vertical) emitter.setPosition(across / 2, at).setAngle(end === 0 ? 90 : -90);
+        else emitter.setPosition(at, across / 2).setAngle(end === 0 ? 0 : 180);
+        box.add(emitter);
+      }
+    }
+    return box;
   }
 
   private buildDecorations(): void {
@@ -358,6 +392,7 @@ export class LevelView {
     for (const b of this.backgrounds) {
       const dist = cx < b.x ? b.x - cx : cx > b.x + b.w ? cx - b.x - b.w : 0;
       const alpha = Phaser.Math.Clamp(1 - dist / FADE, 0, 1);
+      b.haze.setVisible(alpha > 0).setAlpha(alpha);
       for (const { sprite, layer } of b.layers) {
         sprite.setVisible(alpha > 0).setAlpha(alpha);
         if (alpha === 0) continue;

@@ -113,6 +113,20 @@ export class LevelBuilder {
     return this;
   }
 
+  /** Vertical laser barrier (16 px wide) in tile column `tx`, from row `top` for `rows` tiles; optional motion. */
+  laser(tx: number, top: number, rows: number, motion?: Motion): this {
+    this.level.hazards!.push({
+      id: this.id('laser'),
+      x: px(tx) + (TILE - 16) / 2,
+      y: px(top),
+      w: 16,
+      h: px(rows),
+      kind: 'laser',
+      ...(motion ? { motion: { ...motion, path: motion.path.map((p) => ({ x: px(p.x), y: px(p.y) })) } } : {}),
+    });
+    return this;
+  }
+
   water(tx: number, ty: number, tw: number, th: number): this {
     this.level.hazards!.push({ id: this.id('water'), x: px(tx), y: px(ty), w: px(tw), h: px(th), kind: 'water' });
     return this;

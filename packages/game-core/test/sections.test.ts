@@ -9,7 +9,7 @@ const stall = load('stall');
 const TICK = config.physics.tickRate;
 const F = 32 * 32;
 
-describe.each(['buero', 'stall', 'aquarium', 'track'])('%s', (id) => {
+describe.each(['buero', 'stall', 'aquarium', 'weltall', 'track'])('%s', (id) => {
   it('a standard chicken without equipment can finish, reproducibly and without dying', () => {
     const ctx = ctxFor({}, load(id));
     const result = searchRoute(ctx, { beamWidth: 64 });
@@ -40,5 +40,28 @@ describe('stall section', () => {
     expect(reaches({ equipped: ['mountain_boots'] })).toBe(false);
     expect(reaches({ equipped: ['rocket_tail'] })).toBe(true);
     expect(reaches({ equipped: ['mountain_boots'], training: { jump: 6 } })).toBe(true);
+  });
+});
+
+describe('weltall section', () => {
+  const weltall = load('weltall');
+  it('the giant crater: only the fan tail glides across without the asteroid', () => {
+    const crosses = (loadout: Parameters<typeof ctxFor>[0]) => {
+      const ctx = ctxFor(loadout, weltall);
+      const p = createPlayer(ctx);
+      // A few tiles before the edge: settle, run, jump and keep holding (gliding with the fan tail).
+      p.x = 164 * 32;
+      p.y = F - config.physics.collider.height;
+      for (let t = 0; t < 8 * TICK; t++) {
+        stepPlayer(p, { left: false, right: true, jump: t >= 3, sprint: true }, ctx, t + 1000);
+        if (p.status === 'dead') return false;
+        // Landing on the asteroid does not count: the point is crossing on its own.
+        if (p.grounded && p.groundPlatform) return false;
+        if (p.grounded && p.x > 190 * 32) return true;
+      }
+      return false;
+    };
+    expect(crosses({})).toBe(false);
+    expect(crosses({ equipped: ['fan_tail'] })).toBe(true);
   });
 });

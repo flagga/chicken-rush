@@ -59,7 +59,7 @@ export class TrackScene extends Phaser.Scene {
     this.colliderBox = this.add.rectangle(0, 0, 1, 1).setStrokeStyle(2, 0xff00ff).setOrigin(0, 0).setDepth(6).setVisible(false);
 
     this.staminaBar = this.add.graphics().setScrollFactor(0).setDepth(10);
-    this.hud = this.add.text(12, 10, '', { fontFamily: 'monospace', fontSize: '14px', color: '#1b1b1b' }).setScrollFactor(0).setDepth(10);
+    this.hud = this.add.text(12, 10, '', { fontFamily: 'monospace', fontSize: '14px', color: '#1b1b1b', backgroundColor: '#ffffffcc', padding: { x: 6, y: 3 } }).setScrollFactor(0).setDepth(10);
     this.banner = this.add
       .text(this.scale.width / 2, 80, '', { fontFamily: 'sans-serif', fontSize: '28px', color: '#1b1b1b', backgroundColor: '#fff8e1', padding: { x: 16, y: 8 } })
       .setOrigin(0.5)
@@ -142,7 +142,7 @@ export class TrackScene extends Phaser.Scene {
       ].join('\n'),
     );
     const max = this.ctx.stats.stamina;
-    this.staminaBar.clear().fillStyle(0x000000, 0.25).fillRect(12, 52, 200, 10).fillStyle(p.exhausted ? 0xe53935 : 0x43a047).fillRect(12, 52, (200 * p.stamina) / max, 10);
+    this.staminaBar.clear().fillStyle(0x000000, 0.25).fillRect(12, 60, 200, 10).fillStyle(p.exhausted ? 0xe53935 : 0x43a047).fillRect(12, 60, (200 * p.stamina) / max, 10);
     if (p.status === 'finished' && !this.banner.text.startsWith('Ziel')) {
       this.banner.setText(`Ziel! ${elapsed.toFixed(2)} s – R für Neustart`).setVisible(true);
     } else if (this.started && p.status !== 'finished' && this.banner.visible) {

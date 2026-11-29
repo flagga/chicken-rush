@@ -96,9 +96,19 @@ Zwischen Büro und Stall liegt eine Lücke von 3 Kacheln, damit die beiden Boden
 
 Strömungen (GAME_DESIGN §8) gibt es noch nicht: Die Physik kennt keine seitlichen Kraftzonen.
 
-**Gesamtstrecke** `levels/track.json` (`scripts/levels/track.ts`): Abschnitte hängen auf einer gemeinsamen Bodenreihe aneinander; noch fehlende Welten fehlen einfach. Derzeit Büro + Stall + Aquarium mit Ziel und Zuschauer-Hühnern.
+**Weltall** (`scripts/levels/weltall.ts`, 220 Kacheln ≈ 7 000 px), durchgehend geringe Schwerkraft: 50 % Schwerkraft, 55 % Fallgeschwindigkeit. Ein normaler Sprung reicht ≈ 6 Kacheln hoch und ≈ 10 weit.
+- Mondoberfläche mit Kratern;
+- Asteroidenfeld mit treibenden Asteroiden und schwebenden Felsinseln;
+- rutschige Eis-Kometen, auf dem letzten eine Laserschranke;
+- Stationsdeck mit auf- und absteigenden Lasern zwischen Satellit und Frachtkisten;
+- Riesenkrater (20 Kacheln): Ein langsamer Asteroid bringt alle hinüber, mit dem Fächerschweif gleitet man direkt darüber. Ein Test sichert das ab: ohne Fächerschweif per Sprung unmöglich, mit ihm machbar.
+- 3 Checkpoints.
 
-**Zeiten des Route-Bots** (Standardhuhn, spielt nahezu optimal mit Sprint): Büro 12,5 s, Stall 23,6 s, Aquarium 24,1 s, Strecke bisher 60,4 s. Hochgerechnet auf alle sieben Abschnitte ≈ 2,5 min für den Bot, für Menschen geschätzt 4–5 min. Passt zum Ziel von 3–5 min.
+Dafür neu im Renderer: Laser als Einheit aus animiertem Strahl und zwei Sendern, waagrecht oder senkrecht, auch bewegt. Der Schleier vor dem Hintergrund hängt jetzt von der Welt ab (im Weltall dunkel und schwach). HUD-Texte haben einen hellen Hintergrund, damit sie auch vor dunklem Himmel lesbar sind.
+
+**Gesamtstrecke** `levels/track.json` (`scripts/levels/track.ts`): Abschnitte hängen auf einer gemeinsamen Bodenreihe aneinander; noch fehlende Welten fehlen einfach. Derzeit Büro + Stall + Aquarium + Weltall mit Ziel und Zuschauer-Hühnern.
+
+**Zeiten des Route-Bots** (Standardhuhn, spielt nahezu optimal mit Sprint): Büro 12,5 s, Stall 23,6 s, Aquarium 24,1 s, Weltall 24,2 s, Strecke bisher 86,6 s. Hochgerechnet auf alle sieben Abschnitte ≈ 2,5 min für den Bot, für Menschen geschätzt 4–5 min. Passt zum Ziel von 3–5 min.
 
 **Vorläufig:** Sprunghöhe für den oberen Weg, Förderbänder +100/−80/−90 px/s, Schleier 28 %. Lebendigere Hintergrundgrafik ist bei den Zeichnern angefragt.
 

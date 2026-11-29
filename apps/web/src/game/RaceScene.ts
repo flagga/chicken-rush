@@ -78,7 +78,7 @@ export class RaceScene extends Phaser.Scene {
     this.camTarget = this.add.zone(level.level.spawn.x, level.level.spawn.y, 1, 1);
     this.cameras.main.startFollow(this.camTarget, true, 0.15, 0.12);
 
-    const style = { fontFamily: 'monospace', fontSize: '14px', color: '#1b1b1b' };
+    const style = { fontFamily: 'monospace', fontSize: '14px', color: '#1b1b1b', backgroundColor: '#ffffffcc', padding: { x: 6, y: 3 } };
     this.hud = this.add.text(12, 10, '', style).setScrollFactor(0).setDepth(10);
     this.staminaBar = this.add.graphics().setScrollFactor(0).setDepth(10);
     this.feathers = this.add.graphics().setScrollFactor(0).setDepth(9);
@@ -291,7 +291,7 @@ export class RaceScene extends Phaser.Scene {
         ].join('\n'),
       );
       const max = conn.ctx.stats.stamina;
-      this.staminaBar.clear().fillStyle(0x000000, 0.25).fillRect(12, 70, 200, 10).fillStyle(p?.exhausted ? 0xe53935 : 0x43a047).fillRect(12, 70, (200 * (p?.stamina ?? max)) / max, 10);
+      this.staminaBar.clear().fillStyle(0x000000, 0.25).fillRect(12, 78, 200, 10).fillStyle(p?.exhausted ? 0xe53935 : 0x43a047).fillRect(12, 78, (200 * (p?.stamina ?? max)) / max, 10);
     }
 
     let banner = '';

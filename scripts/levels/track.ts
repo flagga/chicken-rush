@@ -6,15 +6,17 @@ import { LevelBuilder } from './builder.ts';
 import { BUERO_TILES, buildBuero } from './buero.ts';
 import { ROWS, STALL_TILES, buildStall } from './stall.ts';
 import { AQUARIUM_TILES, buildAquarium } from './aquarium.ts';
+import { WELTALL_TILES, buildWeltall } from './weltall.ts';
 
 const F = 32;
 
 export function trackLevel() {
-  const width = BUERO_TILES + STALL_TILES + AQUARIUM_TILES;
+  const width = BUERO_TILES + STALL_TILES + AQUARIUM_TILES + WELTALL_TILES;
   const b = new LevelBuilder({ id: 'track', name: 'Chicken Rush', kind: 'race', widthTiles: width, heightTiles: ROWS, spawn: { tx: 4, floor: F } });
   let x = buildBuero(b, 0);
   x = buildStall(b, x);
   x = buildAquarium(b, x);
+  x = buildWeltall(b, x);
   b.finish(x - 8, F).deco('finish_crowd', x - 20, F);
   return b.build();
 }
@@ -31,6 +33,14 @@ export function bueroLevel() {
 export function aquariumLevel() {
   const b = new LevelBuilder({ id: 'aquarium', name: 'Aquarium', kind: 'race', widthTiles: AQUARIUM_TILES + 12, heightTiles: ROWS, spawn: { tx: 6, floor: F } });
   const x = buildAquarium(b, 0);
+  b.floor(x, 12, F).finish(x + 6, F).path([[x + 12, F]]);
+  return b.build();
+}
+
+/** Space on its own (with a short run-up), for testing. */
+export function weltallLevel() {
+  const b = new LevelBuilder({ id: 'weltall', name: 'Weltall', kind: 'race', widthTiles: WELTALL_TILES + 12, heightTiles: ROWS, spawn: { tx: 6, floor: F } });
+  const x = buildWeltall(b, 0);
   b.floor(x, 12, F).finish(x + 6, F).path([[x + 12, F]]);
   return b.build();
 }
