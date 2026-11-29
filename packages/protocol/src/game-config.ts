@@ -11,9 +11,9 @@ export const ATTRIBUTE_IDS = ['speed', 'jump', 'stamina'] as const;
 export const AttributeId = z.enum(ATTRIBUTE_IDS);
 export type AttributeId = z.infer<typeof AttributeId>;
 
-// One visual template per slot (helmet, backpack, legs, glasses), so every item of a slot has the same shape
+// One visual template per slot (helmet, tail feathers, legs, glasses), so every item of a slot has the same shape
 // and attaches the same way (decision 2026-11-29).
-export const EQUIPMENT_SLOTS = ['head', 'back', 'legs', 'glasses'] as const;
+export const EQUIPMENT_SLOTS = ['head', 'tail', 'legs', 'glasses'] as const;
 export const EquipmentSlot = z.enum(EQUIPMENT_SLOTS);
 export type EquipmentSlot = z.infer<typeof EquipmentSlot>;
 
@@ -44,7 +44,7 @@ const EquipmentItem = z.strictObject({
   price: coins,
   description: z.string().min(1),
   attributeBonuses: AttributeBonuses.default({}),
-  /** Extra air jumps per ground contact (Raketenrucksack). */
+  /** Extra air jumps per ground contact (Raketenschweif). */
   airJumps: z.int().min(0).max(1).default(0),
   /** Number of opponent hits absorbed per race (Eierschalenhelm). */
   absorbHits: z.int().min(0).max(1).default(0),
@@ -89,7 +89,7 @@ const Physics = z.strictObject({
   /** Gravity multiplier while falling: a snappier, less floaty jump. Apex height is unaffected. */
   fallGravityMultiplier: z.number().min(1),
   maxFallSpeed: positive,
-  /** Fall speed limit while gliding (Gleitschirm-Rucksack, jump held). */
+  /** Fall speed limit while gliding (Fächerschweif, jump held). */
   glideFallSpeed: positive,
   groundAcceleration: positive,
   groundDeceleration: positive,

@@ -24,7 +24,7 @@ const bump = () => {
 };
 let game: Phaser.Game | undefined;
 
-const SLOT_LABEL: Record<EquipmentSlot, string> = { head: 'Helm', back: 'Rucksack', legs: 'Beine', glasses: 'Brille' };
+const SLOT_LABEL: Record<EquipmentSlot, string> = { head: 'Helm', tail: 'Schwanzfedern', legs: 'Beine', glasses: 'Brille' };
 const look = reactive({
   slots: Object.fromEntries(EQUIPMENT_SLOTS.map((s) => [s, ''])) as Record<EquipmentSlot, string>,
   hair: 'comb',

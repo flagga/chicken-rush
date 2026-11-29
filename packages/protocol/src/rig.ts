@@ -15,7 +15,7 @@ const id = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]*$/);
 const textureName = z.string().regex(/^[a-z0-9][a-z0-9_]*$/);
 const vec = z.strictObject({ x: z.number(), y: z.number() });
 
-export const ATTACHMENT_IDS = ['head', 'face', 'neck', 'body', 'back', 'wingFront', 'wingBack', 'footFront', 'footBack'] as const;
+export const ATTACHMENT_IDS = ['head', 'face', 'neck', 'body', 'back', 'tail', 'wingFront', 'wingBack', 'footFront', 'footBack'] as const;
 export const AttachmentId = z.enum(ATTACHMENT_IDS);
 export type AttachmentId = z.infer<typeof AttachmentId>;
 
@@ -115,7 +115,7 @@ const Layer = z.strictObject({
 });
 export type VisualLayer = z.output<typeof Layer>;
 
-/** Placeholder in template texture names, replaced by the item id: "item_{id}" → "item_rocket_pack". */
+/** Placeholder in template texture names, replaced by the item id: "item_{id}_tail" → "item_rocket_tail_tail". */
 export const ITEM_ID_TOKEN = '{id}';
 const texturePattern = z
   .string()
@@ -145,6 +145,8 @@ const TemplateLayer = z.strictObject({
 const TemplateReplacement = z.strictObject({
   part: id,
   texture: texturePattern,
+  /** Feather colour mask for the replacement (optional per item); without one the part shows its own colours. */
+  mask: texturePattern.optional(),
   optional: z.boolean().default(false),
   region: Region.optional(),
 });
@@ -207,6 +209,7 @@ export interface ResolvedLayer extends VisualLayer {
 export interface ResolvedReplacement {
   part: string;
   texture: string;
+  mask?: string;
   optional: boolean;
   region?: Region;
 }
@@ -239,7 +242,13 @@ export function resolveItem(eq: EquipmentVisuals, itemId: string): ResolvedItem 
         region: l.region,
       };
     }),
-    replaces: tpl.replaces.map((r) => ({ part: r.part, texture: itemTexture(r.texture, itemId), optional: r.optional, region: r.region })),
+    replaces: tpl.replaces.map((r) => ({
+      part: r.part,
+      texture: itemTexture(r.texture, itemId),
+      mask: r.mask && itemTexture(r.mask, itemId),
+      optional: r.optional,
+      region: r.region,
+    })),
     hides: [...new Set([...tpl.hides, ...item.hides])],
   };
 }
@@ -329,7 +338,10 @@ export function validateChickenAssets(a: ChickenAssets, textures?: ReadonlySet<s
   for (const [tplId, tpl] of Object.entries(a.equipment.templates)) {
     dup(tpl.layers.map((l) => l.key), `layer key in template ${tplId}`);
     for (const l of tpl.layers) l.visibleIn?.forEach((n) => animations.has(n) || issues.push(`template ${tplId}.${l.key}: unknown animation ${n}`));
-    for (const r of tpl.replaces) if (!parts.has(r.part)) issues.push(`template ${tplId}: replaces unknown part ${r.part}`);
+    for (const r of tpl.replaces) {
+      if (!parts.has(r.part)) issues.push(`template ${tplId}: replaces unknown part ${r.part}`);
+      else if (r.mask && !a.rig.parts.find((p) => p.id === r.part)?.mask) issues.push(`template ${tplId}: part ${r.part} has no colour mask to replace`);
+    }
     checkHides(`template ${tplId}`, tpl.hides);
   }
   for (const [itemId, item] of Object.entries(a.equipment.items)) {
@@ -371,6 +383,7 @@ export function textureList(a: ChickenAssets): Array<{ name: string; optional: b
   for (const itemId of Object.keys(a.equipment.items)) {
     const r = resolveItem(a.equipment, itemId);
     for (const x of [...(r?.layers ?? []), ...(r?.replaces ?? [])]) list.push({ name: x.texture, optional: x.optional, region: x.region, owner: `item ${itemId}` });
+    for (const x of r?.replaces ?? []) if (x.mask) list.push({ name: x.mask, optional: true, owner: `item ${itemId}` });
   }
   for (const [hairId, hair] of Object.entries(a.equipment.hair)) hair.layers.forEach((l) => list.push({ name: l.texture, optional: false, owner: `hair ${hairId}` }));
   const seen = new Set<string>();

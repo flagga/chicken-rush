@@ -48,6 +48,7 @@ Die Drehpunkte sind Startwerte; sie werden nach Lieferung in der Asset-Vorschau 
 | `root` | – (Wurzel) | (256, 488) |
 | `body` | `root` | (250, 390) |
 | `head` | `body` | (300, 250) |
+| `tail` | `body` | (210, 300) |
 | `wingFront` | `body` | (235, 300) |
 | `wingBack` | `body` | (275, 290) |
 | `legFront` | `root` | (275, 405) |
@@ -66,7 +67,8 @@ Reihenfolge von hinten nach vorne (z = Zeichenreihenfolge; Items fügen sich daz
 | `wing_back.png` | `wingBack` | `wingBack` | 10 | `wing_back_mask.png` | Hinterer Flügel (weiter weg, etwas dunkler/kleiner). Flügelansatz reicht ca. 25 px unter den Körper. |
 | `leg_back.png` | `legBack` | `legBack` | 12 | – | Hinteres Bein (Oberschenkel bis Knöchel), etwas dunkler. Oberes Ende ragt ca. 25 px unter den Körper. |
 | `foot_back.png` | `footBack` | `footBack` | 14 | – | Hinterer Fuß mit Zehen, etwas dunkler. |
-| `body.png` | `body` | `body` | 20 | `body_mask.png` | Körper inkl. Kopf und Schwanzfedern (wie Referenz: Kopf und Körper sind eine Form). Keine Augen, kein Schnabel, kein Kamm, keine Flügel, keine Beine. |
+| `body.png` | `body` | `body` | 20 | `body_mask.png` | Körper inkl. Kopf (wie Referenz: Kopf und Körper sind eine Form), **ohne Schwanzfedern**. Hinten geschlossene Kontur; der Bereich, den der Schwanz überdeckt, ist ausgemalt. Keine Augen, kein Schnabel, kein Kamm, keine Flügel, keine Beine. |
+| `tail.png` | `tail` | `tail` | 22 | `tail_mask.png` | Schwanzfedern, hinten links am Körper. Liegt **vor** dem Körper; der Ansatz überdeckt den Körper (ca. 25 px), damit beim Wippen keine Lücke entsteht. Der vordere Flügel liegt darüber. |
 | `leg_front.png` | `legFront` | `legFront` | 30 | – | Vorderes Bein. Oberes Ende ragt ca. 25 px unter den Körper. |
 | `foot_front.png` | `footFront` | `footFront` | 32 | – | Vorderer Fuß mit drei Zehen nach vorne. |
 | `wing_front.png` | `wingFront` | `wingFront` | 40 | `wing_front_mask.png` | Vorderer Flügel. Muss bei Drehungen von −95° bis +20° um den Schulterpunkt gut aussehen. |
@@ -74,7 +76,7 @@ Reihenfolge von hinten nach vorne (z = Zeichenreihenfolge; Items fügen sich daz
 | `beak.png` | `beak` | `head` | 52 | – | Schnabel (Ober- und Unterschnabel), ggf. Kehllappen. |
 | `comb.png` | `comb` | `head` | 54 | – | Standard-Kamm. Wird von Helmen/Hüten und anderen Frisuren ausgeblendet. |
 
-**Gelenk-Überlappung:** Teile, die sich drehen, müssen unter das benachbarte Teil reichen (Flügelansatz unter den Körper, Beinansatz unter den Körper, Knöchel unter den Fuß), damit bei Bewegung keine Lücken entstehen. Verdeckte Bereiche bitte vollständig ausmalen.
+**Gelenk-Überlappung:** Teile, die sich drehen, müssen unter das benachbarte Teil reichen (Flügelansatz unter den Körper, Beinansatz unter den Körper, Knöchel unter den Fuß, Schwanzansatz auf den Körper), damit bei Bewegung keine Lücken entstehen. Verdeckte Bereiche bitte vollständig ausmalen.
 
 **Augen-Varianten** (gleiche Position wie `eyes.png`):
 - `eyes_hit.png` – getroffen (z. B. zugekniffen oder Spiralen)
@@ -84,8 +86,8 @@ Reihenfolge von hinten nach vorne (z = Zeichenreihenfolge; Items fügen sich daz
 
 Spieler wählen ihre Federfarbe frei. Damit Konturen, Schatten und Glanzlichter erhalten bleiben, wird **nicht** das ganze Bild eingefärbt:
 
-1. Die Federflächen in `body.png`, `wing_front.png` und `wing_back.png` werden in **neutralen Weiß-/Grautönen** gezeichnet (Schattierung über Helligkeit, keine Farbstiche). Die Referenz ist ein weißes Huhn – genau so.
-2. Zu jedem dieser Teile gibt es eine Maske gleichen Namens mit `_mask` (`body_mask.png`, `wing_front_mask.png`, `wing_back_mask.png`): **reines Weiß (#FFFFFF) überall dort, wo Federn eingefärbt werden sollen**, sonst transparent. Kanten dürfen weich sein (Alphaverlauf).
+1. Die Federflächen in `body.png`, `tail.png`, `wing_front.png` und `wing_back.png` werden in **neutralen Weiß-/Grautönen** gezeichnet (Schattierung über Helligkeit, keine Farbstiche). Die Referenz ist ein weißes Huhn – genau so.
+2. Zu jedem dieser Teile gibt es eine Maske gleichen Namens mit `_mask` (`body_mask.png`, `tail_mask.png`, `wing_front_mask.png`, `wing_back_mask.png`): **reines Weiß (#FFFFFF) überall dort, wo Federn eingefärbt werden sollen**, sonst transparent. Kanten dürfen weich sein (Alphaverlauf).
 3. **Nicht** in die Maske: Konturen, Augen, Schnabel, Kamm, Beine, Füße, Glanzlichter, die weiß bleiben sollen.
 
 Das Spiel multipliziert die gewählte Farbe über die Maske; helle Federbereiche werden zur Wunschfarbe, Schattierungen bleiben als dunklere Töne erhalten. Ohne Farbwahl wird die Maske nicht verwendet.
@@ -99,8 +101,9 @@ Items werden an Andockpunkten befestigt und folgen deren Knochen automatisch.
 | `head` | `head` | (300, 150) | Helme |
 | `face` | `head` | (335, 215) | Brillen |
 | `neck` | `body` | (330, 300) | (derzeit ungenutzt) |
-| `body` | `body` | (250, 330) | Rucksack-Gurte |
-| `back` | `body` | (170, 260) | Rucksäcke |
+| `body` | `body` | (250, 330) | (derzeit ungenutzt) |
+| `back` | `body` | (170, 260) | (derzeit ungenutzt) |
+| `tail` | `tail` | (130, 300) | Einsatz-Bilder der Schwanzfedern (Flamme, aufgefächerter Schweif) |
 | `wingFront` | `wingFront` | (205, 320) | (derzeit ungenutzt) |
 | `wingBack` | `wingBack` | (255, 305) | (derzeit ungenutzt) |
 | `footFront` | `footFront` | (285, 478) | (Beine werden ersetzt, siehe 4.3) |
@@ -115,7 +118,7 @@ Es gibt **vier Vorlagen**. Alle Items eines Platzes haben **dieselbe Form, diese
 | Platz | Vorlage | Prinzip | Vorlagenbild |
 |---|---|---|---|
 | Kopf | Helm | Haube über dem Oberkopf, verdeckt Kamm und Frisur | [`head.png`](asset-templates/head.png) |
-| Rücken | Rucksack | Rucksack hinten am Körper, optional Gurte vorne | [`back.png`](asset-templates/back.png) |
+| Schwanz | Schwanzfedern | **ersetzt** die Schwanzfedern komplett | [`tail.png`](asset-templates/tail.png) |
 | Beine | Beine | **ersetzt** Füße (und optional Beine) komplett | [`legs.png`](asset-templates/legs.png) |
 | Gesicht | Brille | Brille über den Augen | [`glasses.png`](asset-templates/glasses.png) |
 
@@ -134,20 +137,25 @@ Gekaufte Ausrüstung muss am Huhn eindeutig erkennbar sein; die Silhouette des H
 | `eggshell_helmet` | Eierschalenhelm | Absorbiert den ersten gegnerischen Treffer im Rennen | `item_eggshell_helmet.png` |
 | `sport_helmet` | Sporthelm | Ausdauer +15 % | `item_sport_helmet.png` |
 
-### 4.2 Rücken – Rucksack
+### 4.2 Schwanzfedern
 
-- Hauptdatei: `item_<id>.png`, Rahmen x 50–230, y 200–420, Andockpunkt `back`, z 15 (**hinter** dem Körper; sichtbar ist der Teil, der links hinten übersteht).
-- Optional `item_<id>_straps.png`: Gurte vorne über dem Körper, Rahmen x 140–350, y 230–420, z 26 (vor dem Körper, hinter dem vorderen Flügel). Alle Rucksäcke nutzen dieselbe Gurtform.
-- Optional `item_<id>_active.png`: Zusatzbild für den Einsatz, frei im Bild (kein Rahmen):
-  - Gleitschirm-Rucksack: geöffneter Schirm über dem Huhn, sichtbar **während des Gleitens**.
-  - Raketenrucksack: Flammen unter den Düsen, sichtbar **beim Springen**.
-- Alle Rucksäcke haben dieselbe Grundform und Größe (z. B. abgerundeter Rucksack); Unterschiede kommen über Aufbauten (Düsen, Schirmpaket, Trinkflasche), Farbe und Muster.
+Diese Items **ersetzen** `tail.png` (wie die Beine die Füße): gleicher Knochen, gleicher Drehpunkt (210, 300), gleiche Zeichenreihenfolge, darum wippen sie automatisch richtig mit.
 
-| Item | Name | Wirkung | Dateien |
-|---|---|---|---|
-| `hydration_pack` | Trinkrucksack | Ausdauer +20 % | `item_hydration_pack.png`, optional `item_hydration_pack_straps.png` |
-| `glider_pack` | Gleitschirm-Rucksack | Leertaste im Fall halten: Gleitschirm öffnen und langsam gleiten | `item_glider_pack.png`, optional `item_glider_pack_straps.png`, `item_glider_pack_active.png` |
-| `rocket_pack` | Raketenrucksack | Ein zusätzlicher Luftsprung je Bodenberührung | `item_rocket_pack.png`, optional `item_rocket_pack_straps.png`, `item_rocket_pack_active.png` |
+| Datei | Pflicht | Rahmen |
+|---|---|---|
+| `item_<id>_tail.png` | ja | x 30–245, y 150–405 |
+| `item_<id>_tail_mask.png` | optional: weiße Maske für die Federn, die die Spielerfarbe annehmen sollen (Bänder, Metall usw. nicht in die Maske) | wie oben |
+| `item_<id>_active.png` | optional: Zusatzbild im Einsatz, frei im Bild | – |
+
+- Der Ansatz sitzt genau wie beim normalen Schwanz und überdeckt den Körper ca. 25 px.
+- Alle Schwanz-Items haben ungefähr Größe und Lage des normalen Schwanzes; der Fächerschweif darf nach oben und hinten größer sein (bis zum Rahmen).
+- Einsatz-Bilder: Fächerschweif → weit aufgefächert, sichtbar **während des Gleitens**; Raketenschweif → Flamme hinter der Düse, sichtbar **beim Springen**.
+
+| Item | Name | Wirkung | Aussehen | Dateien |
+|---|---|---|---|---|
+| `sport_tail` | Sportschweif | Ausdauer +20 % | Schwanzfedern mit Schweißband oder Sport-Streifen | `item_sport_tail_tail.png` (+ optional `_tail_mask`) |
+| `fan_tail` | Fächerschweif | Leertaste im Fall halten: Schwanzfedern auffächern und langsam gleiten | breiter Fächer aus langen Federn (wie ein Pfau/Fasan, nur kleiner) | `item_fan_tail_tail.png` (+ optional `_tail_mask`), optional `item_fan_tail_active.png` |
+| `rocket_tail` | Raketenschweif | Ein zusätzlicher Luftsprung je Bodenberührung | Schwanz mit kleiner Raketendüse am Ende | `item_rocket_tail_tail.png` (+ optional `_tail_mask`), optional `item_rocket_tail_active.png` |
 
 ### 4.3 Beine
 
@@ -209,6 +217,7 @@ Animationen entstehen im Spiel aus Drehung, Verschiebung und Skalierung der Teil
 | Beine | ±35° um die Hüfte |
 | Füße | ±15° um den Knöchel |
 | Kopf (Augen, Schnabel, Kamm) | ±6° |
+| Schwanz | −10° … +15° um den Ansatz, im Gleiten 8 % gestreckt |
 | ganzes Huhn | ±25° Neigung, bis 45 px Hüpfen, Stauchen/Strecken ±10 % |
 
 | Animation | Dauer | Schleife | Beschreibung |
@@ -217,7 +226,7 @@ Animationen entstehen im Spiel aus Drehung, Verschiebung und Skalierung der Teil
 | `run` | 0.4 s | ja | Laufen: Beine im Wechsel ±30°, Körper wippt, Flügel schwingen; Tempo folgt der Laufgeschwindigkeit |
 | `jump` | 0.3 s | nein | Absprung: Körper streckt sich, Beine angezogen, Flügel nach oben (einmalig) |
 | `fall` | 0.3 s | ja | Fallen: Flügel flattern schnell, Beine hängen |
-| `glide` | 0.8 s | ja | Gleiten (Gleitschirm-Rucksack): Flügel ausgebreitet, Schirm offen |
+| `glide` | 0.8 s | ja | Gleiten (Fächerschweif): Flügel ausgebreitet, Schweif aufgefächert |
 | `hit` | 0.5 s | nein | Getroffen: Huhn kippt nach hinten, Augen wechseln zu `eyes_hit` (einmalig) |
 | `celebrate` | 0.8 s | ja | Jubeln im Ziel: Hüpfen, Flügel nach oben, Augen `eyes_happy` |
 
@@ -274,9 +283,9 @@ Welten in Reihenfolge: Büro-Prolog (Cyberhouse), Hühnerstall, Aquarium, Weltal
 |---|---|
 | `icon_eggshell_helmet.png` | Eierschalenhelm |
 | `icon_sport_helmet.png` | Sporthelm |
-| `icon_hydration_pack.png` | Trinkrucksack |
-| `icon_glider_pack.png` | Gleitschirm-Rucksack |
-| `icon_rocket_pack.png` | Raketenrucksack |
+| `icon_sport_tail.png` | Sportschweif |
+| `icon_fan_tail.png` | Fächerschweif |
+| `icon_rocket_tail.png` | Raketenschweif |
 | `icon_turbo_shoes.png` | Turbo-Treter |
 | `icon_mountain_boots.png` | Bergsteiger-Stiefel |
 | `icon_flip_flops.png` | Flip-Flops |
@@ -306,7 +315,9 @@ Coin-Icon (`ui_coin.png`, 64 px), Buttons und Panels als 9-Slice-PNGs (Ecken unv
 5. „Alle 3 exportieren“ und die JSON-Dateien nach `assets/chicken/` übernehmen, committen.
 6. Nach Änderungen an Vorlagen oder am Huhn: `npm run assets:guides` erzeugt die Vorlagenbilder in `docs/asset-templates/` neu.
 
-## 8. Checkliste Huhn (34 Pflicht-Dateien)
+## 8. Checkliste Huhn (36 Pflicht-Dateien)
+
+Neu bzw. neu zu zeichnen: `body.png` und `body_mask.png` **ohne Schwanz**, dazu `tail.png` und `tail_mask.png` (bis dahin steckt der Schwanz noch im Körperbild).
 
 - [ ] `beak.png`
 - [ ] `body.png`
@@ -321,23 +332,25 @@ Coin-Icon (`ui_coin.png`, 64 px), Buttons und Panels als 9-Slice-PNGs (Ecken unv
 - [ ] `hair_mohawk.png`
 - [ ] `hair_swoop.png`
 - [ ] `item_eggshell_helmet.png`
+- [ ] `item_fan_tail_tail.png`
 - [ ] `item_flip_flops_foot_back.png`
 - [ ] `item_flip_flops_foot_front.png`
-- [ ] `item_glider_pack.png`
-- [ ] `item_hydration_pack.png`
 - [ ] `item_ice_claws_foot_back.png`
 - [ ] `item_ice_claws_foot_front.png`
 - [ ] `item_lucky_glasses.png`
 - [ ] `item_mountain_boots_foot_back.png`
 - [ ] `item_mountain_boots_foot_front.png`
 - [ ] `item_racing_glasses.png`
-- [ ] `item_rocket_pack.png`
+- [ ] `item_rocket_tail_tail.png`
 - [ ] `item_sport_glasses.png`
 - [ ] `item_sport_helmet.png`
+- [ ] `item_sport_tail_tail.png`
 - [ ] `item_turbo_shoes_foot_back.png`
 - [ ] `item_turbo_shoes_foot_front.png`
 - [ ] `leg_back.png`
 - [ ] `leg_front.png`
+- [ ] `tail.png`
+- [ ] `tail_mask.png`
 - [ ] `wing_back.png`
 - [ ] `wing_back_mask.png`
 - [ ] `wing_front.png`
@@ -345,17 +358,17 @@ Coin-Icon (`ui_coin.png`, 64 px), Buttons und Panels als 9-Slice-PNGs (Ecken unv
 
 **Optional** (14):
 
+- [ ] `item_fan_tail_active.png`
+- [ ] `item_fan_tail_tail_mask.png`
 - [ ] `item_flip_flops_leg_back.png`
 - [ ] `item_flip_flops_leg_front.png`
-- [ ] `item_glider_pack_active.png`
-- [ ] `item_glider_pack_straps.png`
-- [ ] `item_hydration_pack_active.png`
-- [ ] `item_hydration_pack_straps.png`
 - [ ] `item_ice_claws_leg_back.png`
 - [ ] `item_ice_claws_leg_front.png`
 - [ ] `item_mountain_boots_leg_back.png`
 - [ ] `item_mountain_boots_leg_front.png`
-- [ ] `item_rocket_pack_active.png`
-- [ ] `item_rocket_pack_straps.png`
+- [ ] `item_rocket_tail_active.png`
+- [ ] `item_rocket_tail_tail_mask.png`
+- [ ] `item_sport_tail_active.png`
+- [ ] `item_sport_tail_tail_mask.png`
 - [ ] `item_turbo_shoes_leg_back.png`
 - [ ] `item_turbo_shoes_leg_front.png`

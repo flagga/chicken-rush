@@ -39,7 +39,7 @@ describe('M1 test track', () => {
 
   it('a speed build finishes faster than the standard chicken', () => {
     const standard = searchRoute(ctxFor({}, testTrack), { beamWidth: 48 });
-    const speed = searchRoute(ctxFor({ training: { speed: 4 }, equipped: ['turbo_shoes', 'hydration_pack'] }, testTrack), { beamWidth: 48 });
+    const speed = searchRoute(ctxFor({ training: { speed: 4 }, equipped: ['turbo_shoes', 'sport_tail'] }, testTrack), { beamWidth: 48 });
     expect(speed.finished).toBe(true);
     expect(speed.ticks).toBeLessThan(standard.ticks * 0.92);
     console.info(`speed build: ${(speed.ticks / TICK).toFixed(1)} s vs ${(standard.ticks / TICK).toFixed(1)} s`);

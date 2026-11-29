@@ -36,6 +36,14 @@
       }
     },
     {
+      "id": "tail",
+      "parent": "body",
+      "pivot": {
+        "x": 210,
+        "y": 300
+      }
+    },
+    {
       "id": "wingFront",
       "parent": "body",
       "pivot": {
@@ -110,6 +118,13 @@
       "texture": "body",
       "mask": "body_mask",
       "z": 20
+    },
+    {
+      "id": "tail",
+      "bone": "tail",
+      "texture": "tail",
+      "mask": "tail_mask",
+      "z": 22
     },
     {
       "id": "legFront",
@@ -220,6 +235,14 @@
       "pivot": {
         "x": 235,
         "y": 478
+      }
+    },
+    {
+      "id": "tail",
+      "bone": "tail",
+      "pivot": {
+        "x": 130,
+        "y": 300
       }
     }
   ]

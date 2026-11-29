@@ -65,7 +65,7 @@ Jeder besitzt genau ein Huhn: eigener Name, Farbe und Frisur kostenlos (keine ko
 
 Drei Attribute: Geschwindigkeit, Sprungkraft, Ausdauer (Entscheidung 2026-11-29: Regeneration, Beschleunigung und Agilität gestrichen, dafür mehr Stufen). Je zehn Trainingsstufen mit steigenden Kosten. Permanente Boni aus Training und Ausrüstung zusammen maximal +35 % pro Attribut. Keine negativen Ausrüstungseffekte. Zusätzlich gibt es qualitative Ausrüstungsfähigkeiten (z. B. Gleiten, Eisgriff, Doppelsprung) statt weiterer Prozentwerte.
 
-Vier Ausrüstungsplätze mit je einer einheitlichen Form: Kopf (Helm), Rücken (Rucksack), Beine, Gesicht (Brille). Pro Platz ein funktionaler Gegenstand gleichzeitig. Besitz mehrerer Gegenstände möglich. Spezialgegenstände sind einmalig verwendbar, offensiv oder defensiv/mobilitätsfördernd, ohne Mengenlimit außer dem Budget. Gesamtes Sortiment ab Anfang verfügbar. Rückverkauf von Gegenständen und Trainingsstufen zum vollen Kaufpreis vor Rennstart. Trainingsverbrauch ist simuliert und verändert das reale Inventar nicht.
+Vier Ausrüstungsplätze mit je einer einheitlichen Form: Kopf (Helm), Schwanzfedern, Beine, Gesicht (Brille). Pro Platz ein funktionaler Gegenstand gleichzeitig. Besitz mehrerer Gegenstände möglich. Spezialgegenstände sind einmalig verwendbar, offensiv oder defensiv/mobilitätsfördernd, ohne Mengenlimit außer dem Budget. Gesamtes Sortiment ab Anfang verfügbar. Rückverkauf von Gegenständen und Trainingsstufen zum vollen Kaufpreis vor Rennstart. Trainingsverbrauch ist simuliert und verändert das reale Inventar nicht.
 
 Budget bei vollständiger Teilnahme: 1.000–4.000 Coins. Detailkatalog und Werte siehe GAME_BALANCING.md.
 

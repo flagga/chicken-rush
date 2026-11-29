@@ -8,7 +8,7 @@ import { TrackScene } from '../game/TrackScene';
 
 /** Developer sandbox for M1: tune a build and feel its effect on the shared physics. Not the final training screen. */
 
-const SLOT_LABELS: Record<EquipmentSlot, string> = { head: 'Helm', back: 'Rucksack', legs: 'Beine', glasses: 'Brille' };
+const SLOT_LABELS: Record<EquipmentSlot, string> = { head: 'Helm', tail: 'Schwanzfedern', legs: 'Beine', glasses: 'Brille' };
 const maxLevel = gameConfig.training.levelPrices.length;
 
 const training = reactive(Object.fromEntries(ATTRIBUTE_IDS.map((a) => [a, 0])) as Record<AttributeId, number>);

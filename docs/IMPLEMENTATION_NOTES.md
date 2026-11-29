@@ -40,6 +40,19 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 
 **Vorläufig:** Darstellungsmaßstab 0,14 (Huhn ca. 56 px hoch bei einer Kollisionsbox von 28×36). Alle Drehpunkte und Animationswerte werden nach Lieferung der echten Grafik in der Vorschau nachgestellt.
 
+## Änderung 2026-11-29: Schwanzfedern statt Rucksack
+
+Die Rucksäcke wirkten am eiförmigen Huhn nicht: Im Profil gibt es keinen sichtbaren Rücken, und hinter dem Körper blieben nur Beulen sichtbar. Flügel-Items hatten wir schon verworfen.
+
+**Entscheidung (Nutzer):** Schwanzfedern.
+
+**Umsetzung:**
+- **Der Schwanz ist ein eigenes Teil** (`tail`, Knochen am Körper, z 22): vor dem Körper, hinter dem vorderen Flügel, mit eigener Farbmaske.
+- **Items ersetzen das Schwanz-PNG**, wie die Beine die Füße. Optional bringen sie eine eigene Farbmaske mit (die Federn bleiben in der Spielerfarbe) und ein Einsatz-Bild (Fächer beim Gleiten, Flamme beim Sprung).
+- **Animation:** Der Schwanz wippt in allen Animationen.
+- **Katalog:** Sportschweif (Ausdauer +20 %), Fächerschweif (Gleiten), Raketenschweif (Luftsprung); Preise unverändert. Die Migration `2026_11_29_000005` stellt Käufe und Slot um.
+- **Offen bei den Zeichnern:** Körper ohne Schwanz und den Schwanz als eigenes Bild liefern. Bis dahin steckt der Schwanz noch im Körperbild, `tail.png` ist leer, und die Schwanz-Items sind Platzhalter, die den alten Schwanz überdecken.
+
 ## Änderung 2026-11-29: Ausrüstung als Vorlagen, keine Kosmetik
 
 **Anlass:** Mit den gelieferten Grafiken passten die einzelnen Items schlecht. Jedes hatte eine eigene Form (Schuhe über Füßen, Trikot, Flügel, Cape, Kopfhörer, Feder), und viele Accessoires kollidierten mit der Ausrüstung.
@@ -47,7 +60,7 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 **Entscheidung (Nutzer):** Wenige Item-Formen, viele gleich große Varianten. Kostenlose Accessoires entfallen.
 
 **Umsetzung:**
-- **Vier Vorlagen** in `equipment.json`; Kopf = Helm, Rücken = Rucksack, Beine, Gesicht = Brille.
+- **Vier Vorlagen** in `equipment.json`; Kopf = Helm, Rücken = Rucksack (später durch Schwanzfedern ersetzt, siehe oben), Beine, Gesicht = Brille.
   - Eine Vorlage legt Ebenen, Andockpunkte, z-Reihenfolge, ausgeblendete Teile und einen Rahmen fest, in dem die Grafik liegen muss.
   - Items nennen nur ihre Vorlage; Feinkorrekturen pro Item gehen über `adjust`.
 - **Beine ersetzen die Fuß- und Bein-PNGs**, statt etwas darüberzulegen; Knochen und Drehpunkte bleiben.

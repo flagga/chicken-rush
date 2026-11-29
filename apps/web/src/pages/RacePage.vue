@@ -13,8 +13,8 @@ import { RaceScene } from '../game/RaceScene';
 
 const PRESETS: Record<string, { label: string; training: Record<string, number>; equipped: string[]; inventory: Record<string, number> }> = {
   standard: { label: 'Standardhuhn (nichts gekauft)', training: {}, equipped: [], inventory: {} },
-  speed: { label: 'Speed (Turbo-Treter, Speed 7, Trinkrucksack, Nitro, Mais)', training: { speed: 7 }, equipped: ['turbo_shoes', 'hydration_pack'], inventory: { nitro: 1, corn: 1 } },
-  jump: { label: 'Parkour (Stiefel, Raketenrucksack, Glücksbrille, Sprung 3)', training: { jump: 3 }, equipped: ['mountain_boots', 'rocket_pack', 'lucky_glasses'], inventory: {} },
+  speed: { label: 'Speed (Turbo-Treter, Speed 7, Sportschweif, Nitro, Mais)', training: { speed: 7 }, equipped: ['turbo_shoes', 'sport_tail'], inventory: { nitro: 1, corn: 1 } },
+  jump: { label: 'Parkour (Stiefel, Raketenschweif, Glücksbrille, Sprung 3)', training: { jump: 3 }, equipped: ['mountain_boots', 'rocket_tail', 'lucky_glasses'], inventory: {} },
   chaos: { label: 'Chaos (Turbo, Helm, 3 Eier, Schutzblase, Schild)', training: {}, equipped: ['turbo_shoes', 'eggshell_helmet'], inventory: { egg: 3, bubble: 1, shield: 1 } },
 };
 

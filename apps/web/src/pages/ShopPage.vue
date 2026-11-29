@@ -6,7 +6,7 @@ import StatsPanel from '../components/StatsPanel.vue';
 import { gameConfig } from '../game/data';
 import { appearanceOf, buy, equip, loadout, owned, refreshLoadout, sell, statsOf } from '../loadout';
 
-const SLOT_LABEL: Record<EquipmentSlot, string> = { head: 'Helm', back: 'Rucksack', legs: 'Beine', glasses: 'Brille' };
+const SLOT_LABEL: Record<EquipmentSlot, string> = { head: 'Helm', tail: 'Schwanzfedern', legs: 'Beine', glasses: 'Brille' };
 onMounted(refreshLoadout);
 
 const s = computed(() => loadout.state);

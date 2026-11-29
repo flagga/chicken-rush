@@ -120,21 +120,17 @@ const draw: Record<string, (c: Canvas) => void> = {
   // Items sit inside their template regions (equipment.json) on the delivered chicken.
   item_eggshell_helmet: (c) => c.polygon([[225, 195], [240, 130], [300, 100], [360, 130], [378, 195]], hex('#fff8e1')),
   item_sport_helmet: (c) => c.polygon([[222, 195], [235, 120], [300, 82], [365, 120], [380, 195]], hex('#1e88e5')),
-  item_hydration_pack: (c) => c.rect(70, 240, 195, 400, hex('#1565c0')),
-  item_glider_pack: (c) => c.rect(70, 240, 195, 400, hex('#43a047')),
-  item_glider_pack_active: (c) => {
-    c.ellipse(170, 110, 150, 46, hex('#66bb6a'));
-    c.line(60, 120, 110, 260, 4, INK);
-    c.line(280, 120, 170, 260, 4, INK);
+  // Body PNG still contains the tail until the artwork is split: the separate tail stays empty meanwhile.
+  tail: () => {},
+  tail_mask: () => {},
+  item_sport_tail_tail: (c) => c.polygon([[210, 260], [95, 225], [80, 300], [100, 380], [210, 350]], hex('#1e88e5')),
+  item_fan_tail_tail: (c) => c.polygon([[210, 280], [60, 190], [50, 300], [70, 400], [210, 330]], hex('#66bb6a')),
+  item_fan_tail_active: (c) => c.polygon([[210, 290], [70, 120], [20, 260], [40, 420], [210, 330]], hex('#a5d6a7')),
+  item_rocket_tail_tail: (c) => {
+    c.polygon([[210, 270], [90, 255], [90, 345], [210, 335]], hex('#e53935'));
+    c.rect(60, 270, 92, 330, hex('#757575'));
   },
-  item_rocket_pack: (c) => {
-    c.rect(70, 230, 128, 395, hex('#e53935'));
-    c.rect(132, 230, 190, 395, hex('#e53935'));
-  },
-  item_rocket_pack_active: (c) => {
-    c.polygon([[78, 398], [99, 480], [120, 398]], hex('#ff9800'), 0);
-    c.polygon([[140, 398], [161, 480], [182, 398]], hex('#ff9800'), 0);
-  },
+  item_rocket_tail_active: (c) => c.polygon([[60, 280], [5, 300], [60, 320]], hex('#ff9800'), 0),
   item_racing_glasses: (c) => {
     c.rect(286, 186, 330, 236, hex('#4fc3f7'), 6);
     c.rect(336, 186, 380, 236, hex('#4fc3f7'), 6);

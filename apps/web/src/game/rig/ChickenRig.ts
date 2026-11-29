@@ -188,8 +188,10 @@ export class ChickenRig {
     const hairItem = this.appearance.hair ? this.assets.equipment.hair[this.appearance.hair] : undefined;
     const hidden = new Set([...(hairItem?.hides ?? []), ...this.worn.flatMap((x) => x.hides)]);
     // Worn items may swap a body part's PNG (legs template); animation swaps (eyes) still win.
-    const replaced = new Map<string, string>();
-    for (const item of this.worn) for (const r of item.replaces) if (!r.optional || this.has(r.texture)) replaced.set(r.part, r.texture);
+    const replaced = new Map<string, { texture: string; mask?: string }>();
+    for (const item of this.worn) {
+      for (const r of item.replaces) if (!r.optional || this.has(r.texture)) replaced.set(r.part, { texture: r.texture, mask: r.mask && this.has(r.mask) ? r.mask : undefined });
+    }
     const { width, height } = rig.canvas;
 
     for (const l of this.layers) {
@@ -204,7 +206,8 @@ export class ChickenRig {
           : l.kind === 'hair'
             ? !hidden.has(HIDE_HAIR)
             : !l.visibleIn || l.visibleIn.includes(this.animationName));
-      const texture = (l.kind === 'part' && (swaps[l.owner] ?? replaced.get(l.owner))) || l.def.texture;
+      const replacement = l.kind === 'part' ? replaced.get(l.owner) : undefined;
+      const texture = (l.kind === 'part' && (swaps[l.owner] ?? replacement?.texture)) || l.def.texture;
       const [key, frame] = this.resolve(texture);
       if (l.image.texture.key !== key || l.image.frame.name !== (frame ?? '__BASE')) l.image.setTexture(key, frame);
       const anchor = l.anchor();
@@ -217,8 +220,14 @@ export class ChickenRig {
         img.setVisible(visible);
       }
       if (l.mask) {
-        // A replaced part has different artwork, so its feather mask no longer fits.
-        l.mask.setVisible(visible && this.appearance.color !== null && !replaced.has(l.owner));
+        // A replaced part brings its own mask, or none: the original mask would not fit the new artwork.
+        const partMask = rig.parts.find((p) => p.id === l.owner)?.mask;
+        const maskTexture = replacement ? replacement.mask : partMask;
+        if (maskTexture) {
+          const [mk, mf] = this.resolve(maskTexture);
+          if (l.mask.texture.key !== mk || l.mask.frame.name !== (mf ?? '__BASE')) l.mask.setTexture(mk, mf);
+        }
+        l.mask.setVisible(visible && this.appearance.color !== null && !!maskTexture);
         if (this.appearance.color !== null) l.mask.setTint(this.appearance.color);
       }
     }

@@ -51,15 +51,15 @@ Alle drei Attribute voll trainiert kosten 7.410 Coins, also deutlich mehr als da
 
 ## 4. Permanente Ausrüstung
 
-Pro Slot ein angelegtes Item. Mehrere Items desselben Slots dürfen besessen werden. Funktionale Items sichtbar; alle Items eines Slots teilen eine visuelle Vorlage (Helm, Rucksack, Beine, Brille – Änderung 2026-11-29, siehe ASSET_SPEC.md). Name, Farbe und Frisur kostenlos, keine kosmetischen Accessoires. Kein negativer Effekt. Für MVP mindestens zwei sinnvolle Optionen je Slot. Katalogvorschlag:
+Pro Slot ein angelegtes Item. Mehrere Items desselben Slots dürfen besessen werden. Funktionale Items sichtbar; alle Items eines Slots teilen eine visuelle Vorlage (Helm, Schwanzfedern, Beine, Brille – Änderung 2026-11-29, siehe ASSET_SPEC.md). Name, Farbe und Frisur kostenlos, keine kosmetischen Accessoires. Kein negativer Effekt. Für MVP mindestens zwei sinnvolle Optionen je Slot. Katalogvorschlag:
 
 | ID | Name | Slot | Effekt | Coins |
 |---|---|---|---|---:|
 | eggshell_helmet | Eierschalenhelm | Kopf (Helm) | Absorbiert ersten gegnerischen Treffer im Rennen | 400 |
 | sport_helmet | Sporthelm | Kopf (Helm) | Ausdauer +15 % | 450 |
-| hydration_pack | Trinkrucksack | Rücken (Rucksack) | Ausdauer +20 % | 600 |
-| glider_pack | Gleitschirm-Rucksack | Rücken (Rucksack) | Leertaste im Fall halten: langsam gleiten (Fähigkeit) | 700 |
-| rocket_pack | Raketenrucksack | Rücken (Rucksack) | Ein zusätzlicher Luftsprung je Bodenberührung | 900 |
+| sport_tail | Sportschweif | Schwanzfedern | Ausdauer +20 % | 600 |
+| fan_tail | Fächerschweif | Schwanzfedern | Leertaste im Fall halten: langsam gleiten (Fähigkeit) | 700 |
+| rocket_tail | Raketenschweif | Schwanzfedern | Ein zusätzlicher Luftsprung je Bodenberührung | 900 |
 | turbo_shoes | Turbo-Treter | Beine | Geschwindigkeit +15 % | 800 |
 | mountain_boots | Bergsteiger-Stiefel | Beine | Sprunghöhe +15 % | 800 |
 | flip_flops | Flip-Flops | Beine | Geschwindigkeit +8 %, Sprunghöhe +8 % | 600 |
@@ -68,7 +68,7 @@ Pro Slot ein angelegtes Item. Mehrere Items desselben Slots dürfen besessen wer
 | sport_glasses | Sportbrille | Gesicht (Brille) | Ausdauer +10 % | 350 |
 | lucky_glasses | Glücksbrille | Gesicht (Brille) | Sprunghöhe +10 % | 450 |
 
-Schutzhelm wird nicht bei tödlichen Streckenfallen oder Abgrund ausgelöst (Vorschlag); verhindert Knockback beim ersten gegnerischen Treffer, damit Checkpoint-Regeln konsistent bleiben. Der Raketenrucksack ist eine qualitative Fähigkeit und kein prozentuales Attribut; zusätzliche Luftsprünge nicht unbegrenzt stapeln. Alle Items vollständig rückerstattbar vor Rennstart. Vollständigen Katalog kaufen ist bei ausreichendem Geld erlaubt, aber nicht mit 4.000 Coins garantiert; nur vier Slots gleichzeitig aktiv.
+Schutzhelm wird nicht bei tödlichen Streckenfallen oder Abgrund ausgelöst (Vorschlag); verhindert Knockback beim ersten gegnerischen Treffer, damit Checkpoint-Regeln konsistent bleiben. Der Raketenschweif ist eine qualitative Fähigkeit und kein prozentuales Attribut; zusätzliche Luftsprünge nicht unbegrenzt stapeln. Alle Items vollständig rückerstattbar vor Rennstart. Vollständigen Katalog kaufen ist bei ausreichendem Geld erlaubt, aber nicht mit 4.000 Coins garantiert; nur vier Slots gleichzeitig aktiv.
 
 ## 5. Spezialgegenstände
 

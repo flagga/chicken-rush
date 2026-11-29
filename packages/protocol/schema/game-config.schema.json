@@ -391,7 +391,7 @@
             "type": "string",
             "enum": [
               "head",
-              "back",
+              "tail",
               "legs",
               "glasses"
             ]

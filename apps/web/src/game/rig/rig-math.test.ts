@@ -28,7 +28,7 @@ describe('chicken asset files', () => {
     expect(helmet.layers.map((l) => l.texture)).toEqual(['item_sport_helmet']);
     expect(helmet.hides).toEqual(expect.arrayContaining(['comb', 'hair']));
     expect(resolveItem(eq, 'turbo_shoes')!.replaces.find((r) => r.part === 'footFront')?.texture).toBe('item_turbo_shoes_foot_front');
-    expect(resolveItem(eq, 'rocket_pack')!.layers.find((l) => l.key === 'active')?.visibleIn).toEqual(['jump']);
+    expect(resolveItem(eq, 'rocket_tail')!.layers.find((l) => l.key === 'active')?.visibleIn).toEqual(['jump']);
 
     helmet.layers[0]!.offset = { x: 3, y: -2 };
     storeAdjust(eq, 'sport_helmet', helmet.layers[0]!);

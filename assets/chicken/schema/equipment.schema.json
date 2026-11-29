@@ -46,6 +46,7 @@
                     "neck",
                     "body",
                     "back",
+                    "tail",
                     "wingFront",
                     "wingBack",
                     "footFront",
@@ -142,6 +143,10 @@
                   "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                 },
                 "texture": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_{}]+$"
+                },
+                "mask": {
                   "type": "string",
                   "pattern": "^[a-z0-9_{}]+$"
                 },
@@ -299,6 +304,7 @@
                     "neck",
                     "body",
                     "back",
+                    "tail",
                     "wingFront",
                     "wingBack",
                     "footFront",

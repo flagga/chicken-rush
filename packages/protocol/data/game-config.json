@@ -1,6 +1,6 @@
 {
   "$schema": "../schema/game-config.schema.json",
-  "version": "2026.11-draft.6",
+  "version": "2026.11-draft.7",
   "status": "draft",
   "economy": {
     "startingCoins": 0,
@@ -116,9 +116,9 @@
       }
     },
     {
-      "id": "hydration_pack",
-      "name": "Trinkrucksack",
-      "slot": "back",
+      "id": "sport_tail",
+      "name": "Sportschweif",
+      "slot": "tail",
       "price": 600,
       "description": "Ausdauer +20 %",
       "attributeBonuses": {
@@ -126,19 +126,19 @@
       }
     },
     {
-      "id": "glider_pack",
-      "name": "Gleitschirm-Rucksack",
-      "slot": "back",
+      "id": "fan_tail",
+      "name": "Fächerschweif",
+      "slot": "tail",
       "price": 700,
-      "description": "Leertaste im Fall halten: Gleitschirm öffnen und langsam gleiten",
+      "description": "Leertaste im Fall halten: Schwanzfedern auffächern und langsam gleiten",
       "abilities": [
         "glide"
       ]
     },
     {
-      "id": "rocket_pack",
-      "name": "Raketenrucksack",
-      "slot": "back",
+      "id": "rocket_tail",
+      "name": "Raketenschweif",
+      "slot": "tail",
       "price": 900,
       "description": "Ein zusätzlicher Luftsprung je Bodenberührung",
       "airJumps": 1

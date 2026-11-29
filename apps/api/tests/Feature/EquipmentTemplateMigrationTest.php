@@ -10,7 +10,8 @@ class EquipmentTemplateMigrationTest extends GameTestCase
     public function test_existing_purchases_move_to_the_renamed_items_and_slots(): void
     {
         [$player] = $this->playersWithQuestionnaires(1);
-        $this->artisan('migrate:rollback', ['--step' => 1])->assertSuccessful();
+        // Back to the state before the template migrations (000004 slots/items, 000005 tail feathers).
+        $this->artisan('migrate:rollback', ['--step' => 2])->assertSuccessful();
         $now = now();
         DB::table('inventory')->insert([
             ['player_id' => $player->id, 'item_id' => 'double_wings', 'quantity' => 1, 'unit_price_paid' => 900, 'created_at' => $now, 'updated_at' => $now],
@@ -23,9 +24,9 @@ class EquipmentTemplateMigrationTest extends GameTestCase
 
         $this->artisan('migrate')->assertSuccessful();
 
-        $this->assertEqualsCanonicalizing(['rocket_pack', 'turbo_shoes'], DB::table('inventory')->pluck('item_id')->all());
-        $this->assertEqualsCanonicalizing(['back' => 'rocket_pack', 'legs' => 'turbo_shoes'], DB::table('equipment')->pluck('item_id', 'slot')->all());
+        $this->assertEqualsCanonicalizing(['rocket_tail', 'turbo_shoes'], DB::table('inventory')->pluck('item_id')->all());
+        $this->assertEqualsCanonicalizing(['tail' => 'rocket_tail', 'legs' => 'turbo_shoes'], DB::table('equipment')->pluck('item_id', 'slot')->all());
         $this->assertFalse(Schema::hasColumn('chicken_profiles', 'accessories'));
-        $this->assertSame(900, (int) DB::table('inventory')->where('item_id', 'rocket_pack')->value('unit_price_paid'));
+        $this->assertSame(900, (int) DB::table('inventory')->where('item_id', 'rocket_tail')->value('unit_price_paid'));
     }
 }
