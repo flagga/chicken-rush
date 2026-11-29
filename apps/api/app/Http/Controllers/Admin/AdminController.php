@@ -8,10 +8,13 @@ use App\Models\Event;
 use App\Models\PersonalAnswer;
 use App\Models\Player;
 use App\Models\QuizSubmission;
+use App\Models\Race;
 use App\Services\EventSetup;
 use App\Services\GameConflict;
 use App\Services\GameValidation;
 use App\Services\QuizService;
+use App\Services\RaceService;
+use App\Services\RaceTickets;
 use App\Services\SessionTokens;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 
 class AdminController
 {
-    public function __construct(private readonly EventSetup $events, private readonly QuizService $quiz) {}
+    public function __construct(private readonly EventSetup $events, private readonly QuizService $quiz, private readonly RaceService $races) {}
 
     public function login(Request $request): JsonResponse
     {
@@ -85,7 +88,53 @@ class AdminController
                 'options' => $q->options->pluck('label')->values(),
             ])->values(),
             'allowDemoData' => (bool) config('chicken.allow_demo_data'),
+            'lobby' => $this->races->lobby(),
+            'race' => $this->raceInfo(),
         ]);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function raceInfo(): ?array
+    {
+        $race = $this->races->activeRace();
+        if (! $race) {
+            return null;
+        }
+
+        return [
+            'id' => $race->gameId(),
+            'status' => $race->status,
+            'participants' => $race->entries()->count(),
+            'abortReason' => $race->abort_reason,
+            'startedAt' => $race->started_at?->toIso8601String(),
+            'results' => $race->status === Race::FINISHED ? $this->races->results($race) : [],
+        ];
+    }
+
+    public function race(Request $request, string $action): JsonResponse
+    {
+        $d = $request->validate(['includeNotReady' => ['boolean'], 'reason' => ['nullable', 'string', 'max:300']]);
+        match ($action) {
+            'start' => $this->races->start((bool) ($d['includeNotReady'] ?? false)),
+            'abort' => $this->races->abort($d['reason'] ?? 'Abbruch durch Admin'),
+            'restart' => $this->races->restart(),
+            'back-to-lobby' => $this->races->backToLobby(),
+            'publish' => $this->races->publish(),
+        };
+        AuditLog::record('admin', "race_{$action}", 'race', $d);
+
+        return $this->overview();
+    }
+
+    /** Watch-only ticket so the admin can follow the race. */
+    public function raceTicket(): JsonResponse
+    {
+        $race = $this->races->activeRace();
+        if (! $race || $race->status !== Race::RUNNING) {
+            throw new GameConflict('Es läuft kein Rennen.');
+        }
+
+        return response()->json(['raceId' => $race->gameId(), 'ticket' => RaceTickets::forAdmin($race->gameId())]);
     }
 
     public function schedule(Request $request): JsonResponse
@@ -109,6 +158,7 @@ class AdminController
         match ($action) {
             'open' => $this->open($event),
             'start-quiz' => $this->quiz->freezeAndAssign($event),
+            'open-lobby' => $this->races->openLobby(),
             'pause' => $event->update(['paused_at' => now()]),
             'resume' => $event->update(['paused_at' => null]),
             default => throw new GameValidation('Unbekannte Aktion.'),

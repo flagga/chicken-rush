@@ -39,6 +39,9 @@ export class TrainingScene extends Phaser.Scene {
   private feed: Array<{ text: string; until: number }> = [];
   private feedText!: Phaser.GameObjects.Text;
   private lookAhead = 0;
+  private page = 0;
+  private bananas = new Map<number, Phaser.GameObjects.Ellipse>();
+  private chute!: Phaser.GameObjects.Arc;
 
   constructor() {
     super('training');
@@ -66,6 +69,8 @@ export class TrainingScene extends Phaser.Scene {
       .setDepth(10);
     this.keyboard = new KeyboardInput(this);
     this.keyboard.onKey('R', () => this.reset());
+    this.keyboard.onKey('TAB', () => (this.page = (this.page + 1) % Math.max(1, Math.ceil(this.allSlots().length / 9))));
+    this.chute = this.add.arc(0, 0, 22, 180, 360, false, 0xff7043).setDepth(6).setVisible(false);
     this.me = new ChickenView(this, 0xffffff, config.attributes.list[0]!.base, 'Du', { config, appearance: this.setup.appearance });
     this.cameras.main.startFollow(this.me.container, true, 0.15, 0.12, 0, 40);
     this.reset();
@@ -93,8 +98,13 @@ export class TrainingScene extends Phaser.Scene {
     return this.world.players.find((p) => p.id === ME)!;
   }
 
-  private slots(): string[] {
+  private allSlots(): string[] {
     return this.setup.config.specialItems.map((s) => s.id).filter((id) => (this.setup.inventory[id] ?? 0) > 0);
+  }
+
+  /** Same paging as in the race: keys 1–9, Tab flips to the next nine. */
+  private slots(): string[] {
+    return this.allSlots().slice(this.page * 9, this.page * 9 + 9);
   }
 
   override update(_t: number, deltaMs: number): void {
@@ -144,6 +154,17 @@ export class TrainingScene extends Phaser.Scene {
       const egg = this.eggs.get(e.id) ?? this.add.circle(e.x, e.y, 6, 0xfff8e1).setStrokeStyle(2, 0x8d6e63).setDepth(7);
       this.eggs.set(e.id, egg.setPosition(e.x, e.y));
     }
+    this.chute.setVisible(c.parachute > 0).setPosition(x + cw / 2, y + ch - 58);
+    const liveTraps = new Set<number>();
+    for (const t of this.world.traps) {
+      liveTraps.add(t.id);
+      if (!this.bananas.has(t.id)) this.bananas.set(t.id, this.add.ellipse(t.x, t.y + 6, 24, 10, 0xffeb3b).setStrokeStyle(2, 0x9e9d24).setDepth(4));
+    }
+    for (const [id, b] of this.bananas) {
+      if (liveTraps.has(id)) continue;
+      b.destroy();
+      this.bananas.delete(id);
+    }
     for (const [id, egg] of this.eggs) {
       if (live.has(id)) continue;
       egg.destroy();
@@ -160,7 +181,9 @@ export class TrainingScene extends Phaser.Scene {
     this.hud.setText([
       `Zeit ${this.started ? elapsed.toFixed(2) : '0.00'} s   Checkpoint ${p.checkpoint}/${level.level.checkpoints.length}   Abstürze ${p.deaths}`,
       `Flügel (F) ${c.flapCooldown > 0 ? c.flapCooldown.toFixed(1) + ' s' : 'bereit'}   Training: nichts wird verbraucht`,
-      slots.length ? slots.map((id, i) => `${i + 1}:${config.specialItems.find((s) => s.id === id)!.name}×${me.inventory[id] ?? 0}`).join('  ') : 'Keine Spezialitems – im Shop kaufen',
+      slots.length
+        ? slots.map((id, i) => `${i + 1}:${config.specialItems.find((s) => s.id === id)!.name}×${me.inventory[id] ?? 0}`).join('  ') + (this.allSlots().length > 9 ? '  [Tab: weitere]' : '')
+        : 'Keine Spezialitems – im Shop kaufen',
     ].join('\n'));
     const max = me.ctx.stats.stamina;
     this.staminaBar.clear().fillStyle(0x000000, 0.25).fillRect(12, 70, 200, 10).fillStyle(p.exhausted ? 0xe53935 : 0x43a047).fillRect(12, 70, (200 * p.stamina) / max, 10);

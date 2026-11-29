@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AuthenticateAdmin;
 use App\Http\Middleware\AuthenticatePlayer;
+use App\Http\Middleware\AuthenticateService;
 use App\Http\Middleware\RequireJsonMutation;
 use App\Services\GameConflict;
 use App\Services\GameValidation;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'player' => AuthenticatePlayer::class,
             'admin' => AuthenticateAdmin::class,
+            'service' => AuthenticateService::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

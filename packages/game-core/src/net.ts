@@ -1,4 +1,4 @@
-import { INPUT_BITS, PLAYER_FLAGS, type InputMessage } from '@chicken-rush/protocol';
+import { INPUT_BITS, PLAYER_FLAGS, type AppearanceData, type InputMessage } from '@chicken-rush/protocol';
 import type { PlayerState } from './player.ts';
 import type { CombatState, RaceEvent, RacePhase, RacePlayer, RaceWorld, Standing } from './world.ts';
 import type { Loadout } from './stats.ts';
@@ -36,6 +36,8 @@ export interface SnapshotMessage {
   p: SnapshotEntry[];
   /** Projectiles: [id, x*10, y*10]. */
   pr: Array<[number, number, number]>;
+  /** Banana peels: [id, x*10, y*10]. */
+  tr: Array<[number, number, number]>;
   /** Player ids in current race order. */
   rk: string[];
   ev?: RaceEvent[];
@@ -55,10 +57,13 @@ export interface RosterEntry {
   id: string;
   name: string;
   connected: boolean;
+  /** Look and visible equipment; null in dev races. */
+  appearance: AppearanceData | null;
 }
 
 export interface WelcomeMessage {
-  you: string;
+  /** Own player id; null for spectators. */
+  you: string | null;
   admin: boolean;
   levelId: string;
   configHash: string;
@@ -66,12 +71,15 @@ export interface WelcomeMessage {
   serverTick: number;
   phase: RacePhase;
   startTick: number | null;
+  /** Seconds of camera fly-over at the start of the countdown. */
+  introSeconds: number;
   loadout: Loadout;
   roster: RosterEntry[];
 }
 
 export interface ResultsMessage {
   standings: Standing[];
+  aborted: boolean;
 }
 
 export function playerFlags(p: RacePlayer): number {
@@ -90,6 +98,8 @@ export function playerFlags(p: RacePlayer): number {
   if (c.shield > 0) f |= PLAYER_FLAGS.shield;
   if (c.knockback > 0) f |= PLAYER_FLAGS.knockback;
   if (c.nitro > 0) f |= PLAYER_FLAGS.nitro;
+  if (c.slowed > 0) f |= PLAYER_FLAGS.slowed;
+  if (c.parachute > 0) f |= PLAYER_FLAGS.parachute;
   return f;
 }
 
@@ -102,6 +112,7 @@ export function buildSnapshot(world: RaceWorld, rankOrder: string[]): SnapshotMe
     st: world.startTick,
     p: world.players.map((p) => [p.id, q(p.state.x), q(p.state.y), q(p.state.vx), q(p.state.vy), playerFlags(p), p.state.checkpoint]),
     pr: world.projectiles.map((pr) => [pr.id, q(pr.x), q(pr.y)]),
+    tr: world.traps.map((t) => [t.id, q(t.x), q(t.y)]),
     rk: rankOrder,
   };
   if (world.events.length > 0) msg.ev = [...world.events];

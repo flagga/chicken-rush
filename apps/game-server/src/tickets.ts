@@ -13,6 +13,8 @@ const ClaimsSchema = z.strictObject({
   race: z.string().min(1).max(64),
   exp: z.int(),
   admin: z.boolean().default(false),
+  /** Watch-only: no chicken, no inputs (players outside the race, the admin). */
+  spectator: z.boolean().default(false),
 });
 export type TicketClaims = z.output<typeof ClaimsSchema>;
 

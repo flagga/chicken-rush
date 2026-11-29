@@ -14,6 +14,8 @@ import { session } from './session';
         <RouterLink to="/fitness" class="hover:underline" active-class="font-semibold">Fitness</RouterLink>
         <RouterLink to="/huhn" class="hover:underline" active-class="font-semibold">Huhn</RouterLink>
         <RouterLink to="/training" class="hover:underline" active-class="font-semibold">Training</RouterLink>
+        <RouterLink v-if="['lobby', 'racing'].includes(session.event?.state ?? '')" to="/lobby" class="font-semibold text-green-700 hover:underline">Lobby</RouterLink>
+        <RouterLink v-if="session.event?.state === 'published'" to="/ergebnis" class="font-semibold text-green-700 hover:underline">Ergebnis</RouterLink>
       </nav>
       <span v-if="session.me" class="ml-auto text-sm tabular-nums">{{ session.me.name }} · 🪙 {{ session.me.coins }}</span>
     </header>

@@ -12,6 +12,15 @@
 :{$PORT:8080} {
 	encode zstd gzip
 
+	# Laravel's internal API (results from the game server) is only reachable from inside the container.
+	@internalFromOutside {
+		path /api/internal/*
+		not remote_ip 127.0.0.0/8 ::1
+	}
+	handle @internalFromOutside {
+		respond 404
+	}
+
 	@api path /api/* /up
 	handle @api {
 		root * /repo/apps/api/public

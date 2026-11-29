@@ -7,9 +7,22 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 - **M0** Monorepo, Docker Compose (Caddy → FrankenPHP/Laravel, Node/Colyseus), SQLite-Volume, Healthchecks, gemeinsame Schemata, CI-Workflow. Offen: CI-Anbieter bestätigen (GitHub-Actions-Datei liegt vor).
   Verifiziert am 2026-11-28 mit `docker compose up`: SPA über HTTPS (Caddy-interne CA), `/api/health` und `/game/health` mit identischem Config-Hash, Colyseus-Matchmaking und WSS-Handshake über `/game`, SQLite-Daten nach `down`/`up` erhalten, `/api`-Antworten mit `Cache-Control: no-store`.
 - **Deployment** Ein Image für alles (`infra/docker/app.Dockerfile`), Port 8080, HTTP; Anleitung in DEPLOYMENT_MITTWALD.md. Lokal verifiziert am 2026-11-29: leeres Volume ohne Secrets → healthy, Secrets generiert und nach Neustart unverändert, WebSocket über `/game`, stirbt ein Prozess, beendet sich der Container (Exit 1), `docker stop` → Exit 0. Offen: WebSocket durch den mittwald-Ingress (in deren Doku nicht beschrieben).
+- **M6** Lobby, Bereit, Renn-Snapshot, Laravel-Tickets, alle Items, Kamerafahrt, Ergebnisse – siehe unten.
 - **M5** Shop, Fitness, Editor, Training – siehe unten.
 - **M3/M4** Event, Login, Fragebogen, Quiz, Coins – siehe unten.
 - **M1** Solo-Physik in `packages/game-core`, Phaser-Sandbox unter `/sandbox`, Teststrecke `levels/test-track.json`.
+
+## M6 – Vollständige Rennintegration (Stand 2026-11-29)
+
+**Umgesetzt:** Admin öffnet die Lobby (Quiz bleibt nachholbar), Spieler drücken „Bereit“ (sperrt Quiz, Shop, Fitness, Editor; „Doch nicht bereit“ hebt das bis zum Start auf). Admin-Start friert alle Builds als unveränderlichen Snapshot ein (Training, angelegte Ausrüstung, Spezialitems, Aussehen) und übergibt ihn per interner API an den Game-Server; der prüft den Config-Hash. Lehnt er ab oder ist er nicht erreichbar, geht es automatisch zurück in die Lobby. Tickets signiert jetzt Laravel (gleiches HMAC-Format), Nicht-Teilnehmer und Admin bekommen Zuschauer-Tickets. Das Rennen beginnt, sobald alle verbunden sind (+2 s) oder spätestens nach 20 s, mit 6 s Kamerafahrt vom Ziel zum Start und 3-2-1. Alle 13 Spezialitems sind simuliert (neu: Engelsfeder, Fallschirm, Banane, Gackerbombe, Schockfroster, Federsturm, Hühnerfaust, Gummiseil), Inventarseiten per Tab, feste Slot-Nummern. Mitspieler erscheinen mit Hühnername und Aussehen, Kommentare zu allen Treffern, Zuschauermodus folgt dem Führenden. Ergebnisse gehen idempotent an Laravel zurück (Wiederholung bis zur Bestätigung), Admin prüft und veröffentlicht; Spieler sehen Podest und Rangliste erst danach. Notfall-Abbruch, Neustart mit identischem Snapshot oder zurück zur Lobby. `/api/internal/*` ist von außen gesperrt (Caddy) und braucht zusätzlich das Service-Secret.
+
+**Verifiziert:** 63 TS-Tests (u. a. alle Items, Respawn setzt Effekte zurück) inkl. Integrationstest verwalteter Rennen (Service-Auth, Hash-Prüfung, Autostart, Zuschauer, Fremde abgewiesen, Ergebnis-Meldung, Abbruch ohne Meldung); 47 PHP-Tests (Bereit-Sperren, Snapshot-Inhalt, fehlgeschlagener Handshake, Ticket-Signatur, idempotente Ergebnisse, Veröffentlichung, Abbruch/Neustart). Ende-zu-Ende im Image: Lobby → Bereit → Start → Kamerafahrt → Rennen mit eigenem Aussehen → Abbruch → Neustart → Admin schaut zu → DNF-Ergebnis → Veröffentlichung → Ergebnisseite.
+
+**Dabei gefundene und behobene Fehler:** Rate-Limits teilten sich einen Zähler pro IP (25 Kollegen hinter einer Büro-IP wären an der Anmeldung gescheitert) → getrennte, großzügige Limiter. Leere Trainings-/Item-Maps gingen als `[]` statt `{}` an den Game-Server (jedes Standardhuhn hätte den Start verhindert). Ergebnis-URL `race-{id}` passte nicht zur Laravel-Route.
+
+**Bekannte Grenze:** Ein laufendes Rennen lebt nur im Speicher des Game-Servers. Startet der Container neu, ist es weg; Laravel zeigt es weiter als laufend → Admin bricht ab und startet mit gleicher Ausrüstung neu (so auch im Runbook vorgesehen).
+
+**Vorläufig:** Wartezeit auf Spieler 20 s, Kamerafahrt 6 s, nicht bereite Spieler nur auf ausdrücklichen Wunsch mit im Rennen, Bananen nicht im Umkreis von 160 px um Start und Ziel.
 
 ## M5 – Shop, Fitnessstudio, Huhn-Editor, Training (Stand 2026-11-29)
 
@@ -49,7 +62,6 @@ Budget pro Tick sind 16,7 ms; der Server nutzt etwa ein Zehntel davon. Speicher 
 **Erkenntnisse für später:**
 - Die Bots scheitern vor allem am 120 px breiten Lift: 25 Hühner schieben sich gegenseitig in den Abgrund. Engstellen der finalen Strecke (M7) für den Pulk breit genug bauen oder mehrere Wege anbieten.
 - Ein Flügelschlag traf zunächst jedes Huhn in Reichweite; im Pulk bremste das stark (siehe Tabelle). Entscheidung 2026-11-29: nur noch das nächste Huhn (`combat.flap.maxTargets = 1`).
-- Noch nicht simuliert (M6): Engelsfeder, Fallschirm, Banane, Gackerbombe, Schockfroster, Federsturm, Hühnerfaust, Gummiseil; Inventarseiten per Tab.
 
 **Vorläufige Werte:** Start-Geisterphase 3 s (`race.startGhostSeconds`, alle starten am selben Punkt), Rückstoß reduziert die Steuerung 0,35 s auf 15 %, Hühner schieben sich max. 1,5 px/Tick auseinander, max. 8 gepufferte Eingaben pro Spieler, Rennen endet auch, wenn alle Noch-nicht-Fertigen getrennt sind.
 

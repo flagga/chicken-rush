@@ -16,6 +16,9 @@ const router = createRouter({
     { path: '/fitness', component: () => import('./pages/FitnessPage.vue'), meta: { player: true } },
     { path: '/huhn', component: () => import('./pages/EditorPage.vue'), meta: { player: true } },
     { path: '/training', component: () => import('./pages/TrainingPage.vue'), meta: { player: true } },
+    { path: '/lobby', component: () => import('./pages/LobbyPage.vue'), meta: { player: true } },
+    { path: '/rennen', component: () => import('./pages/RaceEventPage.vue') },
+    { path: '/ergebnis', component: () => import('./pages/ResultsPage.vue'), meta: { player: true } },
     { path: '/admin', component: () => import('./pages/admin/AdminPage.vue') },
     // Developer tools; Phaser is large, so these are separate chunks.
     { path: '/dev/status', component: () => import('./pages/StatusPage.vue') },

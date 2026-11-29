@@ -41,6 +41,8 @@ export const PLAYER_FLAGS = {
   shield: 512,
   knockback: 1024,
   nitro: 2048,
+  slowed: 4096,
+  parachute: 8192,
 } as const;
 
 /** Dev-only ticket request (ALLOW_DEV_TICKETS=1): lets testers join without Laravel until M6. */
@@ -52,3 +54,33 @@ export const DevTicketRequestSchema = z.strictObject({
   inventory: z.record(z.string(), z.int().min(0).max(99)).default({}),
 });
 export type DevTicketRequest = z.input<typeof DevTicketRequestSchema>;
+
+/** Public look of a chicken; part of the race snapshot (builds become public only at the start). */
+export const AppearanceSchema = z.strictObject({
+  chickenName: z.string().min(1).max(40),
+  color: z.string().max(20),
+  hair: z.string().max(20),
+  accessories: z.array(z.string().max(20)).max(10),
+  equipment: z.array(z.string().max(40)).max(4),
+});
+export type AppearanceData = z.infer<typeof AppearanceSchema>;
+
+/** Laravel → game server: the frozen participants of one race (internal API, service-authenticated). */
+export const RaceSetupSchema = z.strictObject({
+  raceId: z.string().regex(/^race-\d+$/),
+  levelId: z.string().min(1).max(64),
+  configHash: z.string().length(64),
+  entries: z
+    .array(
+      z.strictObject({
+        id: z.string().min(1).max(64),
+        name: z.string().min(1).max(40),
+        loadout: z.strictObject({ training: z.record(z.string(), z.int().min(0)), equipped: z.array(z.string()).max(4) }),
+        inventory: z.record(z.string(), z.int().min(0).max(99)),
+        appearance: AppearanceSchema,
+      }),
+    )
+    .min(1)
+    .max(64),
+});
+export type RaceSetup = z.infer<typeof RaceSetupSchema>;

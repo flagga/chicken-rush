@@ -7,6 +7,8 @@ interface Overview {
   players: Array<{ id: number; name: string; claimed: boolean; questionnaire: boolean; eligible: boolean; coins: number; correct: number; answeredQuestions: number }>;
   questions: Array<{ id: number; prompt: string; options: string[] }>;
   allowDemoData: boolean;
+  lobby: { readyCount: number; players: Array<{ name: string; ready: boolean }> };
+  race: { id: string; status: string; participants: number; abortReason: string | null; results: Array<{ rank: number; name: string; chickenName: string; status: string; finishMs: number | null }> } | null;
 }
 
 const data = ref<Overview | null>(null);
@@ -18,6 +20,13 @@ const names = ref('');
 const demoCount = ref(8);
 const schedule = reactive({ eventDate: '', roundTimes: ['10:00', '11:00', '12:00', '13:00', '14:00'], raceTime: '15:00' });
 const questionsDraft = ref<Array<{ prompt: string; options: string[] }>>([]);
+const includeNotReady = ref(false);
+const fmt = (ms: number | null) => (ms === null ? '–' : `${Math.floor(ms / 60000)}:${((ms % 60000) / 1000).toFixed(2).padStart(5, '0')}`);
+
+function abortRace() {
+  const reason = prompt('Rennen wirklich abbrechen? Grund (wird protokolliert):', 'Technisches Problem');
+  if (reason !== null) void run(post('/admin/race/abort', { reason }), 'Rennen abgebrochen.');
+}
 
 const stats = computed(() => {
   const p = data.value?.players ?? [];
@@ -89,6 +98,40 @@ const confirmRun = (text: string, fn: () => Promise<Overview>, ok?: string) => c
           <button v-if="!data.event.paused" class="rounded border px-3 py-1" @click="run(post('/admin/event/pause'), 'Pausiert.')">Pause</button>
           <button v-else class="rounded border px-3 py-1" @click="run(post('/admin/event/resume'), 'Fortgesetzt.')">Fortsetzen</button>
         </div>
+      </section>
+
+      <section v-if="['quiz', 'lobby', 'racing', 'finished', 'published'].includes(data.event.state)" class="rounded border bg-white p-4">
+        <h2 class="mb-2 font-semibold">Lobby &amp; Rennen</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <button v-if="data.event.state === 'quiz'" class="rounded bg-amber-500 px-3 py-1 text-white" @click="confirmRun('Lobby öffnen? Spieler können dann „Bereit“ drücken; das Quiz bleibt nachholbar.', post('/admin/event/open-lobby'), 'Lobby geöffnet.')">Lobby öffnen</button>
+          <template v-if="data.event.state === 'lobby'">
+            <span class="text-sm">{{ data.lobby.readyCount }} von {{ data.lobby.players.length }} angemeldeten Spielern bereit</span>
+            <label class="flex items-center gap-1 text-sm"><input v-model="includeNotReady" type="checkbox" /> auch nicht bereite mitnehmen</label>
+            <button class="rounded bg-green-600 px-3 py-1 font-semibold text-white" @click="confirmRun(`Rennen jetzt starten? Ausrüstung aller Teilnehmer wird eingefroren.`, post('/admin/race/start', { includeNotReady }), 'Rennen gestartet – Spieler werden verbunden, nach spätestens 20 s beginnt die Kamerafahrt.')">Rennen starten</button>
+          </template>
+          <template v-if="data.race?.status === 'running'">
+            <span class="text-sm">🏁 {{ data.race.id }} läuft · {{ data.race.participants }} Teilnehmer</span>
+            <RouterLink to="/rennen?admin=1" class="rounded border px-3 py-1 text-sm">Zuschauen</RouterLink>
+            <button class="rounded bg-red-600 px-3 py-1 text-sm text-white" @click="abortRace">Notfall-Abbruch</button>
+          </template>
+          <template v-if="data.race?.status === 'aborted'">
+            <span class="text-sm text-red-700">Abgebrochen: {{ data.race.abortReason }}</span>
+            <button class="rounded bg-amber-500 px-3 py-1 text-sm text-white" @click="confirmRun('Neues Rennen mit exakt derselben Ausrüstung aller Teilnehmer starten?', post('/admin/race/restart'), 'Neustart läuft.')">Neustart mit gleicher Ausrüstung</button>
+            <button class="rounded border px-3 py-1 text-sm" @click="confirmRun('Zurück zur Lobby? Spieler können dann wieder einkaufen und umrüsten.', post('/admin/race/back-to-lobby'), 'Lobby wieder offen.')">Zurück zur Lobby</button>
+          </template>
+          <template v-if="data.race?.status === 'failed' && data.event.state === 'lobby'">
+            <span class="text-sm text-red-700">Letzter Start fehlgeschlagen: {{ data.race.abortReason }}</span>
+          </template>
+          <button v-if="data.event.state === 'finished'" class="rounded bg-amber-500 px-3 py-1 text-white" @click="confirmRun('Ergebnis jetzt für alle veröffentlichen?', post('/admin/race/publish'), 'Ergebnis veröffentlicht.')">Ergebnis veröffentlichen</button>
+          <span v-if="data.event.state === 'published'" class="text-sm text-green-700">Ergebnis ist veröffentlicht.</span>
+        </div>
+        <table v-if="data.race?.results.length" class="mt-3 text-sm tabular-nums">
+          <tr v-for="r in data.race.results" :key="r.name">
+            <td class="pr-3">{{ r.status === 'dnf' ? 'DNF' : r.rank + '.' }}</td>
+            <td class="pr-3">{{ r.name }} <span class="text-stone-500">({{ r.chickenName }})</span></td>
+            <td class="text-right">{{ fmt(r.finishMs) }}</td>
+          </tr>
+        </table>
       </section>
 
       <section class="rounded border bg-white p-4">

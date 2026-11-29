@@ -7,6 +7,7 @@ const loaded = loadGameConfig();
 const allowDevTickets = process.env.ALLOW_DEV_TICKETS === '1';
 if (!process.env.GAME_SERVICE_SECRET) console.warn('GAME_SERVICE_SECRET not set: using a random per-process ticket secret');
 
-const { gameServer } = createGameServer({ loaded, ticketSecret: process.env.GAME_SERVICE_SECRET, allowDevTickets });
+const apiInternalUrl = process.env.API_INTERNAL_URL ?? `http://127.0.0.1:${process.env.PORT ?? 8080}/api/internal`;
+const { gameServer } = createGameServer({ loaded, ticketSecret: process.env.GAME_SERVICE_SECRET, allowDevTickets, apiInternalUrl });
 await gameServer.listen(port, host);
 console.log(JSON.stringify({ msg: 'game server listening', port, configVersion: loaded.config.version, configHash: loaded.hash, allowDevTickets }));

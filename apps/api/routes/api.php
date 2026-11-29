@@ -5,12 +5,13 @@ use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LoadoutController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\QuizController;
+use App\Http\Controllers\RaceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class);
 Route::get('/event', [PlayerController::class, 'event']);
 Route::get('/roster', [PlayerController::class, 'roster']);
-Route::post('/session/claim', [PlayerController::class, 'claim'])->middleware('throttle:20,1');
+Route::post('/session/claim', [PlayerController::class, 'claim'])->middleware('throttle:claim');
 
 Route::middleware('player')->group(function () {
     Route::get('/me', [PlayerController::class, 'me']);
@@ -26,15 +27,25 @@ Route::middleware('player')->group(function () {
     Route::post('/training/{attribute}/upgrade', [LoadoutController::class, 'upgrade'])->whereAlpha('attribute');
     Route::post('/training/{attribute}/refund', [LoadoutController::class, 'refund'])->whereAlpha('attribute');
     Route::put('/chicken', [LoadoutController::class, 'profile']);
+    Route::get('/lobby', [RaceController::class, 'lobby']);
+    Route::put('/lobby/ready', [RaceController::class, 'ready']);
+    Route::get('/race/current', [RaceController::class, 'current']);
+    Route::get('/results', [RaceController::class, 'results']);
 });
 
+// Game server → Laravel (private network; Caddy blocks this path from outside).
+// Same race id format as tickets and the game server: race-{id}.
+Route::post('/internal/races/race-{race}/results', [RaceController::class, 'ingest'])->middleware('service')->whereNumber('race');
+
 Route::prefix('admin')->group(function () {
-    Route::post('/login', [AdminController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('/login', [AdminController::class, 'login'])->middleware('throttle:admin-login');
     Route::post('/logout', [AdminController::class, 'logout']);
     Route::middleware('admin')->group(function () {
         Route::get('/overview', [AdminController::class, 'overview']);
         Route::put('/schedule', [AdminController::class, 'schedule']);
-        Route::post('/event/{action}', [AdminController::class, 'transition'])->whereIn('action', ['open', 'start-quiz', 'pause', 'resume']);
+        Route::post('/event/{action}', [AdminController::class, 'transition'])->whereIn('action', ['open', 'start-quiz', 'open-lobby', 'pause', 'resume']);
+        Route::post('/race/{action}', [AdminController::class, 'race'])->whereIn('action', ['start', 'abort', 'restart', 'back-to-lobby', 'publish']);
+        Route::get('/race/ticket', [AdminController::class, 'raceTicket']);
         Route::put('/rounds/{index}', [AdminController::class, 'roundOverride'])->whereNumber('index');
         Route::post('/players', [AdminController::class, 'importPlayers']);
         Route::delete('/players/{player}', [AdminController::class, 'deletePlayer'])->whereNumber('player');

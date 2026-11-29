@@ -61,6 +61,7 @@ export class RaceConnection {
   inventory: Record<string, number> = {};
   combat: CombatState | null = null;
   pingMs = 0;
+  introSeconds = 0;
 
   /** Predicted own state and the tick it is valid for (= next tick to simulate). */
   predicted: PlayerState | null = null;
@@ -92,6 +93,7 @@ export class RaceConnection {
         this.phase = m.phase;
         this.startTick = m.startTick;
         this.ctx = { config: this.config, level, stats: computeEffectiveStats(this.config, m.loadout) };
+        this.introSeconds = m.introSeconds;
         resolve();
       });
       this.room.onMessage(MSG.self, (m: SelfMessage) => this.onSelf(m));
@@ -113,8 +115,13 @@ export class RaceConnection {
     this.pingTimer = setInterval(() => this.room.send(MSG.ping, Date.now()), 2000);
   }
 
-  get you(): string {
+  /** Own player id, or null when watching only. */
+  get you(): string | null {
     return this.welcome.you;
+  }
+
+  get spectator(): boolean {
+    return this.welcome.you === null;
   }
 
   startRace(): void {
@@ -128,7 +135,7 @@ export class RaceConnection {
 
   /** One local tick: send the buttons and advance the prediction with exactly the server's rules. */
   tick(input: RaceInput): void {
-    if (!this.predicted) return;
+    if (!this.predicted || this.spectator) return;
     const seq = ++this.seq;
     this.pending.push({ seq, input });
     if (this.pending.length > MAX_PENDING_INPUTS) this.pending.shift();
@@ -213,6 +220,20 @@ export class RaceConnection {
   projectiles(): Array<{ id: number; x: number; y: number }> {
     const last = this.snapshots.at(-1);
     return last ? last.msg.pr.map(([id, x, y]) => ({ id, x: x / 10, y: y / 10 })) : [];
+  }
+
+  traps(): Array<{ id: number; x: number; y: number }> {
+    const last = this.snapshots.at(-1);
+    return last ? (last.msg.tr ?? []).map(([id, x, y]) => ({ id, x: x / 10, y: y / 10 })) : [];
+  }
+
+  appearanceOf(id: string): RosterEntry['appearance'] {
+    return this.roster.find((r) => r.id === id)?.appearance ?? null;
+  }
+
+  /** Display name on the chicken: the chicken's own name if set, else the player's. */
+  labelOf(id: string): string {
+    return this.appearanceOf(id)?.chickenName ?? this.nameOf(id);
   }
 
   nameOf(id: string): string {

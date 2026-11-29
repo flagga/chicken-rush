@@ -55,6 +55,11 @@ const STATE_TEXT: Record<string, string> = {
       </div>
     </section>
 
+    <RouterLink v-if="session.event.state === 'lobby'" to="/lobby" class="block rounded border border-green-500 bg-green-100 p-4 font-semibold">
+      🏁 Die Lobby ist offen! {{ session.me.ready ? 'Du bist bereit.' : 'Jetzt „Bereit“ drücken.' }}
+    </RouterLink>
+    <RouterLink v-if="session.event.state === 'racing'" to="/rennen" class="block rounded border border-green-500 bg-green-100 p-4 font-semibold">🏁 Das Rennen läuft – jetzt einsteigen!</RouterLink>
+    <RouterLink v-if="session.event.state === 'published'" to="/ergebnis" class="block rounded border border-amber-500 bg-amber-100 p-4 font-semibold">🏆 Das Ergebnis ist da!</RouterLink>
     <section v-if="!session.me.questionnaireSubmitted" class="rounded border border-amber-400 bg-amber-100 p-4">
       Bitte zuerst den <RouterLink to="/fragebogen" class="font-semibold underline">Fragebogen</RouterLink> ausfüllen.
     </section>

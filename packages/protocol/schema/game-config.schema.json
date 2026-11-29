@@ -354,12 +354,22 @@
         "startGhostSeconds": {
           "type": "number",
           "minimum": 0
+        },
+        "introSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "joinWindowSeconds": {
+          "type": "number",
+          "minimum": 0
         }
       },
       "required": [
         "timeLimitSeconds",
         "countdownSeconds",
-        "startGhostSeconds"
+        "startGhostSeconds",
+        "introSeconds",
+        "joinWindowSeconds"
       ],
       "additionalProperties": false
     },
