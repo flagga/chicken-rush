@@ -131,6 +131,12 @@ export class LevelBuilder {
     return this;
   }
 
+  /** Physics zone over the full level height (e.g. underwater: lower gravity, slower falling). */
+  zone(tx: number, tw: number, gravityScale: number, fallSpeedScale: number): this {
+    this.level.zones!.push({ id: this.id('zone'), x: px(tx), y: 0, w: px(tw), h: this.level.bounds.height, gravityScale, fallSpeedScale });
+    return this;
+  }
+
   /** Mandatory checkpoint: a trigger column from row `top` to `bottom`, respawn on row `floor`. */
   checkpoint(tx: number, top: number, bottom: number, floor: number): this {
     const order = this.level.checkpoints.length + 1;

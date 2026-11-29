@@ -85,9 +85,20 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 
 Zwischen Büro und Stall liegt eine Lücke von 3 Kacheln, damit die beiden Bodenstile nicht aneinanderstoßen.
 
-**Gesamtstrecke** `levels/track.json` (`scripts/levels/track.ts`): Abschnitte hängen auf einer gemeinsamen Bodenreihe aneinander; noch fehlende Welten fehlen einfach. Derzeit Büro + Stall mit Ziel und Zuschauer-Hühnern.
+**Aquarium** (`scripts/levels/aquarium.ts`, 220 Kacheln ≈ 7 000 px), durchgehend unter Wasser: Physikzone mit 60 % Schwerkraft und halber Fallgeschwindigkeit. Ein normaler Sprung reicht dort ≈ 5 Kacheln hoch und 8–9 weit.
+- Sandstrecke mit Schatztruhe und Muscheln;
+- Felsstufen über Seeigeln;
+- tiefer Graben mit auf- und absteigenden Luftblasen als Lift, Korallenäste;
+- patrouillierender Kugelfisch zwischen Felsen;
+- Riff mit Seeigelfeldern und einem auf- und abtauchenden Kugelfisch;
+- Korallen-Aufstieg zur Blasensäule (später Übergang ins Weltall);
+- 3 Checkpoints.
 
-**Zeiten des Route-Bots** (Standardhuhn, spielt nahezu optimal mit Sprint): Büro 12,5 s, Stall 23,6 s, zusammen 35,9 s. Hochgerechnet auf alle sieben Abschnitte ≈ 2,5 min für den Bot, für Menschen geschätzt 4–5 min. Passt zum Ziel von 3–5 min.
+Strömungen (GAME_DESIGN §8) gibt es noch nicht: Die Physik kennt keine seitlichen Kraftzonen.
+
+**Gesamtstrecke** `levels/track.json` (`scripts/levels/track.ts`): Abschnitte hängen auf einer gemeinsamen Bodenreihe aneinander; noch fehlende Welten fehlen einfach. Derzeit Büro + Stall + Aquarium mit Ziel und Zuschauer-Hühnern.
+
+**Zeiten des Route-Bots** (Standardhuhn, spielt nahezu optimal mit Sprint): Büro 12,5 s, Stall 23,6 s, Aquarium 24,1 s, Strecke bisher 60,4 s. Hochgerechnet auf alle sieben Abschnitte ≈ 2,5 min für den Bot, für Menschen geschätzt 4–5 min. Passt zum Ziel von 3–5 min.
 
 **Vorläufig:** Sprunghöhe für den oberen Weg, Förderbänder +100/−80/−90 px/s, Schleier 28 %. Lebendigere Hintergrundgrafik ist bei den Zeichnern angefragt.
 

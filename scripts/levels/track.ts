@@ -5,14 +5,16 @@
 import { LevelBuilder } from './builder.ts';
 import { BUERO_TILES, buildBuero } from './buero.ts';
 import { ROWS, STALL_TILES, buildStall } from './stall.ts';
+import { AQUARIUM_TILES, buildAquarium } from './aquarium.ts';
 
 const F = 32;
 
 export function trackLevel() {
-  const width = BUERO_TILES + STALL_TILES;
+  const width = BUERO_TILES + STALL_TILES + AQUARIUM_TILES;
   const b = new LevelBuilder({ id: 'track', name: 'Chicken Rush', kind: 'race', widthTiles: width, heightTiles: ROWS, spawn: { tx: 4, floor: F } });
   let x = buildBuero(b, 0);
   x = buildStall(b, x);
+  x = buildAquarium(b, x);
   b.finish(x - 8, F).deco('finish_crowd', x - 20, F);
   return b.build();
 }
@@ -21,6 +23,14 @@ export function trackLevel() {
 export function bueroLevel() {
   const b = new LevelBuilder({ id: 'buero', name: 'Büro-Prolog', kind: 'race', widthTiles: BUERO_TILES + 12, heightTiles: ROWS, spawn: { tx: 4, floor: F } });
   const x = buildBuero(b, 0);
+  b.floor(x, 12, F).finish(x + 6, F).path([[x + 12, F]]);
+  return b.build();
+}
+
+/** Aquarium on its own (with a short sandy run-up), for testing. */
+export function aquariumLevel() {
+  const b = new LevelBuilder({ id: 'aquarium', name: 'Aquarium', kind: 'race', widthTiles: AQUARIUM_TILES + 12, heightTiles: ROWS, spawn: { tx: 6, floor: F } });
+  const x = buildAquarium(b, 0);
   b.floor(x, 12, F).finish(x + 6, F).path([[x + 12, F]]);
   return b.build();
 }
