@@ -21,7 +21,16 @@ if [ -z "${GAME_SERVICE_SECRET:-}" ]; then
   GAME_SERVICE_SECRET="$(cat "$DATA_DIR/game_service_secret")"
   export GAME_SERVICE_SECRET
 fi
-chmod 600 "$DATA_DIR/app_key" "$DATA_DIR/game_service_secret" 2>/dev/null || true
+if [ -z "${ADMIN_PASSWORD:-}" ]; then
+  if [ ! -f "$DATA_DIR/admin_password" ]; then
+    head -c 12 /dev/urandom | base64 | tr -d '/+=' > "$DATA_DIR/admin_password"
+    # Printed once, on first start only, so the operator can log in at /admin.
+    echo "chicken-rush: ADMIN_PASSWORD not set, generated one: $(cat "$DATA_DIR/admin_password")" >&2
+  fi
+  ADMIN_PASSWORD="$(cat "$DATA_DIR/admin_password")"
+  export ADMIN_PASSWORD
+fi
+chmod 600 "$DATA_DIR/app_key" "$DATA_DIR/game_service_secret" "$DATA_DIR/admin_password" 2>/dev/null || true
 
 DB_FILE="${DB_DATABASE:-$DATA_DIR/database.sqlite}"
 [ -f "$DB_FILE" ] || touch "$DB_FILE"

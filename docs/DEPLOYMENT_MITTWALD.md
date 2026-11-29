@@ -34,7 +34,7 @@ Nach dem **ersten** Push ist das Paket privat. Öffentlich stellen: GitHub → P
 
 ```sh
 cd deploy/mittwald
-IMAGE=ghcr.io/<github-user>/chicken-rush:<version> APP_URL=https://<domain> mw stack deploy
+IMAGE=ghcr.io/<github-user>/chicken-rush:<version> APP_URL=https://<domain> ADMIN_PASSWORD='<langes-passwort>' mw stack deploy
 ```
 
 Danach die Domain auf den Container-Port legen (Container-ID aus `mw container list`):
@@ -53,7 +53,7 @@ Ressourcen: 2 vCPU / 2 GB sind ein Startwert für ~25 Spieler, kein gemessener W
 
 ## Multiplayer-Test mit Kollegen (M2)
 
-Für einen ersten echten Test `ALLOW_DEV_TICKETS=1` setzen (`IMAGE=… APP_URL=… ALLOW_DEV_TICKETS=1 mw stack deploy`). Dann kann jeder mit der URL unter `/race` beitreten; einer wählt „Admin“ und startet. **Danach wieder auf `0` setzen** – für das echte Event stellt Laravel die Tickets aus (M6).
+Für einen ersten echten Test `ALLOW_DEV_TICKETS=1` setzen (`IMAGE=… APP_URL=… ALLOW_DEV_TICKETS=1 mw stack deploy`). Dann kann jeder mit der URL unter `/dev/race` beitreten; einer wählt „Admin“ und startet. **Danach wieder auf `0` setzen** – für das echte Event stellt Laravel die Tickets aus (M6).
 
 ## Secrets
 

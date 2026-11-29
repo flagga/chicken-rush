@@ -1,0 +1,240 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Models\AdminSession;
+use App\Models\AuditLog;
+use App\Models\Event;
+use App\Models\PersonalAnswer;
+use App\Models\Player;
+use App\Models\QuizSubmission;
+use App\Services\EventSetup;
+use App\Services\GameConflict;
+use App\Services\GameValidation;
+use App\Services\QuizService;
+use App\Services\SessionTokens;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class AdminController
+{
+    public function __construct(private readonly EventSetup $events, private readonly QuizService $quiz) {}
+
+    public function login(Request $request): JsonResponse
+    {
+        $data = $request->validate(['password' => ['required', 'string', 'max:200']]);
+        $expected = (string) config('chicken.admin_password');
+        if ($expected === '' || ! hash_equals($expected, $data['password'])) {
+            AuditLog::record('admin', 'login_failed');
+
+            return response()->json(['message' => 'Falsches Passwort.'], 401);
+        }
+        $token = SessionTokens::generate();
+        AdminSession::create(['token_hash' => SessionTokens::hash($token), 'expires_at' => now()->addMinutes(config('chicken.admin_session_minutes'))]);
+        AuditLog::record('admin', 'login');
+
+        return response()->json(['ok' => true])->withCookie(SessionTokens::cookie($request, SessionTokens::ADMIN_COOKIE, $token, config('chicken.admin_session_minutes')));
+    }
+
+    public function logout(Request $request): JsonResponse
+    {
+        $token = $request->cookie(SessionTokens::ADMIN_COOKIE);
+        if (is_string($token)) {
+            AdminSession::query()->where('token_hash', SessionTokens::hash($token))->delete();
+        }
+
+        return response()->json(['ok' => true])->withCookie(SessionTokens::forget(SessionTokens::ADMIN_COOKIE));
+    }
+
+    public function overview(): JsonResponse
+    {
+        $event = $this->events->current();
+        $tz = $event->timezone;
+        $correct = QuizSubmission::query()->selectRaw('guesser_id, SUM(correct_count) as c, COUNT(*) as n')->groupBy('guesser_id')->get()->keyBy('guesser_id');
+
+        return response()->json([
+            'event' => [
+                'name' => $event->name,
+                'state' => $event->state,
+                'paused' => $event->isPaused(),
+                'timezone' => $tz,
+                'eventDate' => $event->event_date?->toDateString(),
+                'raceTime' => $event->race_planned_at?->setTimezone($tz)->format('H:i'),
+                'rosterFrozenAt' => $event->roster_frozen_at?->toIso8601String(),
+                'rounds' => $event->rounds->map(fn ($r) => [
+                    'index' => $r->index,
+                    'time' => $r->opens_at?->setTimezone($tz)->format('H:i'),
+                    'override' => $r->override_state,
+                    'open' => $event->quizPhaseActive() && $r->isOpen(now()),
+                ])->values(),
+            ],
+            'players' => $event->players()->orderBy('name')->get()->map(fn (Player $p) => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'claimed' => $p->claimed_at !== null,
+                'questionnaire' => $p->questionnaire_submitted_at !== null,
+                'eligible' => $p->eligible,
+                'coins' => $p->coins_cached,
+                'correct' => (int) ($correct[$p->id]->c ?? 0),
+                'answeredQuestions' => (int) ($correct[$p->id]->n ?? 0),
+            ])->values(),
+            'questions' => $event->questions()->with('options')->get()->map(fn ($q) => [
+                'id' => $q->id,
+                'prompt' => $q->prompt,
+                'options' => $q->options->pluck('label')->values(),
+            ])->values(),
+            'allowDemoData' => (bool) config('chicken.allow_demo_data'),
+        ]);
+    }
+
+    public function schedule(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'eventDate' => ['required', 'date_format:Y-m-d'],
+            'roundTimes' => ['required', 'array', 'size:'.$this->events->current()->rounds->count()],
+            'roundTimes.*' => ['required', 'date_format:H:i'],
+            'raceTime' => ['nullable', 'date_format:H:i'],
+        ]);
+        $event = $this->events->current();
+        $this->events->schedule($event, $data['eventDate'], $data['roundTimes'], $data['raceTime'] ?? null);
+        AuditLog::record('admin', 'schedule', 'event', $data);
+
+        return $this->overview();
+    }
+
+    public function transition(string $action): JsonResponse
+    {
+        $event = $this->events->current();
+        match ($action) {
+            'open' => $this->open($event),
+            'start-quiz' => $this->quiz->freezeAndAssign($event),
+            'pause' => $event->update(['paused_at' => now()]),
+            'resume' => $event->update(['paused_at' => null]),
+            default => throw new GameValidation('Unbekannte Aktion.'),
+        };
+        AuditLog::record('admin', "event_{$action}", 'event');
+
+        return $this->overview();
+    }
+
+    private function open(Event $event): void
+    {
+        if ($event->state !== Event::SETUP) {
+            throw new GameConflict('Das Event ist bereits geöffnet.');
+        }
+        if ($event->players()->count() === 0) {
+            throw new GameConflict('Bitte zuerst die Teilnehmerliste importieren.');
+        }
+        $event->update(['state' => Event::QUESTIONNAIRE]);
+    }
+
+    public function roundOverride(Request $request, int $index): JsonResponse
+    {
+        $data = $request->validate(['override' => ['nullable', 'in:open,closed']]);
+        $round = $this->events->current()->rounds()->where('index', $index)->firstOrFail();
+        $round->update(['override_state' => $data['override'] ?? null]);
+        AuditLog::record('admin', 'round_override', "round:{$index}", $data);
+
+        return $this->overview();
+    }
+
+    /** One name per line; duplicates (case/whitespace-insensitive) are skipped. */
+    public function importPlayers(Request $request): JsonResponse
+    {
+        $data = $request->validate(['names' => ['required', 'string', 'max:10000']]);
+        $event = $this->events->current();
+        $added = 0;
+        DB::transaction(function () use ($data, $event, &$added) {
+            foreach (preg_split('/\R/u', $data['names']) as $line) {
+                $name = trim(preg_replace('/\s+/u', ' ', $line));
+                if ($name === '' || mb_strlen($name) > 40) {
+                    continue;
+                }
+                $added += Player::query()->insertOrIgnore([
+                    'event_id' => $event->id, 'name' => $name, 'normalized_name' => Player::normalize($name), 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+        });
+        AuditLog::record('admin', 'players_import', 'players', ['added' => $added]);
+
+        return $this->overview();
+    }
+
+    public function deletePlayer(int $player): JsonResponse
+    {
+        $event = $this->events->current();
+        $model = $event->players()->findOrFail($player);
+        if ($model->eligible || $model->questionnaire_submitted_at !== null) {
+            throw new GameConflict('Teilnehmer mit abgegebenem Fragebogen können nicht gelöscht werden.');
+        }
+        $model->delete();
+        AuditLog::record('admin', 'player_delete', "player:{$player}");
+
+        return $this->overview();
+    }
+
+    /** Frees a name so its owner can claim it again from another browser. */
+    public function resetSession(int $player): JsonResponse
+    {
+        $model = $this->events->current()->players()->findOrFail($player);
+        DB::transaction(function () use ($model) {
+            $model->sessions()->update(['revoked_at' => now()]);
+            $model->update(['claimed_at' => null]);
+        });
+        AuditLog::record('admin', 'session_reset', "player:{$player}");
+
+        return $this->overview();
+    }
+
+    /** Questions can only change before the event opens, so nobody answers a different question than others. */
+    public function updateQuestions(Request $request): JsonResponse
+    {
+        $event = $this->events->current();
+        $count = $event->questions()->count();
+        $data = $request->validate([
+            'questions' => ['required', 'array', "size:{$count}"],
+            'questions.*.prompt' => ['required', 'string', 'max:300'],
+            'questions.*.options' => ['required', 'array', 'size:4'],
+            'questions.*.options.*' => ['required', 'string', 'max:120'],
+        ]);
+        if ($event->state !== Event::SETUP) {
+            throw new GameConflict('Fragen sind nach dem Öffnen des Events gesperrt.');
+        }
+        DB::transaction(function () use ($event, $data) {
+            foreach ($event->questions()->with('options')->get()->values() as $i => $question) {
+                $question->update(['prompt' => $data['questions'][$i]['prompt']]);
+                foreach ($question->options as $j => $option) {
+                    $option->update(['label' => $data['questions'][$i]['options'][$j]]);
+                }
+            }
+        });
+        AuditLog::record('admin', 'questions_update', 'questions');
+
+        return $this->overview();
+    }
+
+    /** Local testing: fake players with random questionnaires (never real colleagues). */
+    public function demoPlayers(Request $request): JsonResponse
+    {
+        if (! config('chicken.allow_demo_data')) {
+            throw new GameConflict('Testdaten sind deaktiviert (ALLOW_DEMO_DATA=1).');
+        }
+        $data = $request->validate(['count' => ['required', 'integer', 'min:1', 'max:40']]);
+        $event = $this->events->current();
+        DB::transaction(function () use ($event, $data) {
+            $questions = $event->questions()->with('options')->get();
+            $offset = $event->players()->where('name', 'like', 'Testhuhn %')->count();
+            for ($i = 1; $i <= $data['count']; $i++) {
+                $name = 'Testhuhn '.($offset + $i);
+                $player = Player::create(['event_id' => $event->id, 'name' => $name, 'normalized_name' => Player::normalize($name), 'claimed_at' => now(), 'questionnaire_submitted_at' => now()]);
+                foreach ($questions as $q) {
+                    PersonalAnswer::create(['player_id' => $player->id, 'question_id' => $q->id, 'option_id' => $q->options->random()->id]);
+                }
+            }
+        });
+        AuditLog::record('admin', 'demo_players', 'players', $data);
+
+        return $this->overview();
+    }
+}

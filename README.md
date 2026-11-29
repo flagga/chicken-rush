@@ -43,9 +43,11 @@ docker compose -f compose.yaml -f compose.dev.yaml up -d          # API + Game-S
 npm run dev:web                                                   # http://localhost:5173
 ```
 
-Die Physik-Sandbox (`/sandbox`) läuft auch ganz ohne Container: `npm run dev:web`.
+Die Physik-Sandbox (`/dev/sandbox`) läuft auch ganz ohne Container: `npm run dev:web`.
 
-**Multiplayer testen:** `http://localhost:8080/race` in mehreren Tabs/Rechnern öffnen, einer setzt „Admin“ und startet. Lasttest mit 25 Bots: `npm run load:race -- --bots 25`.
+**Spielablauf testen:** `http://localhost:8080/admin` (lokales Passwort `chicken`) → Namen importieren oder Testhühner anlegen → Event öffnen. In einem zweiten Browserfenster/Inkognito unter `http://localhost:8080` mit einem Namen anmelden, Fragebogen ausfüllen; dann im Admin „Teilnehmer einfrieren + Quiz starten“ und Runden öffnen.
+
+**Multiplayer testen:** `http://localhost:8080/dev/race` in mehreren Tabs/Rechnern öffnen, einer setzt „Admin“ und startet. Lasttest mit 25 Bots: `npm run load:race -- --bots 25`.
 
 **Deployment:** siehe [docs/DEPLOYMENT_MITTWALD.md](docs/DEPLOYMENT_MITTWALD.md).
 

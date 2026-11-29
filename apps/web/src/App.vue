@@ -1,13 +1,27 @@
+<script setup lang="ts">
+import { session } from './session';
+</script>
+
 <template>
-  <div class="min-h-screen">
-    <header class="flex items-center gap-6 border-b border-amber-200 bg-amber-100 px-4 py-2">
-      <span class="font-bold">🐔 Chicken Rush</span>
-      <nav class="flex gap-4 text-sm">
-        <RouterLink to="/" class="hover:underline" active-class="font-semibold">Systemstatus</RouterLink>
-        <RouterLink to="/sandbox" class="hover:underline" active-class="font-semibold">Physik-Sandbox</RouterLink>
-        <RouterLink to="/race" class="hover:underline" active-class="font-semibold">Multiplayer-Test</RouterLink>
+  <div class="flex min-h-screen flex-col">
+    <header class="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-amber-200 bg-amber-100 px-4 py-2">
+      <RouterLink to="/" class="font-bold">🐔 Chicken Rush</RouterLink>
+      <nav v-if="session.me" class="flex gap-4 text-sm">
+        <RouterLink to="/" class="hover:underline" exact-active-class="font-semibold">Übersicht</RouterLink>
+        <RouterLink to="/quiz" class="hover:underline" active-class="font-semibold">Quiz</RouterLink>
+        <RouterLink to="/rangliste" class="hover:underline" active-class="font-semibold">Rangliste</RouterLink>
       </nav>
+      <span v-if="session.me" class="ml-auto text-sm tabular-nums">{{ session.me.name }} · 🪙 {{ session.me.coins }}</span>
     </header>
-    <RouterView />
+    <RouterLink v-if="session.newRound" to="/quiz" class="block bg-green-600 px-4 py-2 text-center font-semibold text-white">
+      🐣 Quizrunde {{ session.newRound }} ist freigeschaltet – jetzt tippen!
+    </RouterLink>
+    <div class="flex-1"><RouterView /></div>
+    <footer class="flex flex-wrap gap-4 border-t border-amber-200 px-4 py-2 text-xs text-stone-500">
+      <RouterLink to="/admin">Admin</RouterLink>
+      <RouterLink to="/dev/status">Systemstatus</RouterLink>
+      <RouterLink to="/dev/sandbox">Physik-Sandbox</RouterLink>
+      <RouterLink to="/dev/race">Multiplayer-Test</RouterLink>
+    </footer>
   </div>
 </template>

@@ -7,7 +7,18 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 - **M0** Monorepo, Docker Compose (Caddy → FrankenPHP/Laravel, Node/Colyseus), SQLite-Volume, Healthchecks, gemeinsame Schemata, CI-Workflow. Offen: CI-Anbieter bestätigen (GitHub-Actions-Datei liegt vor).
   Verifiziert am 2026-11-28 mit `docker compose up`: SPA über HTTPS (Caddy-interne CA), `/api/health` und `/game/health` mit identischem Config-Hash, Colyseus-Matchmaking und WSS-Handshake über `/game`, SQLite-Daten nach `down`/`up` erhalten, `/api`-Antworten mit `Cache-Control: no-store`.
 - **Deployment** Ein Image für alles (`infra/docker/app.Dockerfile`), Port 8080, HTTP; Anleitung in DEPLOYMENT_MITTWALD.md. Lokal verifiziert am 2026-11-29: leeres Volume ohne Secrets → healthy, Secrets generiert und nach Neustart unverändert, WebSocket über `/game`, stirbt ein Prozess, beendet sich der Container (Exit 1), `docker stop` → Exit 0. Offen: WebSocket durch den mittwald-Ingress (in deren Doku nicht beschrieben).
+- **M3/M4** Event, Login, Fragebogen, Quiz, Coins – siehe unten.
 - **M1** Solo-Physik in `packages/game-core`, Phaser-Sandbox unter `/sandbox`, Teststrecke `levels/test-track.json`.
+
+## M3 + M4 – Event, Login, Fragebogen, Quiz, Coins (Stand 2026-11-29)
+
+**Umgesetzt:** Ein Event pro Installation (wird beim ersten Aufruf mit den Beispielfragen aus GAME_DESIGN §3 angelegt). Phasen Vorbereitung → Fragebogen → Quiz (weitere ab M6). Admin unter `/admin` mit Passwort aus `ADMIN_PASSWORD` (fehlt es, erzeugt der Container eines und schreibt es beim ersten Start ins Log): Zeitplan (Europe/Vienna, gespeichert in UTC), Teilnehmerimport (ein Name pro Zeile, Duplikate ignoriert), Anmeldung zurücksetzen, Fragen bearbeiten (nur vor dem Öffnen), Event öffnen, Teilnehmer einfrieren + Quiz starten, Pause, Runden manuell öffnen/sperren, Testhühner (nur mit `ALLOW_DEMO_DATA=1`). Spieler: Namen wählen (erster gewinnt, gleicher Browser kommt wieder rein, Session-Cookie HttpOnly/SameSite=Lax), Fragebogen (alle 10 auf einmal, danach unveränderlich), Übersicht, Quiz (3 Tipps pro Frage gemeinsam, sofortige Auflösung), Quizrangliste (geteilte Ränge, keine Coins). Runden öffnen nach Serverzeit ohne Cron; die Seite fragt alle 30 s nach und meldet neue Runden per Browser-Benachrichtigung, Banner und optionalem Gackern.
+
+**Verifiziert:** 31 PHP-Tests, u. a. Zuteilung für 4–31 Teilnehmer (3 verschiedene Ziele, nie man selbst, genau 3 eingehende Tipps pro Frage, Paarungen so gleichmäßig wie möglich), genau 1.000 / 2.500 / 4.000 Coins bei 0 / 15 / 30 Treffern, Wiederholung zahlt nie doppelt, echte Antworten erst nach Abgabe im API-Payload, gesperrte Runden nicht beantwortbar, nachholen möglich, CSRF-Schutz (nur JSON-Mutationen), Admin-Schutz. Browser-Durchlauf Admin → Spieler → Quiz → Rangliste.
+
+**Entscheidungen 2026-11-29:** Login per Namenswahl (erster gewinnt, Admin setzt bei Missbrauch zurück), Admin-Passwort per Umgebungsvariable.
+
+**Vorläufig (bitte bestätigen):** Fragebogen nach dem Einfrieren noch möglich, aber ohne Quiz-Teilnahme (nicht Ratender, nicht Ziel). Ohne Zeitplan öffnen Runden nur manuell. Admin-Sitzung 12 h, Spieler-Sitzung 30 Tage.
 
 ## M2 – Autoritativer Multiplayer (Stand 2026-11-29)
 
@@ -21,7 +32,8 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 | Lauf | Server-Tick p95 / max | Client-RTT p50 / p95 | Snapshot-Abstand p95 | Im Ziel |
 |---|---|---|---|---|
 | ohne Flügelschläge | 1,8 ms / 6,1 ms | 2 ms / 5 ms | 55 ms | 13 / 25 |
-| mit Flügelschlägen | 1,8 ms / 5,8 ms | 3 ms / 6 ms | 54 ms | 13 / 25 (Median 207 s statt 67 s) |
+| mit Flügelschlägen (trifft alle in Reichweite) | 1,8 ms / 5,8 ms | 3 ms / 6 ms | 54 ms | 13 / 25, 1.807 Treffer, 507 Abstürze |
+| mit Flügelschlägen (trifft nur das nächste Huhn) | 2,1 ms / 5,1 ms | 3 ms / 6 ms | – | 15 / 25, 630 Treffer, 106 Abstürze |
 
 Budget pro Tick sind 16,7 ms; der Server nutzt etwa ein Zehntel davon. Speicher ca. 140 MB. Lokales Netz, keine Büro-Latenz – der menschliche Test im echten Netz steht noch aus.
 

@@ -15,6 +15,9 @@ services:
       GAME_SERVICE_SECRET: ${GAME_SERVICE_SECRET:-}
       # M2 test phase: anyone reaching the page can join the dev race. Set to 0 once Laravel issues tickets (M6).
       ALLOW_DEV_TICKETS: ${ALLOW_DEV_TICKETS:-1}
+      # Local testing defaults; the mittwald stack requires real values.
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-chicken}
+      ALLOW_DEMO_DATA: ${ALLOW_DEMO_DATA:-1}
     ports:
       - "${APP_PORT:-8080}:8080"
     volumes:

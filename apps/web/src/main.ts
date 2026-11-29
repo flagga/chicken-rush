@@ -1,16 +1,30 @@
 import { createApp } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 import App from './App.vue';
+import { loadSession, session } from './session';
 import './style.css';
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', component: () => import('./pages/StatusPage.vue') },
-    // Phaser is large: the sandbox is its own chunk.
-    { path: '/sandbox', component: () => import('./pages/SandboxPage.vue') },
-    { path: '/race', component: () => import('./pages/RacePage.vue') },
+    { path: '/', component: () => import('./pages/DashboardPage.vue'), meta: { player: true } },
+    { path: '/anmelden', component: () => import('./pages/LoginPage.vue') },
+    { path: '/fragebogen', component: () => import('./pages/QuestionnairePage.vue'), meta: { player: true } },
+    { path: '/quiz', component: () => import('./pages/QuizPage.vue'), meta: { player: true } },
+    { path: '/rangliste', component: () => import('./pages/LeaderboardPage.vue'), meta: { player: true } },
+    { path: '/admin', component: () => import('./pages/admin/AdminPage.vue') },
+    // Developer tools; Phaser is large, so these are separate chunks.
+    { path: '/dev/status', component: () => import('./pages/StatusPage.vue') },
+    { path: '/dev/sandbox', component: () => import('./pages/SandboxPage.vue') },
+    { path: '/dev/race', component: () => import('./pages/RacePage.vue') },
+    { path: '/sandbox', redirect: '/dev/sandbox' },
+    { path: '/race', redirect: '/dev/race' },
   ],
+});
+
+router.beforeEach(async (to) => {
+  if (!session.loaded) await loadSession().catch(() => {});
+  if (to.meta.player && !session.me) return '/anmelden';
 });
 
 createApp(App).use(router).mount('#app');
