@@ -146,6 +146,8 @@ export const GameConfigSchema = z
     race: z.strictObject({
       timeLimitSeconds: positive,
       countdownSeconds: positive,
+      /** Chickens pass through each other right after the start so a shared spawn point stays fair. */
+      startGhostSeconds: seconds,
     }),
     equipment: z.array(EquipmentItem).min(1),
     specialItems: z.array(SpecialItem).min(1),

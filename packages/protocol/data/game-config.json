@@ -90,7 +90,8 @@
   },
   "race": {
     "timeLimitSeconds": 480,
-    "countdownSeconds": 3
+    "countdownSeconds": 3,
+    "startGhostSeconds": 3
   },
   "equipment": [
     {

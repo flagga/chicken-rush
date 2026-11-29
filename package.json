@@ -22,7 +22,8 @@
     "gen:schema": "node packages/protocol/scripts/generate-schemas.ts",
     "check:schema": "node packages/protocol/scripts/generate-schemas.ts --check",
     "validate:data": "node packages/protocol/scripts/validate-data.ts",
-    "ci": "npm run lint && npm run typecheck && npm run check:schema && npm run validate:data && npm test && npm run build"
+    "ci": "npm run lint && npm run typecheck && npm run check:schema && npm run validate:data && npm test && npm run build",
+    "load:race": "node tests/load/race-bots.ts"
   },
   "devDependencies": {
     "@types/node": "26.6.11",

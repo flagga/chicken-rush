@@ -41,6 +41,10 @@ Ressourcen: 2 vCPU / 2 GB sind ein Startwert für ~25 Spieler, kein gemessener W
 
 > **Wichtig:** Ob der mittwald-Ingress WebSocket-Upgrades durchlässt, ist in der mittwald-Dokumentation nicht beschrieben. Das Rennen braucht WebSockets. Die Statusseite ist genau dafür da: Steht dort beim Game-Server ein ✅ mit Roundtrip-Zeit, funktioniert es. Sonst bei mittwald nachfragen, bevor weiter Zeit in das Multiplayer-Rennen fließt.
 
+## Multiplayer-Test mit Kollegen (M2)
+
+Für einen ersten echten Test `ALLOW_DEV_TICKETS=1` setzen (`IMAGE=… APP_URL=… ALLOW_DEV_TICKETS=1 mw stack deploy`). Dann kann jeder mit der URL unter `/race` beitreten; einer wählt „Admin“ und startet. **Danach wieder auf `0` setzen** – für das echte Event stellt Laravel die Tickets aus (M6).
+
 ## Secrets
 
 `APP_KEY` und `GAME_SERVICE_SECRET` können als Umgebungsvariablen gesetzt werden. Fehlen sie, erzeugt der Container sie beim ersten Start und speichert sie im Volume (`app_key`, `game_service_secret`, Rechte 600). Wer das Volume löscht, verliert damit auch Sessions.

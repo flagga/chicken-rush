@@ -1,27 +1,12 @@
-import { createServer } from 'node:http';
-import { Server } from '@colyseus/core';
-import { WebSocketTransport } from '@colyseus/ws-transport';
 import { loadGameConfig } from './config.ts';
-import { ProbeRoom } from './rooms/probe-room.ts';
+import { createGameServer } from './server.ts';
 
 const port = Number(process.env.GAME_PORT ?? 2567);
 const host = process.env.GAME_HOST ?? '0.0.0.0';
-const { config, hash } = loadGameConfig();
-const startedAt = Date.now();
+const loaded = loadGameConfig();
+const allowDevTickets = process.env.ALLOW_DEV_TICKETS === '1';
+if (!process.env.GAME_SERVICE_SECRET) console.warn('GAME_SERVICE_SECRET not set: using a random per-process ticket secret');
 
-ProbeRoom.configHash = hash;
-
-const httpServer = createServer();
-const gameServer = new Server({
-  transport: new WebSocketTransport({ server: httpServer }),
-  greet: false,
-  express: (app) => {
-    app.get('/health', (_req, res) => {
-      res.json({ status: 'ok', service: 'game', configVersion: config.version, configHash: hash, uptimeMs: Date.now() - startedAt });
-    });
-  },
-});
-gameServer.define('probe', ProbeRoom);
-
+const { gameServer } = createGameServer({ loaded, ticketSecret: process.env.GAME_SERVICE_SECRET, allowDevTickets });
 await gameServer.listen(port, host);
-console.log(JSON.stringify({ msg: 'game server listening', port, configVersion: config.version, configHash: hash }));
+console.log(JSON.stringify({ msg: 'game server listening', port, configVersion: loaded.config.version, configHash: loaded.hash, allowDevTickets }));

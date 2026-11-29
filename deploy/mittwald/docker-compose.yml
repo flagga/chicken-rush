@@ -7,6 +7,8 @@ services:
       - "8080:8080/tcp"
     environment:
       APP_URL: ${APP_URL:?set APP_URL, e.g. https://chicken-rush.example.com}
+      # M2 multiplayer test: lets anyone with the URL join the dev race. Must be 0 for the real event.
+      ALLOW_DEV_TICKETS: ${ALLOW_DEV_TICKETS:-0}
     volumes:
       - chicken-rush-data:/var/lib/chicken-rush
     deploy:

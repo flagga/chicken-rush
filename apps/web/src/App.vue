@@ -5,6 +5,7 @@
       <nav class="flex gap-4 text-sm">
         <RouterLink to="/" class="hover:underline" active-class="font-semibold">Systemstatus</RouterLink>
         <RouterLink to="/sandbox" class="hover:underline" active-class="font-semibold">Physik-Sandbox</RouterLink>
+        <RouterLink to="/race" class="hover:underline" active-class="font-semibold">Multiplayer-Test</RouterLink>
       </nav>
     </header>
     <RouterView />

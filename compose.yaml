@@ -13,6 +13,8 @@ services:
       # Optional: generated on first start and kept on the volume when empty.
       APP_KEY: ${APP_KEY:-}
       GAME_SERVICE_SECRET: ${GAME_SERVICE_SECRET:-}
+      # M2 test phase: anyone reaching the page can join the dev race. Set to 0 once Laravel issues tickets (M6).
+      ALLOW_DEV_TICKETS: ${ALLOW_DEV_TICKETS:-1}
     ports:
       - "${APP_PORT:-8080}:8080"
     volumes:

@@ -9,6 +9,7 @@ const router = createRouter({
     { path: '/', component: () => import('./pages/StatusPage.vue') },
     // Phaser is large: the sandbox is its own chunk.
     { path: '/sandbox', component: () => import('./pages/SandboxPage.vue') },
+    { path: '/race', component: () => import('./pages/RacePage.vue') },
   ],
 });
 

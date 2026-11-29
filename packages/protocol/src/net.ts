@@ -1,0 +1,54 @@
+import { z } from 'zod';
+
+/** Message names between browser and game server. */
+export const MSG = {
+  input: 'input',
+  start: 'admin:start',
+  ping: 'ping',
+  pong: 'pong',
+  welcome: 'welcome',
+  roster: 'roster',
+  snapshot: 'snap',
+  self: 'self',
+  results: 'results',
+} as const;
+
+/** Buttons packed into one integer per input message. */
+export const INPUT_BITS = { left: 1, right: 2, jump: 4, sprint: 8, flap: 16 } as const;
+
+/**
+ * The only thing a client may send while racing: buttons for one tick, never positions, speeds or results.
+ * Strict: unknown keys (e.g. a forged `x`) make the message invalid and it is dropped.
+ */
+export const InputMessageSchema = z.strictObject({
+  s: z.int().min(0).max(2 ** 31 - 1),
+  b: z.int().min(0).max(31),
+  i: z.string().regex(/^[a-z][a-z0-9_]*$/).max(32).optional(),
+});
+export type InputMessage = z.infer<typeof InputMessageSchema>;
+
+/** Bit flags in snapshot entries. */
+export const PLAYER_FLAGS = {
+  grounded: 1,
+  facingLeft: 2,
+  sprinting: 4,
+  dead: 8,
+  finished: 16,
+  disconnected: 32,
+  gliding: 64,
+  protected: 128,
+  bubble: 256,
+  shield: 512,
+  knockback: 1024,
+  nitro: 2048,
+} as const;
+
+/** Dev-only ticket request (ALLOW_DEV_TICKETS=1): lets testers join without Laravel until M6. */
+export const DevTicketRequestSchema = z.strictObject({
+  name: z.string().trim().min(1).max(30),
+  admin: z.boolean().default(false),
+  training: z.record(z.string(), z.int().min(0)).default({}),
+  equipped: z.array(z.string()).max(4).default([]),
+  inventory: z.record(z.string(), z.int().min(0).max(99)).default({}),
+});
+export type DevTicketRequest = z.input<typeof DevTicketRequestSchema>;

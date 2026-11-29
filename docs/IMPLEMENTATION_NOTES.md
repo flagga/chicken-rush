@@ -9,6 +9,29 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 - **Deployment** Ein Image für alles (`infra/docker/app.Dockerfile`), Port 8080, HTTP; Anleitung in DEPLOYMENT_MITTWALD.md. Lokal verifiziert am 2026-11-29: leeres Volume ohne Secrets → healthy, Secrets generiert und nach Neustart unverändert, WebSocket über `/game`, stirbt ein Prozess, beendet sich der Container (Exit 1), `docker stop` → Exit 0. Offen: WebSocket durch den mittwald-Ingress (in deren Doku nicht beschrieben).
 - **M1** Solo-Physik in `packages/game-core`, Phaser-Sandbox unter `/sandbox`, Teststrecke `levels/test-track.json`.
 
+## M2 – Autoritativer Multiplayer (Stand 2026-11-29)
+
+**Umgesetzt:** Colyseus-Raum `race` mit serverseitiger Simulation (60 Hz, `stepWorld` in game-core), Eingaben als Tasten-Bitmaske mit Sequenznummer (strikt validiert, Positionen werden nie angenommen), Snapshots 20 Hz, Client-Prediction mit Reconciliation für das eigene Huhn, Interpolation (100 ms) für alle anderen. Lobby, Admin-Start, synchroner Countdown, serverseitige Checkpoints/Zielzeiten, 480-s-Limit, Zuschauer nach Zieleinlauf, Rangliste inkl. DNF nach validiertem Fortschritt. Weiche Kollision zwischen Hühnern, Flügelschlag mit Cooldown und Schutzfenster, Items Ei, Schutzblase, Schild, Power-Mais, Nitro, Eierschalenhelm. Signierte Tickets (HMAC, gleiches Format wird Laravel in M6 ausstellen), Reconnect mit demselben Ticket übernimmt dasselbe Huhn und schließt die alte Verbindung; die Seite verbindet nach Reload/Abbruch automatisch neu. Testseite `/race` mit temporären Dev-Tickets (`ALLOW_DEV_TICKETS=1`), nach jedem Rennen öffnet automatisch ein neues.
+
+**Verifiziert:**
+- Vitest: Welt-Regeln (Countdown, Flügelschlag, Ei, Helm, Blase, Nitro, Blockieren, Disconnect, Zeitlimit/DNF, Determinismus) und Integrationstest mit echtem Server und SDK-Clients (gefälschte Position verworfen, Reconnect ohne doppeltes Huhn, kein Beitritt nach Start, Tick-Budget).
+- Browser: zwei Tabs, Countdown, Rennen, Items, Reload mitten im Rennen behält Huhn und Position.
+- Lasttest `npm run load:race` gegen das Produktions-Image lokal, 25 Bots, volles 8-Minuten-Rennen:
+
+| Lauf | Server-Tick p95 / max | Client-RTT p50 / p95 | Snapshot-Abstand p95 | Im Ziel |
+|---|---|---|---|---|
+| ohne Flügelschläge | 1,8 ms / 6,1 ms | 2 ms / 5 ms | 55 ms | 13 / 25 |
+| mit Flügelschlägen | 1,8 ms / 5,8 ms | 3 ms / 6 ms | 54 ms | 13 / 25 (Median 207 s statt 67 s) |
+
+Budget pro Tick sind 16,7 ms; der Server nutzt etwa ein Zehntel davon. Speicher ca. 140 MB. Lokales Netz, keine Büro-Latenz – der menschliche Test im echten Netz steht noch aus.
+
+**Erkenntnisse für später:**
+- Die Bots scheitern vor allem am 120 px breiten Lift: 25 Hühner schieben sich gegenseitig in den Abgrund. Engstellen der finalen Strecke (M7) für den Pulk breit genug bauen oder mehrere Wege anbieten.
+- Ein Flügelschlag trifft jedes Huhn in Reichweite. Im Pulk bremst das stark (siehe Tabelle), ist aber keine ausweglose Kette. Option: nur das nächste Huhn treffen.
+- Noch nicht simuliert (M6): Engelsfeder, Fallschirm, Banane, Gackerbombe, Schockfroster, Federsturm, Hühnerfaust, Gummiseil; Inventarseiten per Tab.
+
+**Vorläufige Werte:** Start-Geisterphase 3 s (`race.startGhostSeconds`, alle starten am selben Punkt), Rückstoß reduziert die Steuerung 0,35 s auf 15 %, Hühner schieben sich max. 1,5 px/Tick auseinander, max. 8 gepufferte Eingaben pro Spieler, Rennen endet auch, wenn alle Noch-nicht-Fertigen getrennt sind.
+
 ## Technische Entscheidungen
 
 | Thema | Entscheidung | Grund |
@@ -57,5 +80,4 @@ Abgrund, Sprungstufe, Förderband gegen die Laufrichtung (Standardroute), Eis, h
 - Sprint verbraucht Ausdauer auch, wenn das Huhn gegen eine Wand läuft.
 - Die Teststrecke hat noch keine Passage, die Gleiten belohnt; das kommt mit der finalen Strecke (M7).
 - Die Sandbox ist ein Entwicklerwerkzeug, nicht der Trainings-Screen aus GAME_DESIGN §6 (kommt in M5).
-- Spezialitems sind nur konfiguriert, noch nicht simuliert (M2/M6).
-- `GAME_SERVICE_SECRET` wird schon verlangt, aber erst ab M2 (Tickets, interne API) genutzt.
+- Dev-Tickets erlauben jedem mit der URL den Beitritt; für das echte Event `ALLOW_DEV_TICKETS=0` (Tickets kommen ab M6 von Laravel).

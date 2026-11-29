@@ -12,6 +12,8 @@ export interface RouteSearchOptions {
   actionTicks?: number;
   maxTicks?: number;
   allowSprint?: boolean;
+  /** Plan from a given state/tick instead of the spawn (bots re-planning after a collision). */
+  from?: { state: PlayerState; tick: number };
 }
 
 export interface RouteSearchResult {
@@ -50,9 +52,10 @@ export function searchRoute(ctx: SimContext, options: RouteSearchOptions = {}): 
   const maxTicks = options.maxTicks ?? ctx.config.race.timeLimitSeconds * ctx.config.physics.tickRate;
   const actions = buildActions(options.allowSprint ?? true);
 
-  let beam: Node[] = [{ state: createPlayer(ctx), parent: null, action: null }];
+  const startTick = options.from?.tick ?? 0;
+  let beam: Node[] = [{ state: options.from ? clonePlayer(options.from.state) : createPlayer(ctx), parent: null, action: null }];
   let best = beam[0]!;
-  for (let tick = 0; tick < maxTicks; tick += actionTicks) {
+  for (let tick = startTick; tick < startTick + maxTicks; tick += actionTicks) {
     const candidates = new Map<string, { node: Node; score: number }>();
     let finished: Node | null = null;
     for (const node of beam) {
@@ -80,7 +83,7 @@ export function searchRoute(ctx: SimContext, options: RouteSearchOptions = {}): 
     beam = [...new Set([...grounded, ...sorted.slice(0, beamWidth)])];
     if (score(beam[0]!) > score(best)) best = beam[0]!;
   }
-  return result(best, false, maxTicks, actionTicks);
+  return result(best, false, startTick + maxTicks, actionTicks);
 }
 
 function score(n: Node): number {

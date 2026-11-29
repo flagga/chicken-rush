@@ -48,6 +48,18 @@ export interface PlayerState {
   deaths: number;
 }
 
+/** Temporary per-tick effects from the race layer (knockback, items). Defaults leave physics unchanged. */
+export interface PlayerModifiers {
+  /** Multiplies the target running speed (nitro, freeze). */
+  speedMultiplier: number;
+  /** Multiplies acceleration/braking, e.g. low during knockback so the push is not cancelled instantly. */
+  controlMultiplier: number;
+  /** Optional fall speed limit (parachute). */
+  maxFallSpeed: number | null;
+}
+
+export const NO_MODIFIERS: PlayerModifiers = Object.freeze({ speedMultiplier: 1, controlMultiplier: 1, maxFallSpeed: null });
+
 export interface SimContext {
   config: GameConfig;
   level: CompiledLevel;
@@ -103,7 +115,7 @@ export function jumpVelocity(gravity: number, height: number, dt: number): numbe
 }
 
 /** Advances one fixed tick. `tick` is the index of the tick being simulated (time before the step = tick * dt). */
-export function stepPlayer(p: PlayerState, input: InputFrame, ctx: SimContext, tick: number): void {
+export function stepPlayer(p: PlayerState, input: InputFrame, ctx: SimContext, tick: number, mods: PlayerModifiers = NO_MODIFIERS): void {
   const phys = ctx.config.physics;
   const stats = ctx.stats;
   const level = ctx.level.level;
@@ -143,14 +155,14 @@ export function stepPlayer(p: PlayerState, input: InputFrame, ctx: SimContext, t
   }
 
   // --- horizontal control: speed is the limit; fixed snappy acceleration, slippery ice unless ice grip
-  const targetVx = dir * stats.speed * (p.sprinting ? phys.sprintMultiplier : 1);
+  const targetVx = dir * stats.speed * mods.speedMultiplier * (p.sprinting ? phys.sprintMultiplier : 1);
   // Braking (stop, turn, slow down from a sprint) is stronger than speeding up, which makes turns feel tight.
   const braking = Math.abs(targetVx) < Math.abs(p.vx) || (p.vx !== 0 && Math.sign(targetVx) !== Math.sign(p.vx));
   let control: number;
   if (!p.grounded) control = phys.airAcceleration;
   else if (p.groundSurface === 'ice' && !stats.iceGrip) control = phys.iceAcceleration;
   else control = braking ? phys.groundDeceleration : phys.groundAcceleration;
-  p.vx = approach(p.vx, targetVx, control * dt);
+  p.vx = approach(p.vx, targetVx, control * mods.controlMultiplier * dt);
 
   // --- jumping (ground jump uses buffer + coyote time, air jumps only on a fresh press)
   const canGroundJump = p.grounded || p.coyoteTimer > 0;
@@ -170,7 +182,7 @@ export function stepPlayer(p: PlayerState, input: InputFrame, ctx: SimContext, t
   const falling = p.vy > 0;
   p.gliding = falling && stats.glide && input.jump && !p.grounded;
   const gravity = phys.gravity * (falling ? phys.fallGravityMultiplier : 1) * zone.gravityScale;
-  const maxFall = (p.gliding ? phys.glideFallSpeed : phys.maxFallSpeed) * zone.fallSpeedScale;
+  const maxFall = Math.min(p.gliding ? phys.glideFallSpeed : phys.maxFallSpeed, mods.maxFallSpeed ?? Infinity) * zone.fallSpeedScale;
   p.vy = Math.min(p.vy + gravity * dt, maxFall);
 
   // --- displacement: own velocity + conveyor + moving platform carry
@@ -188,14 +200,7 @@ export function stepPlayer(p: PlayerState, input: InputFrame, ctx: SimContext, t
   }
 
   // --- X axis against full solids
-  p.x += dx;
-  for (const s of ctx.level.fullSolids) {
-    if (!overlaps(colliderRect(p, ctx), s)) continue;
-    if (dx > 0) p.x = s.x - w;
-    else if (dx < 0) p.x = s.x + s.w;
-    p.vx = 0;
-  }
-  p.x = Math.max(0, Math.min(level.bounds.width - w, p.x));
+  moveHorizontal(p, dx, ctx);
 
   // --- Y axis
   const prevBottom = p.y + h;
@@ -252,6 +257,19 @@ export function stepPlayer(p: PlayerState, input: InputFrame, ctx: SimContext, t
   }
 
   p.progress = projectProgress(ctx.level, { x: p.x + w / 2, y: p.y + h / 2 }, p.progress);
+}
+
+/** Moves along x and stops at walls and world bounds. Also used for pushes between chickens. */
+export function moveHorizontal(p: PlayerState, dx: number, ctx: SimContext): void {
+  const w = ctx.config.physics.collider.width;
+  p.x += dx;
+  for (const s of ctx.level.fullSolids) {
+    if (!overlaps(colliderRect(p, ctx), s)) continue;
+    if (dx > 0) p.x = s.x - w;
+    else if (dx < 0) p.x = s.x + s.w;
+    p.vx = 0;
+  }
+  p.x = Math.max(0, Math.min(ctx.level.level.bounds.width - w, p.x));
 }
 
 export function animationState(p: PlayerState): AnimationState {

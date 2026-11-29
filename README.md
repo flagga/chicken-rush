@@ -45,6 +45,8 @@ npm run dev:web                                                   # http://local
 
 Die Physik-Sandbox (`/sandbox`) läuft auch ganz ohne Container: `npm run dev:web`.
 
+**Multiplayer testen:** `http://localhost:8080/race` in mehreren Tabs/Rechnern öffnen, einer setzt „Admin“ und startet. Lasttest mit 25 Bots: `npm run load:race -- --bots 25`.
+
 **Deployment:** siehe [docs/DEPLOYMENT_MITTWALD.md](docs/DEPLOYMENT_MITTWALD.md).
 
 ## Tests und Checks

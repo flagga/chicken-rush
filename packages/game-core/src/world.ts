@@ -1,0 +1,442 @@
+import type { GameConfig, SpecialEffect } from '@chicken-rush/protocol';
+import { overlaps, type Rect } from './geometry.ts';
+import type { CompiledLevel } from './level-runtime.ts';
+import {
+  colliderRect,
+  createPlayer,
+  moveHorizontal,
+  NO_INPUT,
+  NO_MODIFIERS,
+  stepPlayer,
+  type InputFrame,
+  type PlayerModifiers,
+  type PlayerState,
+  type SimContext,
+} from './player.ts';
+import { computeEffectiveStats, type Loadout } from './stats.ts';
+
+/**
+ * Authoritative multiplayer race: several chickens, combat, items and race phases on top of `stepPlayer`.
+ * Runs on the game server; deterministic for identical inputs. Clients only predict their own `stepPlayer`.
+ */
+
+export interface RaceInput extends InputFrame {
+  /** Wing flap button (edge-triggered inside the world). */
+  flap: boolean;
+  /** Special item to use on this tick, or null. */
+  item: string | null;
+}
+
+export const NO_RACE_INPUT: RaceInput = Object.freeze({ ...NO_INPUT, flap: false, item: null });
+
+export interface CombatState {
+  flapCooldown: number;
+  itemCooldown: number;
+  /** Immune to opponent hits (after a knockback or a respawn). */
+  protection: number;
+  bubble: number;
+  shield: number;
+  helmetCharges: number;
+  /** Reduced control so a knockback is not cancelled instantly by acceleration. */
+  knockback: number;
+  nitro: number;
+  nitroMultiplier: number;
+  nitroMaxTotal: number;
+  hitsDealt: number;
+  hitsTaken: number;
+}
+
+export interface RacePlayer {
+  id: string;
+  name: string;
+  ctx: SimContext;
+  state: PlayerState;
+  combat: CombatState;
+  inventory: Record<string, number>;
+  /** Disconnected chickens stay in place, receive no input and are neither solid nor targetable. */
+  connected: boolean;
+  prevFlap: boolean;
+}
+
+export interface Projectile {
+  id: number;
+  owner: string;
+  x: number;
+  y: number;
+  vx: number;
+  traveled: number;
+  range: number;
+  knockbackX: number;
+  knockbackY: number;
+}
+
+export type RacePhase = 'lobby' | 'countdown' | 'running' | 'finished';
+
+export type RaceEvent =
+  | { type: 'hit'; by: string; target: string; source: string }
+  | { type: 'blocked'; by: string; target: string; source: string; with: 'protection' | 'bubble' | 'shield' | 'helmet' }
+  | { type: 'item'; id: string; item: string }
+  | { type: 'flap'; id: string }
+  | { type: 'death'; id: string }
+  | { type: 'finish'; id: string; ms: number }
+  | { type: 'raceEnd' };
+
+export interface RaceWorld {
+  config: GameConfig;
+  level: CompiledLevel;
+  /** Index of the next tick to simulate. */
+  tick: number;
+  phase: RacePhase;
+  /** Tick at which the countdown ends and inputs start counting. */
+  startTick: number | null;
+  endTick: number | null;
+  /** Sorted by id so iteration (and therefore the simulation) is deterministic. */
+  players: RacePlayer[];
+  projectiles: Projectile[];
+  nextProjectileId: number;
+  /** Accumulated since the consumer last cleared it (snapshot / commentary feed). */
+  events: RaceEvent[];
+}
+
+export interface PlayerEntry {
+  id: string;
+  name: string;
+  loadout: Loadout;
+  inventory: Record<string, number>;
+}
+
+const KNOCKBACK_CONTROL = 0.15;
+const KNOCKBACK_SECONDS = 0.35;
+/** Max px per tick two overlapping chickens are pushed apart: you can squeeze past, but not instantly. */
+const MAX_SEPARATION_PUSH = 1.5;
+const PROJECTILE_SIZE = 12;
+
+export function createWorld(config: GameConfig, level: CompiledLevel): RaceWorld {
+  return { config, level, tick: 0, phase: 'lobby', startTick: null, endTick: null, players: [], projectiles: [], nextProjectileId: 1, events: [] };
+}
+
+export function addPlayer(world: RaceWorld, entry: PlayerEntry): RacePlayer {
+  if (world.players.some((p) => p.id === entry.id)) throw new Error(`player ${entry.id} already in race`);
+  const stats = computeEffectiveStats(world.config, entry.loadout);
+  const ctx: SimContext = { config: world.config, level: world.level, stats };
+  const inventory: Record<string, number> = {};
+  for (const [item, count] of Object.entries(entry.inventory)) {
+    if (!world.config.specialItems.some((s) => s.id === item)) throw new Error(`unknown special item ${item}`);
+    if (Number.isInteger(count) && count > 0) inventory[item] = count;
+  }
+  const player: RacePlayer = {
+    id: entry.id,
+    name: entry.name,
+    ctx,
+    state: createPlayer(ctx),
+    combat: {
+      flapCooldown: 0,
+      itemCooldown: 0,
+      protection: 0,
+      bubble: 0,
+      shield: 0,
+      helmetCharges: stats.absorbHits,
+      knockback: 0,
+      nitro: 0,
+      nitroMultiplier: 1,
+      // Only read while nitro is active; finite so it survives msgpack/JSON to the client.
+      nitroMaxTotal: 1,
+      hitsDealt: 0,
+      hitsTaken: 0,
+    },
+    inventory,
+    connected: true,
+    prevFlap: false,
+  };
+  world.players.push(player);
+  world.players.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return player;
+}
+
+export function startCountdown(world: RaceWorld): void {
+  if (world.phase !== 'lobby') throw new Error(`cannot start from phase ${world.phase}`);
+  world.phase = 'countdown';
+  world.startTick = world.tick + Math.round(world.config.race.countdownSeconds * world.config.physics.tickRate);
+}
+
+export function raceElapsedMs(world: RaceWorld, tick = world.tick): number {
+  if (world.startTick === null || tick <= world.startTick) return 0;
+  return ((tick - world.startTick) * 1000) / world.config.physics.tickRate;
+}
+
+/** Advances the race by one fixed tick. Missing inputs count as "no buttons pressed". */
+export function stepWorld(world: RaceWorld, inputs: ReadonlyMap<string, RaceInput>): void {
+  const t = world.tick;
+  const dt = 1 / world.config.physics.tickRate;
+  if (world.phase === 'countdown' && world.startTick !== null && t >= world.startTick) world.phase = 'running';
+  const running = world.phase === 'running';
+
+  for (const p of world.players) {
+    decayTimers(p.combat, dt);
+    if (!p.connected || p.state.status === 'finished') continue;
+    const input = running ? (inputs.get(p.id) ?? NO_RACE_INPUT) : NO_RACE_INPUT;
+
+    const flapPressed = input.flap && !p.prevFlap;
+    p.prevFlap = input.flap;
+    if (running && p.state.status === 'alive') {
+      if (flapPressed) flap(world, p);
+      if (input.item) useItem(world, p, input.item);
+    }
+
+    const before = p.state.status;
+    stepPlayer(p.state, input, p.ctx, t, modifiers(p));
+    // Re-read: TypeScript narrowed `status` above, but stepPlayer mutates it.
+    const after = p.state.status as PlayerState['status'];
+    if (before === 'dead' && after === 'alive') onRespawn(world, p);
+    if (before === 'alive' && after === 'dead') world.events.push({ type: 'death', id: p.id });
+    if (after === 'finished' && p.state.finishTick === t + 1) {
+      world.events.push({ type: 'finish', id: p.id, ms: raceElapsedMs(world, t + 1) });
+    }
+  }
+
+  if (running && raceElapsedMs(world, t + 1) >= world.config.race.startGhostSeconds * 1000) separateChickens(world);
+  updateProjectiles(world, dt);
+
+  if (running) checkRaceEnd(world, t + 1);
+  world.tick = t + 1;
+}
+
+function decayTimers(c: CombatState, dt: number): void {
+  c.flapCooldown = Math.max(0, c.flapCooldown - dt);
+  c.itemCooldown = Math.max(0, c.itemCooldown - dt);
+  c.protection = Math.max(0, c.protection - dt);
+  c.bubble = Math.max(0, c.bubble - dt);
+  c.shield = Math.max(0, c.shield - dt);
+  c.knockback = Math.max(0, c.knockback - dt);
+  c.nitro = Math.max(0, c.nitro - dt);
+}
+
+export function modifiers(p: RacePlayer): PlayerModifiers {
+  const c = p.combat;
+  if (c.nitro === 0 && c.knockback === 0) return NO_MODIFIERS;
+  const base = p.ctx.config.attributes.list.find((a) => a.id === 'speed')!.base;
+  // Nitro has its own temporary cap relative to the base chicken, independent of the permanent +35 %.
+  const speedMultiplier = c.nitro > 0 ? Math.min(c.nitroMultiplier, (c.nitroMaxTotal * base) / p.ctx.stats.speed) : 1;
+  return { speedMultiplier, controlMultiplier: c.knockback > 0 ? KNOCKBACK_CONTROL : 1, maxFallSpeed: null };
+}
+
+function onRespawn(world: RaceWorld, p: RacePlayer): void {
+  const c = p.combat;
+  c.protection = world.config.combat.respawnProtection;
+  c.nitro = 0;
+  c.bubble = 0;
+  c.shield = 0;
+  c.knockback = 0;
+}
+
+function isTargetable(p: RacePlayer): boolean {
+  return p.connected && p.state.status === 'alive';
+}
+
+function center(p: RacePlayer): { x: number; y: number } {
+  const { width, height } = p.ctx.config.physics.collider;
+  return { x: p.state.x + width / 2, y: p.state.y + height / 2 };
+}
+
+function flap(world: RaceWorld, attacker: RacePlayer): void {
+  const c = attacker.combat;
+  if (c.flapCooldown > 0) return;
+  const { flap: cfg } = world.config.combat;
+  c.flapCooldown = cfg.cooldown;
+  world.events.push({ type: 'flap', id: attacker.id });
+  const body = colliderRect(attacker.state, attacker.ctx);
+  const facing = attacker.state.facing;
+  const reach: Rect = {
+    x: facing > 0 ? body.x + body.w / 2 : body.x + body.w / 2 - body.w / 2 - cfg.range,
+    y: body.y - 8,
+    w: body.w / 2 + cfg.range,
+    h: body.h + 16,
+  };
+  for (const target of world.players) {
+    if (target === attacker || !isTargetable(target)) continue;
+    if (overlaps(reach, colliderRect(target.state, target.ctx))) applyHit(world, attacker, target, facing, cfg.knockbackX, cfg.knockbackY, 'flap');
+  }
+}
+
+function useItem(world: RaceWorld, p: RacePlayer, itemId: string): void {
+  const c = p.combat;
+  const item = world.config.specialItems.find((s) => s.id === itemId);
+  if (!item || (p.inventory[itemId] ?? 0) <= 0 || c.itemCooldown > 0) return;
+  if (!applyItemEffect(world, p, item.effect)) return;
+  p.inventory[itemId] = p.inventory[itemId]! - 1;
+  c.itemCooldown = world.config.combat.itemCooldown;
+  world.events.push({ type: 'item', id: p.id, item: itemId });
+}
+
+/** Item types simulated in M2; the rest follow in M6 and are not consumed until then. */
+export const IMPLEMENTED_ITEM_EFFECTS = ['refill_stamina', 'speed_boost', 'protection_bubble', 'shield', 'projectile'] as const;
+
+function applyItemEffect(world: RaceWorld, p: RacePlayer, effect: SpecialEffect): boolean {
+  const c = p.combat;
+  switch (effect.type) {
+    case 'refill_stamina':
+      p.state.stamina = p.ctx.stats.stamina;
+      p.state.exhausted = false;
+      return true;
+    case 'speed_boost':
+      // Same-kind effects refresh instead of stacking.
+      c.nitro = effect.duration;
+      c.nitroMultiplier = effect.multiplier;
+      c.nitroMaxTotal = effect.maxTotalMultiplier;
+      return true;
+    case 'protection_bubble':
+      c.bubble = effect.duration;
+      return true;
+    case 'shield':
+      c.shield = effect.duration;
+      return true;
+    case 'projectile': {
+      const ctr = center(p);
+      const facing = p.state.facing;
+      world.projectiles.push({
+        id: world.nextProjectileId++,
+        owner: p.id,
+        x: ctr.x + facing * (p.ctx.config.physics.collider.width / 2 + 2),
+        y: ctr.y - 4,
+        vx: facing * effect.speed,
+        traveled: 0,
+        range: effect.range,
+        knockbackX: effect.knockbackX,
+        knockbackY: effect.knockbackY,
+      });
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+
+/** Resolves an opponent hit. Defensive effects always win over the attack. Returns true if knocked back. */
+function applyHit(world: RaceWorld, attacker: RacePlayer, target: RacePlayer, dir: number, kbX: number, kbY: number, source: string): boolean {
+  const c = target.combat;
+  const blocked = (w: 'protection' | 'bubble' | 'shield' | 'helmet') => {
+    world.events.push({ type: 'blocked', by: attacker.id, target: target.id, source, with: w });
+    return false;
+  };
+  if (c.bubble > 0) return blocked('bubble');
+  if (c.protection > 0) return blocked('protection');
+  if (c.shield > 0) {
+    c.shield = 0;
+    c.protection = world.config.combat.knockbackProtection;
+    return blocked('shield');
+  }
+  if (c.helmetCharges > 0) {
+    c.helmetCharges--;
+    c.protection = world.config.combat.knockbackProtection;
+    return blocked('helmet');
+  }
+  const s = target.state;
+  s.vx = dir * kbX;
+  s.vy = -kbY;
+  s.grounded = false;
+  s.groundPlatform = null;
+  s.jumpRising = false;
+  c.knockback = KNOCKBACK_SECONDS;
+  c.protection = world.config.combat.knockbackProtection;
+  c.hitsTaken++;
+  attacker.combat.hitsDealt++;
+  world.events.push({ type: 'hit', by: attacker.id, target: target.id, source });
+  return true;
+}
+
+/** Soft collision: overlapping chickens drift apart a little each tick, so nobody can be blocked permanently. */
+function separateChickens(world: RaceWorld): void {
+  const active = world.players.filter(isTargetable);
+  const w = world.config.physics.collider.width;
+  for (let i = 0; i < active.length; i++) {
+    for (let j = i + 1; j < active.length; j++) {
+      const a = active[i]!;
+      const b = active[j]!;
+      if (!overlaps(colliderRect(a.state, a.ctx), colliderRect(b.state, b.ctx))) continue;
+      const overlapX = Math.min(a.state.x + w - b.state.x, b.state.x + w - a.state.x);
+      const push = Math.min(overlapX / 2, MAX_SEPARATION_PUSH);
+      const dir = a.state.x < b.state.x || (a.state.x === b.state.x && a.id < b.id) ? -1 : 1;
+      moveHorizontal(a.state, dir * push, a.ctx);
+      moveHorizontal(b.state, -dir * push, b.ctx);
+    }
+  }
+}
+
+function updateProjectiles(world: RaceWorld, dt: number): void {
+  const { width: W, height: H } = world.level.level.bounds;
+  world.projectiles = world.projectiles.filter((pr) => {
+    const step = pr.vx * dt;
+    pr.x += step;
+    pr.traveled += Math.abs(step);
+    if (pr.traveled > pr.range || pr.x < 0 || pr.x > W || pr.y > H) return false;
+    const box: Rect = { x: pr.x - PROJECTILE_SIZE / 2, y: pr.y - PROJECTILE_SIZE / 2, w: PROJECTILE_SIZE, h: PROJECTILE_SIZE };
+    if (world.level.fullSolids.some((s) => overlaps(box, s))) return false;
+    const owner = world.players.find((p) => p.id === pr.owner)!;
+    for (const target of world.players) {
+      if (target.id === pr.owner || !isTargetable(target)) continue;
+      if (overlaps(box, colliderRect(target.state, target.ctx))) {
+        applyHit(world, owner, target, Math.sign(pr.vx), pr.knockbackX, pr.knockbackY, 'egg');
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
+function checkRaceEnd(world: RaceWorld, nextTick: number): void {
+  const limit = world.startTick! + Math.round(world.config.race.timeLimitSeconds * world.config.physics.tickRate);
+  const unfinished = world.players.filter((p) => p.state.status !== 'finished');
+  // Ends when everyone finished, nobody who could still finish is connected, or the time limit is hit.
+  if (unfinished.length === 0 || unfinished.every((p) => !p.connected) || nextTick >= limit) {
+    world.phase = 'finished';
+    world.endTick = nextTick;
+    world.events.push({ type: 'raceEnd' });
+  }
+}
+
+export interface Standing {
+  id: string;
+  name: string;
+  rank: number;
+  status: 'finished' | 'racing' | 'dnf';
+  finishMs: number | null;
+  checkpoint: number;
+  progress: number;
+  deaths: number;
+  hitsDealt: number;
+  hitsTaken: number;
+}
+
+/**
+ * Finishers by finish tick (exact ties share the rank), then everyone else by validated progress:
+ * checkpoints first, then distance along the progress path. Not raw x, so alternative routes compare fairly.
+ */
+export function standings(world: RaceWorld): Standing[] {
+  const over = world.phase === 'finished';
+  const sorted = [...world.players].sort((a, b) => {
+    const fa = a.state.finishTick;
+    const fb = b.state.finishTick;
+    if (fa !== null && fb !== null) return fa - fb || (a.id < b.id ? -1 : 1);
+    if (fa !== null) return -1;
+    if (fb !== null) return 1;
+    return b.state.checkpoint - a.state.checkpoint || b.state.progress - a.state.progress || (a.id < b.id ? -1 : 1);
+  });
+  const result: Standing[] = [];
+  sorted.forEach((p, i) => {
+    const prev = result[i - 1];
+    const sharesRank = prev && p.state.finishTick !== null && sorted[i - 1]!.state.finishTick === p.state.finishTick;
+    result.push({
+      id: p.id,
+      name: p.name,
+      rank: sharesRank ? prev.rank : i + 1,
+      status: p.state.finishTick !== null ? 'finished' : over ? 'dnf' : 'racing',
+      finishMs: p.state.finishTick !== null ? raceElapsedMs(world, p.state.finishTick) : null,
+      checkpoint: p.state.checkpoint,
+      progress: Math.round(p.state.progress),
+      deaths: p.state.deaths,
+      hitsDealt: p.combat.hitsDealt,
+      hitsTaken: p.combat.hitsTaken,
+    });
+  });
+  return result;
+}

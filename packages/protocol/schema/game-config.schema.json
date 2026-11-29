@@ -344,11 +344,16 @@
         "countdownSeconds": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "startGhostSeconds": {
+          "type": "number",
+          "minimum": 0
         }
       },
       "required": [
         "timeLimitSeconds",
-        "countdownSeconds"
+        "countdownSeconds",
+        "startGhostSeconds"
       ],
       "additionalProperties": false
     },
