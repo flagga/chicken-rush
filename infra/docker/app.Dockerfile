@@ -37,7 +37,8 @@ RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-in
 
 # --- shared runtime base
 FROM dunglas/frankenphp:1.14.0-php8.4-alpine AS base
-RUN apk add --no-cache su-exec \
+# libatomic/libstdc++: runtime libraries of the copied Node binary (libatomic is needed on amd64 only).
+RUN apk add --no-cache su-exec libatomic libstdc++ \
  && install -d -o www-data -g www-data /var/lib/chicken-rush /data/caddy /config/caddy
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
