@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { movedRect, type CompiledLevel } from '@chicken-rush/game-core';
+import type { GameConfig } from '@chicken-rush/protocol';
+import { buildAppearance, colorHex, type Appearance } from './appearance';
 
 /** Shared placeholder rendering for the sandbox and the race (final cartoon assets follow in M7). */
 
@@ -117,15 +119,22 @@ export interface ChickenPose {
 const SPRITE = { width: 40, height: 44 };
 
 /** Placeholder cartoon chicken with purely cosmetic animation (run bob, lean, squash, wing flap). */
+export interface ChickenLook {
+  config: GameConfig;
+  appearance: Appearance;
+}
+
 export class ChickenView {
   readonly container: Phaser.GameObjects.Container;
   private readonly body: Phaser.GameObjects.Ellipse;
+  private readonly base: Phaser.GameObjects.GameObject[];
+  private extras: Phaser.GameObjects.GameObject[] = [];
   private readonly wing: Phaser.GameObjects.Ellipse;
   private readonly legL: Phaser.GameObjects.Rectangle;
   private readonly legR: Phaser.GameObjects.Rectangle;
   private readonly aura: Phaser.GameObjects.Arc;
   private readonly label: Phaser.GameObjects.Text | null;
-  private readonly color: number;
+  private color: number;
   private squash = 0;
   private runPhase = 0;
   private wasGrounded = true;
@@ -135,21 +144,39 @@ export class ChickenView {
     color: number,
     private readonly speedRef: number,
     name?: string,
+    look?: ChickenLook,
   ) {
     this.color = color;
     const { width: w, height: h } = SPRITE;
     this.body = scene.add.ellipse(0, -h / 2 + 2, w, h - 4, color).setStrokeStyle(2, 0x5d4037);
-    const comb = scene.add.triangle(2, -h + 2, 0, 8, 6, 0, 12, 8, 0xe53935);
     const eye = scene.add.circle(8, -h + 14, 3, 0x212121);
     const beak = scene.add.triangle(w / 2 + 2, -h + 20, 0, 0, 10, 4, 0, 8, 0xffa000);
     this.legL = scene.add.rectangle(-6, -1, 3, 6, 0xffa000);
     this.legR = scene.add.rectangle(6, -1, 3, 6, 0xffa000);
     this.wing = scene.add.ellipse(-4, -h / 2 + 2, 18, 12, 0xeeeeee).setStrokeStyle(2, 0x5d4037).setOrigin(0.8, 0.3);
     this.aura = scene.add.circle(0, -h / 2, 32).setStrokeStyle(3, 0x4fc3f7, 0.9).setVisible(false);
-    this.container = scene.add.container(0, 0, [this.legL, this.legR, this.body, comb, eye, beak, this.wing, this.aura]).setDepth(5);
+    this.base = [this.legL, this.legR, this.body, eye, beak, this.wing];
+    this.container = scene.add.container(0, 0).setDepth(5);
+    if (look) this.setLook(look);
+    else this.compose([], [scene.add.triangle(2, -h + 2, 0, 8, 6, 0, 12, 8, 0xe53935)]);
     this.label = name
       ? scene.add.text(0, 0, name, { fontFamily: 'sans-serif', fontSize: '12px', color: '#1b1b1b', backgroundColor: '#ffffffaa', padding: { x: 3, y: 1 } }).setOrigin(0.5, 1).setDepth(6)
       : null;
+  }
+
+  /** Colour, hair, cosmetics and visible equipment; can be changed live (editor preview). */
+  setLook(look: ChickenLook): void {
+    this.color = colorHex(look.config, look.appearance.color);
+    this.body.setFillStyle(this.color);
+    const parts = buildAppearance(this.scene, look.config, look.appearance);
+    this.compose(parts.behind, parts.front);
+  }
+
+  private compose(behind: Phaser.GameObjects.GameObject[], front: Phaser.GameObjects.GameObject[]): void {
+    this.extras.forEach((e) => e.destroy());
+    this.extras = [...behind, ...front];
+    this.container.removeAll(false);
+    this.container.add([...behind, ...this.base, ...front, this.aura]);
   }
 
   update(pose: ChickenPose, frameSeconds: number): void {

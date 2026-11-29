@@ -10,6 +10,10 @@ import { session } from './session';
         <RouterLink to="/" class="hover:underline" exact-active-class="font-semibold">Übersicht</RouterLink>
         <RouterLink to="/quiz" class="hover:underline" active-class="font-semibold">Quiz</RouterLink>
         <RouterLink to="/rangliste" class="hover:underline" active-class="font-semibold">Rangliste</RouterLink>
+        <RouterLink to="/shop" class="hover:underline" active-class="font-semibold">Shop</RouterLink>
+        <RouterLink to="/fitness" class="hover:underline" active-class="font-semibold">Fitness</RouterLink>
+        <RouterLink to="/huhn" class="hover:underline" active-class="font-semibold">Huhn</RouterLink>
+        <RouterLink to="/training" class="hover:underline" active-class="font-semibold">Training</RouterLink>
       </nav>
       <span v-if="session.me" class="ml-auto text-sm tabular-nums">{{ session.me.name }} · 🪙 {{ session.me.coins }}</span>
     </header>

@@ -1,6 +1,6 @@
 {
   "$schema": "../schema/game-config.schema.json",
-  "version": "2026.11-draft.3",
+  "version": "2026.11-draft.4",
   "status": "draft",
   "economy": {
     "startingCoins": 0,
@@ -103,7 +103,10 @@
       "description": "Geschwindigkeit +15 %",
       "attributeBonuses": {
         "speed": 0.15
-      }
+      },
+      "zones": [
+        "feet"
+      ]
     },
     {
       "id": "mountain_boots",
@@ -113,7 +116,10 @@
       "description": "Sprunghöhe +15 %",
       "attributeBonuses": {
         "jump": 0.15
-      }
+      },
+      "zones": [
+        "feet"
+      ]
     },
     {
       "id": "flip_flops",
@@ -124,7 +130,10 @@
       "attributeBonuses": {
         "speed": 0.08,
         "jump": 0.08
-      }
+      },
+      "zones": [
+        "feet"
+      ]
     },
     {
       "id": "ice_claws",
@@ -134,6 +143,9 @@
       "description": "Kein Rutschen auf Eis",
       "abilities": [
         "iceGrip"
+      ],
+      "zones": [
+        "feet"
       ]
     },
     {
@@ -144,7 +156,10 @@
       "description": "Ausdauer +20 %",
       "attributeBonuses": {
         "stamina": 0.2
-      }
+      },
+      "zones": [
+        "body"
+      ]
     },
     {
       "id": "aero_wings",
@@ -154,6 +169,9 @@
       "description": "Leertaste im Fall halten: langsam gleiten",
       "abilities": [
         "glide"
+      ],
+      "zones": [
+        "back"
       ]
     },
     {
@@ -162,7 +180,11 @@
       "slot": "body",
       "price": 900,
       "description": "Ein zusätzlicher Luftsprung je Bodenberührung",
-      "airJumps": 1
+      "airJumps": 1,
+      "zones": [
+        "back",
+        "neck"
+      ]
     },
     {
       "id": "eggshell_helmet",
@@ -170,7 +192,10 @@
       "slot": "head",
       "price": 400,
       "description": "Absorbiert den ersten gegnerischen Treffer im Rennen",
-      "absorbHits": 1
+      "absorbHits": 1,
+      "zones": [
+        "head"
+      ]
     },
     {
       "id": "headphones",
@@ -180,7 +205,10 @@
       "description": "Ausdauer +15 %",
       "attributeBonuses": {
         "stamina": 0.15
-      }
+      },
+      "zones": [
+        "head"
+      ]
     },
     {
       "id": "racing_glasses",
@@ -190,7 +218,10 @@
       "description": "Geschwindigkeit +10 %",
       "attributeBonuses": {
         "speed": 0.1
-      }
+      },
+      "zones": [
+        "face"
+      ]
     },
     {
       "id": "sweatband",
@@ -200,7 +231,10 @@
       "description": "Ausdauer +10 %",
       "attributeBonuses": {
         "stamina": 0.1
-      }
+      },
+      "zones": [
+        "head"
+      ]
     },
     {
       "id": "lucky_feather",
@@ -210,9 +244,123 @@
       "description": "Sprunghöhe +10 %",
       "attributeBonuses": {
         "jump": 0.1
-      }
+      },
+      "zones": [
+        "head"
+      ]
     }
   ],
+  "maxSpecialItemQuantity": 20,
+  "cosmetics": {
+    "colors": [
+      {
+        "id": "white",
+        "label": "Weiß",
+        "hex": "#fafafa"
+      },
+      {
+        "id": "gold",
+        "label": "Gold",
+        "hex": "#ffe082"
+      },
+      {
+        "id": "salmon",
+        "label": "Lachs",
+        "hex": "#ffab91"
+      },
+      {
+        "id": "lilac",
+        "label": "Lila",
+        "hex": "#b39ddb"
+      },
+      {
+        "id": "sky",
+        "label": "Himmelblau",
+        "hex": "#90caf9"
+      },
+      {
+        "id": "mint",
+        "label": "Minze",
+        "hex": "#a5d6a7"
+      },
+      {
+        "id": "pink",
+        "label": "Rosa",
+        "hex": "#f48fb1"
+      },
+      {
+        "id": "brown",
+        "label": "Braun",
+        "hex": "#bcaaa4"
+      },
+      {
+        "id": "orange",
+        "label": "Orange",
+        "hex": "#ffcc80"
+      },
+      {
+        "id": "teal",
+        "label": "Türkis",
+        "hex": "#80deea"
+      }
+    ],
+    "hairstyles": [
+      {
+        "id": "comb",
+        "label": "Klassischer Kamm"
+      },
+      {
+        "id": "mohawk",
+        "label": "Irokese"
+      },
+      {
+        "id": "curls",
+        "label": "Locken"
+      },
+      {
+        "id": "swoop",
+        "label": "Tolle"
+      },
+      {
+        "id": "bald",
+        "label": "Glatze"
+      }
+    ],
+    "accessories": [
+      {
+        "id": "bow_tie",
+        "label": "Fliege",
+        "zone": "neck"
+      },
+      {
+        "id": "scarf",
+        "label": "Schal",
+        "zone": "neck"
+      },
+      {
+        "id": "monocle",
+        "label": "Monokel",
+        "zone": "face"
+      },
+      {
+        "id": "sunglasses",
+        "label": "Sonnenbrille",
+        "zone": "face"
+      },
+      {
+        "id": "flower",
+        "label": "Blume",
+        "zone": "head"
+      },
+      {
+        "id": "party_hat",
+        "label": "Partyhut",
+        "zone": "head"
+      }
+    ],
+    "maxAccessories": 2,
+    "maxChickenNameLength": 24
+  },
   "specialItems": [
     {
       "id": "nitro",

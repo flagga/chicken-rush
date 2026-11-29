@@ -21,6 +21,13 @@ function toggleSound() {
   setSound(sound.value);
 }
 
+const TILES = [
+  { to: '/shop', title: '🛒 Shop', text: 'Ausrüstung und Spezialitems' },
+  { to: '/fitness', title: '🏋️ Fitnessstudio', text: 'Tempo, Sprungkraft, Ausdauer' },
+  { to: '/huhn', title: '🎨 Huhn gestalten', text: 'Name, Farbe, Frisur – gratis' },
+  { to: '/training', title: '🏃 Training', text: 'Build ausprobieren' },
+];
+
 const STATE_TEXT: Record<string, string> = {
   setup: 'Vorbereitung',
   questionnaire: 'Fragebogen-Phase',
@@ -68,10 +75,10 @@ const STATE_TEXT: Record<string, string> = {
         <div class="text-lg font-semibold">🏆 Rangliste</div>
         <div class="text-sm text-stone-600">Wer kennt die Kollegen am besten?</div>
       </RouterLink>
-      <div v-for="soon in ['🛒 Shop', '🏋️ Fitnessstudio', '🎨 Huhn gestalten', '🏃 Training']" :key="soon" class="rounded border border-dashed border-stone-300 p-4 text-stone-400">
-        <div class="text-lg font-semibold">{{ soon }}</div>
-        <div class="text-sm">kommt bald</div>
-      </div>
+      <RouterLink v-for="t in TILES" :key="t.to" :to="t.to" class="rounded border border-amber-300 bg-white p-4 hover:bg-amber-50">
+        <div class="text-lg font-semibold">{{ t.title }}</div>
+        <div class="text-sm text-stone-600">{{ t.text }}</div>
+      </RouterLink>
     </section>
 
     <section class="flex flex-wrap gap-3 text-sm">

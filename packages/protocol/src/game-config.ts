@@ -30,6 +30,11 @@ const AttributeDefinition = z.strictObject({
 
 const AttributeBonuses = z.partialRecord(AttributeId, fraction);
 
+/** Body zones for layering: functional equipment wins over a cosmetic accessory in the same zone. */
+export const VISUAL_ZONES = ['head', 'face', 'neck', 'body', 'feet', 'back'] as const;
+export const VisualZone = z.enum(VISUAL_ZONES);
+export type VisualZone = z.infer<typeof VisualZone>;
+
 /** Qualitative equipment abilities instead of percentage stats. */
 export const ABILITY_IDS = ['iceGrip', 'glide'] as const;
 export const AbilityId = z.enum(ABILITY_IDS);
@@ -47,6 +52,8 @@ const EquipmentItem = z.strictObject({
   /** Number of opponent hits absorbed per race (Eierschalenhelm). */
   absorbHits: z.int().min(0).max(1).default(0),
   abilities: z.array(AbilityId).default([]),
+  /** Where the item is drawn on the chicken. */
+  zones: z.array(VisualZone).min(1),
 });
 
 const SpecialEffect = z.discriminatedUnion('type', [
@@ -73,6 +80,14 @@ const SpecialItem = z.strictObject({
   category: z.enum(['offensive', 'defensive', 'mobility']),
   description: z.string().min(1),
   effect: SpecialEffect,
+});
+
+const Cosmetics = z.strictObject({
+  colors: z.array(z.strictObject({ id, label: z.string().min(1), hex: z.string().regex(/^#[0-9a-f]{6}$/) })).min(1),
+  hairstyles: z.array(z.strictObject({ id, label: z.string().min(1) })).min(1),
+  accessories: z.array(z.strictObject({ id, label: z.string().min(1), zone: VisualZone })),
+  maxAccessories: z.int().min(0),
+  maxChickenNameLength: z.int().min(1).max(40),
 });
 
 const Physics = z.strictObject({
@@ -152,6 +167,9 @@ export const GameConfigSchema = z
       startGhostSeconds: seconds,
     }),
     equipment: z.array(EquipmentItem).min(1),
+    /** Max units of one special item a player may own (only a sanity limit; the budget is the real limit). */
+    maxSpecialItemQuantity: z.int().min(1),
+    cosmetics: Cosmetics,
     specialItems: z.array(SpecialItem).min(1),
   })
   .superRefine((cfg, ctx) => {

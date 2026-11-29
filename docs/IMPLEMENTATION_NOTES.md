@@ -7,8 +7,17 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 - **M0** Monorepo, Docker Compose (Caddy → FrankenPHP/Laravel, Node/Colyseus), SQLite-Volume, Healthchecks, gemeinsame Schemata, CI-Workflow. Offen: CI-Anbieter bestätigen (GitHub-Actions-Datei liegt vor).
   Verifiziert am 2026-11-28 mit `docker compose up`: SPA über HTTPS (Caddy-interne CA), `/api/health` und `/game/health` mit identischem Config-Hash, Colyseus-Matchmaking und WSS-Handshake über `/game`, SQLite-Daten nach `down`/`up` erhalten, `/api`-Antworten mit `Cache-Control: no-store`.
 - **Deployment** Ein Image für alles (`infra/docker/app.Dockerfile`), Port 8080, HTTP; Anleitung in DEPLOYMENT_MITTWALD.md. Lokal verifiziert am 2026-11-29: leeres Volume ohne Secrets → healthy, Secrets generiert und nach Neustart unverändert, WebSocket über `/game`, stirbt ein Prozess, beendet sich der Container (Exit 1), `docker stop` → Exit 0. Offen: WebSocket durch den mittwald-Ingress (in deren Doku nicht beschrieben).
+- **M5** Shop, Fitness, Editor, Training – siehe unten.
 - **M3/M4** Event, Login, Fragebogen, Quiz, Coins – siehe unten.
 - **M1** Solo-Physik in `packages/game-core`, Phaser-Sandbox unter `/sandbox`, Teststrecke `levels/test-track.json`.
+
+## M5 – Shop, Fitnessstudio, Huhn-Editor, Training (Stand 2026-11-29)
+
+**Umgesetzt:** Shop mit vollständigem Katalog (Ausrüstung je 1×, Spezialitems bis 20×), Kaufen, Zurückgeben zum gezahlten Preis (angelegte Teile nur mit ausdrücklichem Ablegen), Anlegen/Ablegen pro Slot, Vorschau der Wertänderung. Fitnessstudio: 3 Attribute × 10 Stufen nach Preisleiter, nur die letzte Stufe zurückgebbar, Hinweis wenn die +35-%-Grenze erreicht ist. Editor: Hühnername, 10 Farben, 5 Frisuren, bis zu 2 Accessoires, Live-Vorschau mit sichtbarer Ausrüstung; Ausrüstung verdeckt Kosmetik in derselben Körperzone. Training: dieselbe Rennwelt wie auf dem Server lokal, mit echtem Build, Kopie der Spezialitems und grauen Dummy-Hühnern; nichts wird verbraucht, keine Coins. Alle Geldaktionen tragen einen Idempotenz-Schlüssel; Bereit, Pause und Rennstart sperren den Build.
+
+**Verifiziert:** 9 weitere PHP-Tests (exakte Preise, nie negativ, keine Preisvorgabe durch den Client, Mengen-/Slot-Grenzen, volle Rückerstattung, Preisleiter, nur letzte Stufe zurück, Sperren, Idempotenz, Kosmetik-Validierung). Browser: Quiz → 1.500 Coins, Turbo-Treter + 2 Eier + 2 Sprungstufen → genau 50 Coins übrig, Editor speichert, Training verbraucht nur die Kopie.
+
+**Vorläufig:** Kosmetik-Katalog (Farben, Frisuren, Accessoires) und Platzhalter-Grafik für Ausrüstung bis M7; Trainingsstrecke ist vorerst die M1-Teststrecke.
 
 ## M3 + M4 – Event, Login, Fragebogen, Quiz, Coins (Stand 2026-11-29)
 

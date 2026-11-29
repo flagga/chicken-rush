@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\LoadoutController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\QuizController;
 use Illuminate\Support\Facades\Route;
@@ -18,6 +19,13 @@ Route::middleware('player')->group(function () {
     Route::get('/quiz', [QuizController::class, 'rounds']);
     Route::post('/quiz/questions/{question}/submit', [QuizController::class, 'submit'])->whereNumber('question');
     Route::get('/leaderboard/quiz', [QuizController::class, 'leaderboard']);
+    Route::get('/loadout', [LoadoutController::class, 'show']);
+    Route::post('/shop/buy', [LoadoutController::class, 'buy']);
+    Route::post('/shop/sell', [LoadoutController::class, 'sell']);
+    Route::put('/equipment/{slot}', [LoadoutController::class, 'equip'])->whereIn('slot', ['head', 'body', 'shoes', 'accessory']);
+    Route::post('/training/{attribute}/upgrade', [LoadoutController::class, 'upgrade'])->whereAlpha('attribute');
+    Route::post('/training/{attribute}/refund', [LoadoutController::class, 'refund'])->whereAlpha('attribute');
+    Route::put('/chicken', [LoadoutController::class, 'profile']);
 });
 
 Route::prefix('admin')->group(function () {
