@@ -8,23 +8,33 @@ Ein einziges Image (`infra/docker/app.Dockerfile`, Target `prod`) enthält SPA, 
 | `/api/*`, `/up` | Laravel |
 | `/game/*` | Colyseus (HTTP-Matchmaking + WebSocket) |
 
-## 1. Image bauen (linux/amd64)
+## 1. Image bauen und veröffentlichen (GitHub Container Registry)
 
-mittwald-Container laufen auf `linux/amd64`. Auf einem Mac mit Apple Silicon daher mit Plattform bauen:
+mittwald-Container laufen auf `linux/amd64`; das Skript baut dafür (auf Apple Silicon per Emulation) und pusht nach `ghcr.io`.
+
+Einmalig:
+
+1. Auf GitHub ein Token anlegen: *Settings → Developer settings → Personal access tokens (classic)*, Scope **`write:packages`**.
+2. Anmelden (das Token wird als Passwort abgefragt, nicht in die Shell-History tippen):
+   ```sh
+   docker login ghcr.io -u <github-user>
+   ```
+
+Veröffentlichen (Tag = aktueller Commit):
 
 ```sh
-VERSION=$(git rev-parse --short HEAD)
-docker buildx build --platform linux/amd64 -f infra/docker/app.Dockerfile --target prod \
-  --build-arg VERSION=$VERSION -t <registry>/chicken-rush:$VERSION --push .
+scripts/publish-image.sh <github-user-oder-org>
 ```
 
-`<registry>` ist eine Registry, auf die mittwald zugreifen kann (z. B. GitHub Container Registry, Docker Hub oder eine eigene `mittwald/registry`-Instanz). Private Registries werden im mStudio-Projekt unter „Registries“ bzw. mit `mw registry create` hinterlegt.
+Nach dem **ersten** Push ist das Paket privat. Öffentlich stellen: GitHub → Profil/Org → *Packages* → `chicken-rush` → *Package settings* → *Change visibility* → **Public**. Danach kann mittwald ohne Zugangsdaten ziehen.
+
+> Das Image enthält den kompletten Programmcode, Level und Spielkonfiguration, aber keine Secrets, keine Teilnehmerdaten und nicht die Spezifikationen aus `docs/`. Öffentlich heißt: jeder kann es herunterladen und den Code lesen.
 
 ## 2. Stack anlegen
 
 ```sh
 cd deploy/mittwald
-IMAGE=<registry>/chicken-rush:$VERSION APP_URL=https://<domain> mw stack deploy
+IMAGE=ghcr.io/<github-user>/chicken-rush:<version> APP_URL=https://<domain> mw stack deploy
 ```
 
 Danach die Domain auf den Container-Port legen (Container-ID aus `mw container list`):
