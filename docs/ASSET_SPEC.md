@@ -230,7 +230,7 @@ Animationen entstehen im Spiel aus Drehung, Verschiebung und Skalierung der Teil
 
 Feinabstimmung (Timing, Winkel) erfolgt in `assets/chicken/animations.json` und wird in der Asset-Vorschau geprüft.
 
-## 6. Weitere Grafiken (Entwurf, wird mit M7 konkretisiert)
+## 6. Weitere Grafiken
 
 ### 6.1 Maßstab der Spielwelt
 
@@ -238,20 +238,7 @@ Feinabstimmung (Timing, Winkel) erfolgt in `assets/chicken/animations.json` und 
 
 ### 6.2 Umgebung je Welt
 
-Welten in Reihenfolge: Büro-Prolog (Cyberhouse), Hühnerstall, Aquarium, Weltall, Freistadt (Altstadt, Stadtmauer, Linzertor, Dächer), Superhelden-Comicstadt, Hühnerstall-Finale.
-
-| Asset | Vorgabe |
-|---|---|
-| Plattformen | dreiteilig je Welt: `platform_<welt>_left/mid/right.png`, Höhe 32 oder 48 px, Mittelstück nahtlos kachelbar (64 px breit) |
-| Einweg-Plattformen | `plank_<welt>_left/mid/right.png`, Höhe 16 px |
-| Bewegliche Plattform | `moving_<welt>.png`, 120 × 16 px (Standard) |
-| Hindernisse | `hazard_spikes_<welt>.png` (40 × 16 Trefferbereich), `hazard_saw.png` (30 × 30), Wasser/Laser je Welt |
-| Böden/Wände | kachelbar 64 × 64 px je Welt |
-| Checkpoint | `checkpoint_flag_idle.png` / `checkpoint_flag_active.png`, ca. 40 × 120 px |
-| Ziel | `finish_gate.png`, ca. 80 × 160 px |
-| Hintergründe | je Welt 3 Parallax-Ebenen `bg_<welt>_far/mid/near.png`, 1920 × 1080 px, **horizontal nahtlos kachelbar** |
-| Deko-Props | frei (Bürogegenstände, Heuballen, Fische, Planeten, Häuser …), transparente PNGs in Spielgröße |
-| Übergänge | Übergangsmotive zwischen den Welten laut GAME_DESIGN §8 (z. B. Blasentunnel Aquarium → Weltall) |
+Kacheln, Plattformen, Hindernisse, Hintergründe, Deko und Übergänge der Strecke: siehe **[LEVEL_ART_SPEC.md](LEVEL_ART_SPEC.md)**.
 
 ### 6.3 Spezialitems (Icons für Shop und Renn-HUD)
 
