@@ -95,6 +95,10 @@
           "oneWay": {
             "default": false,
             "type": "boolean"
+          },
+          "look": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
           }
         },
         "required": [
@@ -454,6 +458,18 @@
           },
           "label": {
             "type": "string"
+          },
+          "layer": {
+            "default": "back",
+            "type": "string",
+            "enum": [
+              "back",
+              "front"
+            ]
+          },
+          "flipX": {
+            "default": false,
+            "type": "boolean"
           }
         },
         "required": [
@@ -462,6 +478,40 @@
           "w",
           "h",
           "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "regions": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$"
+          },
+          "world": {
+            "type": "string",
+            "pattern": "^[a-z]+$"
+          },
+          "x": {
+            "type": "number"
+          },
+          "w": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "horizon": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "world",
+          "x",
+          "w"
         ],
         "additionalProperties": false
       }

@@ -5,7 +5,8 @@ import type { RaceEvent } from '@chicken-rush/game-core';
 import { DEFAULT_APPEARANCE, type Appearance } from './appearance';
 import { KeyboardInput } from './keyboard';
 import type { RaceConnection } from './net/RaceConnection';
-import { ChickenView, chickenColor, drawCheckpoints, drawDynamic, drawStaticLevel, type ChickenLook } from './render';
+import { ChickenView, chickenColor, type ChickenLook } from './render';
+import { LevelView, preloadLevelArt } from './level/LevelView';
 
 const has = (flags: number, f: number) => (flags & f) !== 0;
 const BLOCKED_BY: Record<string, string> = { bubble: 'Schutzblase', shield: 'Schild', helmet: 'Eierschalenhelm', protection: 'Schutzphase' };
@@ -32,8 +33,7 @@ export class RaceScene extends Phaser.Scene {
   private bananas = new Map<number, Phaser.GameObjects.Ellipse>();
   private parachute!: Phaser.GameObjects.Arc;
   private camTarget!: Phaser.GameObjects.Zone;
-  private dynamic!: Phaser.GameObjects.Graphics;
-  private checkpointGfx!: Phaser.GameObjects.Graphics;
+  private levelView!: LevelView;
   private hud!: Phaser.GameObjects.Text;
   private staminaBar!: Phaser.GameObjects.Graphics;
   private banner!: Phaser.GameObjects.Text;
@@ -50,6 +50,7 @@ export class RaceScene extends Phaser.Scene {
 
   preload(): void {
     preloadChickenAtlas(this);
+    preloadLevelArt(this);
   }
 
   init(data: { conn: RaceConnection }): void {
@@ -67,9 +68,7 @@ export class RaceScene extends Phaser.Scene {
     const level = this.conn.ctx.level;
     this.cameras.main.setBounds(0, 0, level.level.bounds.width, level.level.bounds.height);
     this.cameras.main.setBackgroundColor('#bfe6ff');
-    drawStaticLevel(this, level);
-    this.checkpointGfx = this.add.graphics();
-    this.dynamic = this.add.graphics();
+    this.levelView = new LevelView(this, level);
     const you = this.conn.you;
     if (you) {
       const dev = !this.conn.appearanceOf(you);
@@ -152,7 +151,7 @@ export class RaceScene extends Phaser.Scene {
       const feetY = p.y + conn.renderOffset.y + ch;
       this.me.update({ feetX, feetY, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, sprinting: p.sprinting, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished', bubble: (c?.bubble ?? 0) > 0, shield: (c?.shield ?? 0) > 0, knockback: (c?.knockback ?? 0) > 0 }, dt);
       this.parachute.setVisible((c?.parachute ?? 0) > 0).setPosition(feetX, feetY - 58);
-      drawCheckpoints(this.checkpointGfx, conn.ctx.level, p.checkpoint);
+      this.levelView.setCheckpoints(p.checkpoint);
       if (p.status !== 'finished') {
         const ratio = Math.min(1.6, Math.abs(p.vx) / conn.ctx.stats.speed);
         this.lookAhead = Phaser.Math.Linear(this.lookAhead, p.facing * 140 * Math.min(1, ratio + 0.3), Math.min(1, dt * 2.5));
@@ -224,7 +223,7 @@ export class RaceScene extends Phaser.Scene {
     this.syncShapes(this.eggs, conn.projectiles(), (e) => this.add.circle(e.x, e.y, 6, 0xfff8e1).setStrokeStyle(2, 0x8d6e63).setDepth(7));
     this.syncShapes(this.bananas, conn.traps(), (t) => this.add.ellipse(t.x, t.y + 6, 24, 10, 0xffeb3b).setStrokeStyle(2, 0x9e9d24).setDepth(4));
 
-    drawDynamic(this.dynamic, conn.ctx.level, this.nowTick() / this.rate);
+    this.levelView.update(this.nowTick() / this.rate);
     this.drawFeathers();
     this.drawHud();
   }

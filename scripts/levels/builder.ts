@@ -1,0 +1,170 @@
+/**
+ * Small authoring API for the race track: everything is placed on the 32 px tile grid (LEVEL_ART_SPEC.md), sizes of
+ * object blocks and deco come from the art rules / delivered PNGs, so level data and art cannot drift apart.
+ * Coordinates are tiles: `tx` from the left, `ty` from the top; a "floor" row is the walkable top surface.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { ART_SCALE, OBJECT_BLOCKS, TILE, WORLD_PIECES, type LevelInput } from '../../packages/protocol/src/index.ts';
+
+type Motion = { path: Array<{ x: number; y: number }>; period: number; mode?: 'pingpong' | 'loop'; phase?: number };
+type Solid = LevelInput['solids'][number];
+
+const artDir = new URL('../../assets/level/', import.meta.url);
+const px = (tiles: number) => tiles * TILE;
+/** Feet are on the floor; the progress path runs through the body. */
+const BODY = 18;
+
+/** PNG size from the header, so deco keeps its delivered proportions (world px = PNG / 2). */
+function decoSize(kind: string): { w: number; h: number } {
+  const world = kind.split('_')[0]!;
+  const file = new URL(`${world}/${kind}.png`, artDir);
+  if (!existsSync(file)) throw new Error(`deco ${kind}: ${world}/${kind}.png not delivered`);
+  const head = readFileSync(file).subarray(16, 24);
+  return { w: head.readUInt32BE(0) / ART_SCALE, h: head.readUInt32BE(4) / ART_SCALE };
+}
+
+export class LevelBuilder {
+  private readonly solids: Solid[] = [];
+  private readonly level: LevelInput;
+  private n = 0;
+
+  constructor(opts: { id: string; name: string; kind: 'race' | 'training'; widthTiles: number; heightTiles: number; spawn: { tx: number; floor: number } }) {
+    this.level = {
+      id: opts.id,
+      version: 1,
+      name: opts.name,
+      kind: opts.kind,
+      bounds: { width: px(opts.widthTiles), height: px(opts.heightTiles) },
+      spawn: { x: px(opts.spawn.tx), y: px(opts.spawn.floor) },
+      solids: this.solids,
+      movingPlatforms: [],
+      hazards: [],
+      checkpoints: [],
+      finish: { x: 0, y: 0, w: 1, h: 1 },
+      progressPath: [],
+      zones: [],
+      decorations: [],
+      regions: [],
+    };
+  }
+
+  private id(prefix: string): string {
+    return `${prefix}-${++this.n}`;
+  }
+
+  /** World skin for a stretch of track; the backgrounds' bottom edge sits two rows below the floor row `floor`. */
+  region(world: string, tx: number, tw: number, floor: number): this {
+    this.level.regions!.push({ id: this.id(world), world, x: px(tx), w: px(tw), horizon: px(floor + 2) });
+    return this;
+  }
+
+  /** Solid ground block drawn with the world's tiles; at least 2×2 tiles so all nine tile kinds fit. */
+  ground(tx: number, floor: number, tw: number, th: number, surface?: { kind: 'ice' } | { kind: 'conveyor'; speed: number }): this {
+    if (tw < 2 || th < 2) throw new Error(`ground at ${tx}/${floor}: at least 2×2 tiles`);
+    this.solids.push({
+      x: px(tx),
+      y: px(floor),
+      w: px(tw),
+      h: px(th),
+      ...(surface?.kind === 'ice' ? { surface: 'ice' as const } : {}),
+      ...(surface?.kind === 'conveyor' ? { surface: 'conveyor' as const, conveyorSpeed: surface.speed } : {}),
+    });
+    return this;
+  }
+
+  /** Ground from `floor` down to the bottom of the level. */
+  floor(tx: number, tw: number, floor: number): this {
+    return this.ground(tx, floor, tw, this.level.bounds.height / TILE - floor);
+  }
+
+  /** One-way plank (16 px collision) with its top on row `floor`; at least 3 tiles (two ends + middle). */
+  plank(tx: number, floor: number, tw: number): this {
+    if (tw < 3) throw new Error(`plank at ${tx}/${floor}: at least 3 tiles`);
+    this.solids.push({ x: px(tx), y: px(floor), w: px(tw), h: 16, oneWay: true });
+    return this;
+  }
+
+  /** Object block standing on row `floor` (its size is fixed by the art rules). */
+  object(look: keyof typeof OBJECT_BLOCKS & string, tx: number, floor: number): this {
+    const s = OBJECT_BLOCKS[look]!;
+    this.solids.push({ x: px(tx), y: px(floor) - s.h, w: s.w, h: s.h, look });
+    return this;
+  }
+
+  /** Row of spikes lying on row `floor`. */
+  spikes(tx: number, floor: number, count: number): this {
+    const s = WORLD_PIECES.spikes;
+    this.level.hazards!.push({ id: this.id('spikes'), x: px(tx), y: px(floor) - s.h, w: s.w * count, h: s.h, kind: 'spikes' });
+    return this;
+  }
+
+  /** Saw with its centre at tile (tx, ty); the motion path is in tiles relative to that. */
+  saw(tx: number, ty: number, motion?: Motion): this {
+    const s = WORLD_PIECES.saw;
+    this.level.hazards!.push({
+      id: this.id('saw'),
+      x: px(tx) - s.w / 2,
+      y: px(ty) - s.h / 2,
+      w: s.w,
+      h: s.h,
+      kind: 'saw',
+      ...(motion ? { motion: { ...motion, path: motion.path.map((p) => ({ x: px(p.x), y: px(p.y) })) } } : {}),
+    });
+    return this;
+  }
+
+  water(tx: number, ty: number, tw: number, th: number): this {
+    this.level.hazards!.push({ id: this.id('water'), x: px(tx), y: px(ty), w: px(tw), h: px(th), kind: 'water' });
+    return this;
+  }
+
+  /** Moving platform (fixed art size 128×32, 16 px collision) with its top on row `floor`; path in tiles. */
+  moving(tx: number, floor: number, motion: Motion): this {
+    this.level.movingPlatforms!.push({
+      id: this.id('moving'),
+      x: px(tx),
+      y: px(floor),
+      w: WORLD_PIECES.moving.w,
+      h: 16,
+      motion: { ...motion, path: motion.path.map((p) => ({ x: px(p.x), y: px(p.y) })) },
+    });
+    return this;
+  }
+
+  /** Mandatory checkpoint: a trigger column from row `top` to `bottom`, respawn on row `floor`. */
+  checkpoint(tx: number, top: number, bottom: number, floor: number): this {
+    const order = this.level.checkpoints.length + 1;
+    this.level.checkpoints.push({ id: `cp-${order}`, order, x: px(tx), y: px(top), w: 40, h: px(bottom - top), spawn: { x: px(tx) + 40, y: px(floor) } });
+    return this;
+  }
+
+  finish(tx: number, floor: number): this {
+    this.level.finish = { x: px(tx), y: px(floor) - 192, w: 64, h: 192 };
+    return this;
+  }
+
+  /** Deco standing on row `floor` (or hanging from it with `hang`), size from the delivered PNG. */
+  deco(kind: string, tx: number, floor: number, opts: { layer?: 'back' | 'front'; flipX?: boolean; dx?: number; dy?: number; hang?: boolean } = {}): this {
+    const s = decoSize(kind);
+    this.level.decorations!.push({
+      kind,
+      x: px(tx) + (opts.dx ?? 0),
+      y: (opts.hang ? px(floor) : px(floor) - s.h) + (opts.dy ?? 0),
+      w: s.w,
+      h: s.h,
+      ...(opts.layer ? { layer: opts.layer } : {}),
+      ...(opts.flipX ? { flipX: true } : {}),
+    });
+    return this;
+  }
+
+  /** Standard route for progress/DNF ranking, as (tile x, floor row) points. */
+  path(points: Array<[number, number]>): this {
+    this.level.progressPath = points.map(([tx, floor]) => ({ x: px(tx), y: px(floor) - BODY }));
+    return this;
+  }
+
+  build(): LevelInput {
+    return this.level;
+  }
+}

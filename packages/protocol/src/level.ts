@@ -28,6 +28,8 @@ const Solid = z.strictObject({
   conveyorSpeed: z.number().default(0),
   /** Jump-through platform: collides only when landing from above. */
   oneWay: z.boolean().default(false),
+  /** Drawn as one object image (e.g. "stall_haybale") instead of the world's ground tiles; purely visual. */
+  look: z.string().regex(/^[a-z0-9_]+$/).optional(),
 });
 
 const MovingPlatform = z.strictObject({ id, ...rect, motion: Motion });
@@ -56,8 +58,22 @@ const PhysicsZone = z.strictObject({
 
 const Decoration = z.strictObject({
   ...rect,
+  /** "label" for a text, otherwise the art name (e.g. "stall_deco_lantern"). */
   kind: z.string(),
   label: z.string().optional(),
+  /** Behind the chickens (default) or in front of them. */
+  layer: z.enum(['back', 'front']).default('back'),
+  flipX: z.boolean().default(false),
+});
+
+/** Horizontal stretch of the track drawn in one world's art (ground tiles, backgrounds, hazards). Visual only. */
+const Region = z.strictObject({
+  id,
+  world: z.string().regex(/^[a-z]+$/),
+  x: z.number(),
+  w: size,
+  /** World y the bottom of the background art lines up with (just below the main floor), for vertical parallax. */
+  horizon: z.number().optional(),
 });
 
 export const LevelSchema = z
@@ -78,6 +94,7 @@ export const LevelSchema = z
     progressPath: z.array(point).min(2),
     zones: z.array(PhysicsZone).default([]),
     decorations: z.array(Decoration).default([]),
+    regions: z.array(Region).default([]),
   })
   .superRefine((lvl, ctx) => {
     lvl.checkpoints.forEach((cp, i) => {
@@ -85,7 +102,7 @@ export const LevelSchema = z
         ctx.addIssue({ code: 'custom', path: ['checkpoints', i, 'order'], message: 'checkpoint orders must be 1..n in array order' });
       }
     });
-    const ids = [...lvl.movingPlatforms, ...lvl.hazards, ...lvl.checkpoints, ...lvl.zones].map((e) => e.id);
+    const ids = [...lvl.movingPlatforms, ...lvl.hazards, ...lvl.checkpoints, ...lvl.zones, ...lvl.regions].map((e) => e.id);
     const dup = ids.find((v, i) => ids.indexOf(v) !== i);
     if (dup) ctx.addIssue({ code: 'custom', path: [], message: `duplicate entity id ${dup}` });
     const inBounds = (p: { x: number; y: number }) => p.x >= 0 && p.y >= 0 && p.x <= lvl.bounds.width && p.y <= lvl.bounds.height;
@@ -102,6 +119,8 @@ export type MovingPlatform = Level['movingPlatforms'][number];
 export type Hazard = Level['hazards'][number];
 export type Checkpoint = Level['checkpoints'][number];
 export type PhysicsZone = Level['zones'][number];
+export type Decoration = Level['decorations'][number];
+export type TrackRegion = Level['regions'][number];
 
 export function parseLevel(data: unknown): Level {
   return LevelSchema.parse(data);

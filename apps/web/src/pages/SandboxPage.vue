@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { ATTRIBUTE_IDS, EQUIPMENT_SLOTS, type AttributeId, type EquipmentSlot } from '@chicken-rush/protocol';
 import { computeEffectiveStats, type SimContext } from '@chicken-rush/game-core';
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
-import { gameConfig, testTrack } from '../game/data';
+import { gameConfig, levels } from '../game/data';
 import { TrackScene } from '../game/TrackScene';
 
 /** Developer sandbox for M1: tune a build and feel its effect on the shared physics. Not the final training screen. */
@@ -20,11 +20,12 @@ const stats = computed(() =>
 const label = (a: AttributeId) => gameConfig.attributes.list.find((x) => x.id === a)!.label;
 const pct = (n: number) => `+${Math.round(n * 100)} %`;
 
+const levelId = ref(new URLSearchParams(location.search).get('level') ?? 'stall');
 const host = ref<HTMLDivElement>();
 let game: Phaser.Game | undefined;
 
 function context(): SimContext {
-  return { config: gameConfig, level: testTrack, stats: stats.value };
+  return { config: gameConfig, level: levels.get(levelId.value) ?? levels.values().next().value!, stats: stats.value };
 }
 
 onMounted(() => {
@@ -37,9 +38,16 @@ onMounted(() => {
     disableContextMenu: true,
   });
   game.scene.add('track', TrackScene, true, { ctx: context() });
+  // Dev aid for automated screenshots: lets a test place the chicken anywhere.
+  if (import.meta.env.DEV) (window as unknown as { __game?: Phaser.Game }).__game = game;
 });
 
 watch(stats, () => (game?.scene.getScene('track') as TrackScene | null)?.setContext(context()));
+// A different level needs a fresh scene (static art, camera bounds).
+watch(levelId, (id) => {
+  history.replaceState(null, '', `?level=${id}`);
+  game?.scene.getScene('track')?.scene.restart({ ctx: context() });
+});
 
 onUnmounted(() => game?.destroy(true));
 </script>
@@ -54,6 +62,12 @@ onUnmounted(() => game?.destroy(true));
     </section>
 
     <aside class="w-full shrink-0 space-y-4 lg:w-80">
+      <label class="block rounded border border-amber-200 bg-white p-3 text-sm">
+        <span class="font-semibold">Strecke</span>
+        <select v-model="levelId" class="mt-1 w-full rounded border px-1">
+          <option v-for="[id, l] in levels" :key="id" :value="id">{{ l.level.name }}</option>
+        </select>
+      </label>
       <div class="rounded border border-amber-200 bg-white p-3">
         <h2 class="mb-2 font-semibold">Training</h2>
         <div v-for="a in ATTRIBUTE_IDS" :key="a" class="mb-1 flex items-center justify-between gap-2 text-sm">

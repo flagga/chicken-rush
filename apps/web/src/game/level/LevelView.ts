@@ -1,0 +1,371 @@
+import Phaser from 'phaser';
+import { movedRect, type CompiledLevel } from '@chicken-rush/game-core';
+import { ART_SCALE, BACKGROUND_LAYERS, COMMON_ART, TILE, WORLD_PIECES, type Hazard, type LevelArtManifest, type MovingPlatform, type Solid } from '@chicken-rush/protocol';
+
+/**
+ * Draws a level from the delivered track art (docs/LEVEL_ART_SPEC.md): ground tiles, planks, object blocks, hazards,
+ * moving platforms, deco and parallax backgrounds per world region. Whatever has no art yet falls back to flat
+ * placeholder shapes of the same size, so every world stays playable while the art is being made.
+ * Purely visual: collision always comes from the level data in game-core.
+ */
+
+const MANIFEST = 'level-art';
+const key = (folder: string) => `level:${folder}`;
+const bgKey = (folder: string, layer: string) => `level:${folder}:bg:${layer}`;
+
+export const LEVEL_COLORS = {
+  ground: 0x8d6e63,
+  grass: 0x7cb342,
+  ice: 0xb3e5fc,
+  conveyor: 0x546e7a,
+  plank: 0xc28e5c,
+  moving: 0xff9800,
+  hazard: 0xe53935,
+  water: 0x4fc3f7,
+  object: 0xbcaaa4,
+  checkpoint: 0xffeb3b,
+  checkpointDone: 0x66bb6a,
+};
+
+const DEPTH = { bgFar: -30, bgMid: -29, bgNear: -28, haze: -27, decoBack: -5, terrain: 0, overlay: 1, dynamic: 2, checkpoint: 3, decoFront: 7 };
+/** Horizontal scroll factor and how strongly a layer follows the floor line vertically (1 = fixed to the world). */
+const PARALLAX: Record<string, { x: number; y: number }> = { far: { x: 0.08, y: 0 }, mid: { x: 0.25, y: 0.55 }, near: { x: 0.5, y: 0.85 } };
+/** Light veil between backgrounds and the play layer, so platforms read clearly against busy scenery. */
+const HAZE = { color: 0xfff8f0, alpha: 0.28 };
+/** Distance over which the backgrounds of neighbouring regions cross-fade (world px). */
+const FADE = 640;
+
+/** Queues the art manifest and everything it lists (atlases per world, backgrounds). Call from `preload()`. */
+export function preloadLevelArt(scene: Phaser.Scene): void {
+  const queue = (m: LevelArtManifest) => {
+    for (const [folder, f] of Object.entries(m.folders)) {
+      if (f.frames.length && !scene.textures.exists(key(folder))) scene.load.atlas(key(folder), `/art/level/${folder}.png`, `/art/level/${folder}.json`);
+      for (const layer of f.backgrounds) if (!scene.textures.exists(bgKey(folder, layer))) scene.load.image(bgKey(folder, layer), `/art/level/${folder}_bg_${layer}.png`);
+    }
+  };
+  if (scene.cache.json.exists(MANIFEST)) return queue(scene.cache.json.get(MANIFEST) as LevelArtManifest);
+  scene.load.json(MANIFEST, '/art/level/manifest.json');
+  scene.load.once(`filecomplete-json-${MANIFEST}`, (_k: string, _t: string, data: LevelArtManifest) => queue(data));
+}
+
+/** Deterministic per-tile choice of art variants, so the look does not change between visits. */
+const hash = (a: number, b: number) => ((a * 73856093) ^ (b * 19349663)) >>> 0;
+
+interface Mover {
+  item: MovingPlatform | Hazard;
+  view: Phaser.GameObjects.Image | Phaser.GameObjects.Container;
+  spin: boolean;
+}
+
+export class LevelView {
+  private readonly level;
+  private readonly placeholderStatic: Phaser.GameObjects.Graphics;
+  /** Placeholder surfaces (ice, conveyor, water) above the ground tiles. */
+  private readonly placeholderOverlay: Phaser.GameObjects.Graphics;
+  private readonly placeholderDynamic: Phaser.GameObjects.Graphics;
+  private readonly checkpointGfx: Phaser.GameObjects.Graphics;
+  private readonly movers: Mover[] = [];
+  private readonly placeholderMovers: Array<MovingPlatform | Hazard> = [];
+  private readonly checkpointFlags: Array<{ idle: Phaser.GameObjects.Image; active: Phaser.GameObjects.Image }> = [];
+  private readonly backgrounds: Array<{ x: number; w: number; horizon: number; layers: Array<{ sprite: Phaser.GameObjects.TileSprite; layer: string }> }> = [];
+  private reached = -1;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    compiled: CompiledLevel,
+  ) {
+    this.level = compiled.level;
+    this.placeholderStatic = scene.add.graphics().setDepth(DEPTH.terrain);
+    this.placeholderOverlay = scene.add.graphics().setDepth(DEPTH.overlay);
+    this.placeholderDynamic = scene.add.graphics().setDepth(DEPTH.dynamic);
+    this.checkpointGfx = scene.add.graphics().setDepth(DEPTH.checkpoint);
+    this.ensureAnimations();
+    this.buildBackgrounds();
+    for (const s of this.level.solids) this.buildSolid(s);
+    for (const mp of this.level.movingPlatforms) this.buildMoving(mp);
+    for (const hz of this.level.hazards) this.buildHazard(hz);
+    this.buildDecorations();
+    this.buildFinish();
+    this.buildCheckpoints();
+  }
+
+  // ---- art lookup
+
+  /** World of the region covering `x` (nearest region if none covers it), or null when the level has no regions. */
+  private worldAt(x: number): string | null {
+    const regions = this.level.regions;
+    if (!regions.length) return null;
+    const inside = regions.find((r) => x >= r.x && x < r.x + r.w);
+    if (inside) return inside.world;
+    return [...regions].sort((a, b) => Math.min(Math.abs(x - a.x), Math.abs(x - a.x - a.w)) - Math.min(Math.abs(x - b.x), Math.abs(x - b.x - b.w)))[0]!.world;
+  }
+
+  private has(folder: string | null, name: string): boolean {
+    return !!folder && this.scene.textures.exists(key(folder)) && this.scene.textures.get(key(folder)).has(name);
+  }
+
+  /** Art image at world position (top-left), 2× art shown at world scale; optional exact display size. */
+  private image(folder: string, name: string, x: number, y: number, depth: number, size?: { w: number; h: number }) {
+    const img = this.scene.add.image(x, y, key(folder), name).setOrigin(0, 0).setDepth(depth);
+    if (size) img.setDisplaySize(size.w, size.h);
+    else img.setScale(1 / ART_SCALE);
+    return img;
+  }
+
+  private ensureAnimations(): void {
+    const anims = this.scene.anims;
+    const frames = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => ({ key: key(COMMON_ART), frame: `${prefix}_${i + 1}` }));
+    if (!anims.exists('level-conveyor') && this.has(COMMON_ART, 'conveyor_mid_1')) anims.create({ key: 'level-conveyor', frames: frames('conveyor_mid', 4), frameRate: 8, repeat: -1 });
+    if (!anims.exists('level-water') && this.has(COMMON_ART, 'water_top_1')) anims.create({ key: 'level-water', frames: frames('water_top', 4), frameRate: 8, repeat: -1 });
+    if (!anims.exists('level-laser') && this.has(COMMON_ART, 'laser_beam_1')) anims.create({ key: 'level-laser', frames: frames('laser_beam', 3), frameRate: 12, repeat: -1 });
+  }
+
+  // ---- static parts
+
+  private buildBackgrounds(): void {
+    const { width, height } = this.scene.scale;
+    for (const r of this.level.regions) {
+      const layers = BACKGROUND_LAYERS.filter((l) => this.scene.textures.exists(bgKey(r.world, l))).map((layer) => {
+        const depth = layer === 'far' ? DEPTH.bgFar : layer === 'mid' ? DEPTH.bgMid : DEPTH.bgNear;
+        const sprite = this.scene.add.tileSprite(0, 0, width, height, bgKey(r.world, layer)).setOrigin(0, 0).setScrollFactor(0).setDepth(depth);
+        // Scale from the source image: the tile sprite renders through its own canvas of the sprite's size.
+        const src = this.scene.textures.get(bgKey(r.world, layer)).getSourceImage();
+        sprite.setTileScale(width / src.width, height / src.height);
+        return { sprite, layer };
+      });
+      if (layers.length && !this.backgrounds.length) this.scene.add.rectangle(0, 0, width, height, HAZE.color, HAZE.alpha).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.haze);
+      if (layers.length) this.backgrounds.push({ x: r.x, w: r.w, horizon: r.horizon ?? this.level.bounds.height, layers });
+    }
+  }
+
+  private buildSolid(s: Solid): void {
+    const world = this.worldAt(s.x + s.w / 2);
+    const g = this.placeholderStatic;
+    if (s.look) {
+      const folder = s.look.split('_')[0]!;
+      if (this.has(folder, s.look)) this.image(folder, s.look, s.x, s.y, DEPTH.terrain, { w: s.w, h: s.h });
+      else g.fillStyle(LEVEL_COLORS.object).fillRect(s.x, s.y, s.w, s.h).lineStyle(2, 0x6d4c41).strokeRect(s.x, s.y, s.w, s.h);
+      return;
+    }
+    if (s.oneWay) {
+      if (world && this.has(world, `${world}_oneway_mid`)) {
+        const n = Math.max(1, Math.round(s.w / TILE));
+        for (let i = 0; i < n; i++) {
+          const variant = i > 0 && i < n - 1 && hash(s.x / TILE + i, s.y) % 3 === 0 && this.has(world, `${world}_oneway_mid_2`) ? 'mid_2' : 'mid';
+          const part = i === 0 ? 'left' : i === n - 1 ? 'right' : variant;
+          this.image(world, `${world}_oneway_${part}`, s.x + i * TILE, s.y, DEPTH.terrain);
+        }
+      } else {
+        g.fillStyle(LEVEL_COLORS.plank).fillRect(s.x, s.y, s.w, Math.min(s.h, 10));
+      }
+      return;
+    }
+    if (world && this.has(world, `${world}_ground_fill`) && s.w >= 2 * TILE && s.h >= 2 * TILE) this.groundTiles(world, s);
+    else {
+      g.fillStyle(LEVEL_COLORS.ground).fillRect(s.x, s.y, s.w, s.h);
+      if (s.surface === 'normal') g.fillStyle(LEVEL_COLORS.grass).fillRect(s.x, s.y, s.w, 6);
+    }
+    if (s.surface === 'ice') this.iceOverlay(s);
+    if (s.surface === 'conveyor') this.conveyorOverlay(s);
+  }
+
+  /** True if another ground block touches this side over the block's full height, so the two read as one. */
+  private joined(s: Solid, side: 'left' | 'right'): boolean {
+    const bottom = (r: Solid) => Math.min(r.y + r.h, this.level.bounds.height);
+    return this.level.solids.some((o) => o !== s && !o.oneWay && !o.look && (side === 'left' ? o.x + o.w === s.x : o.x === s.x + s.w) && o.y <= s.y && bottom(o) >= bottom(s));
+  }
+
+  /** Nine-part ground: corners and edges as tiles, the inside as one repeating fill with sparse variants. */
+  private groundTiles(world: string, s: Solid): void {
+    const cols = Math.round(s.w / TILE);
+    const rows = Math.round(s.h / TILE);
+    const joinL = this.joined(s, 'left');
+    const joinR = this.joined(s, 'right');
+    const tile = (name: string, c: number, r: number) => this.image(world, `${world}_ground_${name}`, s.x + c * TILE, s.y + r * TILE, DEPTH.terrain);
+    const variant = (base: string, c: number, r: number) => (hash(s.x / TILE + c, s.y / TILE + r) % 4 === 0 && this.has(world, `${world}_ground_${base}_2`) ? `${base}_2` : base);
+    for (let c = 0; c < cols; c++) {
+      const h = c === 0 && !joinL ? 'left' : c === cols - 1 && !joinR ? 'right' : '';
+      tile(h ? `top_${h}` : variant('top', c, 0), c, 0);
+      tile(h ? `bottom_${h}` : 'bottom', c, rows - 1);
+    }
+    for (let r = 1; r < rows - 1; r++) {
+      if (!joinL) tile('left', 0, r);
+      if (!joinR) tile('right', cols - 1, r);
+    }
+    const c0 = joinL ? 0 : 1;
+    const c1 = joinR ? cols : cols - 1;
+    if (c1 > c0 && rows > 2) {
+      const fx = s.x + c0 * TILE;
+      const fill = this.scene.add
+        .tileSprite(fx, s.y + TILE, (c1 - c0) * TILE, s.h - 2 * TILE, key(world), `${world}_ground_fill`)
+        .setOrigin(0, 0)
+        .setTileScale(1 / ART_SCALE)
+        .setDepth(DEPTH.terrain);
+      fill.setTilePosition((fx % 64) * ART_SCALE, ((s.y + TILE) % 64) * ART_SCALE);
+      if (this.has(world, `${world}_ground_fill_2`)) {
+        for (let r = 1; r < rows - 1; r++) for (let c = c0; c < c1; c++) if (hash(s.x / TILE + c, s.y / TILE + r) % 9 === 0) tile('fill_2', c, r);
+      }
+    }
+  }
+
+  private iceOverlay(s: Solid): void {
+    if (!this.has(COMMON_ART, 'ice_top')) {
+      this.placeholderOverlay.fillStyle(LEVEL_COLORS.ice).fillRect(s.x, s.y, s.w, 10);
+      return;
+    }
+    const n = Math.round(s.w / TILE);
+    for (let i = 0; i < n; i++) this.image(COMMON_ART, i === 0 ? 'ice_top_left' : i === n - 1 ? 'ice_top_right' : 'ice_top', s.x + i * TILE, s.y, DEPTH.overlay);
+  }
+
+  private conveyorOverlay(s: Solid): void {
+    const dir = Math.sign(s.conveyorSpeed) || 1;
+    if (!this.has(COMMON_ART, 'conveyor_mid_1')) {
+      const g = this.placeholderOverlay;
+      g.fillStyle(LEVEL_COLORS.conveyor).fillRect(s.x, s.y, s.w, 16);
+      g.fillStyle(0xffffff, 0.7);
+      for (let ax = s.x + 20; ax < s.x + s.w - 20; ax += 40) g.fillTriangle(ax - 6 * dir, s.y + 3, ax - 6 * dir, s.y + 13, ax + 6 * dir, s.y + 8);
+      return;
+    }
+    const n = Math.round(s.w / TILE);
+    for (let i = 0; i < n; i++) {
+      const x = s.x + i * TILE;
+      if (i === 0 || i === n - 1) this.image(COMMON_ART, i === 0 ? 'conveyor_left' : 'conveyor_right', x, s.y, DEPTH.overlay);
+      else this.scene.add.sprite(x, s.y, key(COMMON_ART), 'conveyor_mid_1').setOrigin(0, 0).setScale(1 / ART_SCALE).setDepth(DEPTH.overlay).setFlipX(dir < 0).play('level-conveyor');
+    }
+  }
+
+  private buildMoving(mp: MovingPlatform): void {
+    const world = this.worldAt(mp.x + mp.w / 2);
+    if (world && this.has(world, `${world}_moving`)) {
+      const ratio = WORLD_PIECES.moving.h / WORLD_PIECES.moving.w;
+      this.movers.push({ item: mp, view: this.image(world, `${world}_moving`, mp.x, mp.y, DEPTH.dynamic, { w: mp.w, h: mp.w * ratio }), spin: false });
+    } else this.placeholderMovers.push(mp);
+  }
+
+  private buildHazard(hz: Hazard): void {
+    const world = this.worldAt(hz.x + hz.w / 2);
+    if (hz.kind === 'saw' && world && this.has(world, `${world}_saw`)) {
+      const img = this.scene.add.image(hz.x + hz.w / 2, hz.y + hz.h / 2, key(world), `${world}_saw`).setDisplaySize(hz.w, hz.h).setDepth(DEPTH.dynamic);
+      this.movers.push({ item: hz, view: img, spin: true });
+      return;
+    }
+    if (hz.kind === 'spikes' && world && this.has(world, `${world}_spikes`)) {
+      const box = this.scene.add.container(hz.x, hz.y).setDepth(DEPTH.dynamic);
+      for (let x = 0; x < hz.w; x += WORLD_PIECES.spikes.w) box.add(this.scene.add.image(x, hz.h - WORLD_PIECES.spikes.h, key(world), `${world}_spikes`).setOrigin(0, 0).setScale(1 / ART_SCALE));
+      if (hz.motion) this.movers.push({ item: hz, view: box, spin: false });
+      return;
+    }
+    if (hz.kind === 'water' && !hz.motion && this.has(COMMON_ART, 'water_fill')) {
+      for (let x = 0; x < hz.w; x += TILE) this.scene.add.sprite(hz.x + x, hz.y, key(COMMON_ART), 'water_top_1').setOrigin(0, 0).setScale(1 / ART_SCALE).setDepth(DEPTH.overlay).play('level-water');
+      if (hz.h > TILE) this.scene.add.tileSprite(hz.x, hz.y + TILE, hz.w, hz.h - TILE, key(COMMON_ART), 'water_fill').setOrigin(0, 0).setTileScale(1 / ART_SCALE).setDepth(DEPTH.overlay);
+      return;
+    }
+    if (hz.kind === 'water' && !hz.motion) {
+      this.placeholderOverlay.fillStyle(LEVEL_COLORS.water, 0.85).fillRect(hz.x, hz.y, hz.w, hz.h);
+      return;
+    }
+    if (hz.kind === 'laser' && !hz.motion && this.has(COMMON_ART, 'laser_beam_1')) {
+      for (let x = 0; x < hz.w; x += TILE) this.scene.add.sprite(hz.x + x, hz.y + hz.h / 2 - 8, key(COMMON_ART), 'laser_beam_1').setOrigin(0, 0).setScale(1 / ART_SCALE).setDepth(DEPTH.dynamic).play('level-laser');
+      return;
+    }
+    this.placeholderMovers.push(hz);
+  }
+
+  private buildDecorations(): void {
+    for (const d of this.level.decorations) {
+      if (d.kind === 'label') {
+        if (d.label) this.scene.add.text(d.x, d.y, d.label, { fontFamily: 'sans-serif', fontSize: '16px', color: '#37474f' }).setDepth(DEPTH.decoBack);
+        continue;
+      }
+      const folder = d.kind.split('_')[0]!;
+      if (!this.has(folder, d.kind)) continue;
+      this.image(folder, d.kind, d.x, d.y, d.layer === 'front' ? DEPTH.decoFront : DEPTH.decoBack, { w: d.w, h: d.h }).setFlipX(d.flipX);
+    }
+  }
+
+  private buildFinish(): void {
+    const f = this.level.finish;
+    if (this.has(COMMON_ART, 'finish_gate')) {
+      const gate = { w: 160, h: 192 };
+      this.image(COMMON_ART, 'finish_gate', f.x + f.w / 2 - gate.w / 2, f.y + f.h - gate.h, DEPTH.decoBack, gate);
+      return;
+    }
+    const g = this.placeholderStatic;
+    for (let i = 0; i < f.h / 10; i++) for (let j = 0; j < f.w / 10; j++) g.fillStyle((i + j) % 2 ? 0x000000 : 0xffffff, 0.8).fillRect(f.x + j * 10, f.y + i * 10, 10, 10);
+  }
+
+  private buildCheckpoints(): void {
+    if (!this.has(COMMON_ART, 'checkpoint_idle')) return;
+    for (const cp of this.level.checkpoints) {
+      const x = cp.spawn.x - 16;
+      const y = cp.spawn.y - 96;
+      this.checkpointFlags.push({ idle: this.image(COMMON_ART, 'checkpoint_idle', x, y, DEPTH.checkpoint), active: this.image(COMMON_ART, 'checkpoint_active', x, y, DEPTH.checkpoint).setVisible(false) });
+    }
+  }
+
+  // ---- per frame
+
+  /** Reached checkpoints (count) for the flags; cheap to call every frame. */
+  setCheckpoints(reached: number): void {
+    if (reached === this.reached) return;
+    this.reached = reached;
+    if (this.checkpointFlags.length) {
+      this.checkpointFlags.forEach((f, i) => {
+        f.idle.setVisible(i >= reached);
+        f.active.setVisible(i < reached);
+      });
+      return;
+    }
+    const g = this.checkpointGfx.clear();
+    this.level.checkpoints.forEach((cp, i) => {
+      const done = i < reached;
+      g.fillStyle(done ? LEVEL_COLORS.checkpointDone : LEVEL_COLORS.checkpoint, 0.35).fillRect(cp.x, cp.y, cp.w, cp.h);
+      g.fillStyle(done ? LEVEL_COLORS.checkpointDone : LEVEL_COLORS.checkpoint).fillRect(cp.x + cp.w / 2 - 2, cp.y, 4, cp.h);
+    });
+  }
+
+  /** Moving parts at race time `t` (the simulation's function of time) and the parallax backgrounds. */
+  update(t: number): void {
+    for (const m of this.movers) {
+      const r = movedRect(m.item, m.item.motion, t);
+      if (m.spin) m.view.setPosition(r.x + r.w / 2, r.y + r.h / 2).setRotation(t * 6);
+      else m.view.setPosition(r.x, r.y);
+    }
+    const g = this.placeholderDynamic.clear();
+    for (const item of this.placeholderMovers) {
+      const r = movedRect(item, item.motion, t);
+      if (!('kind' in item)) {
+        g.fillStyle(LEVEL_COLORS.moving).fillRect(r.x, r.y, r.w, r.h);
+        continue;
+      }
+      g.fillStyle(item.kind === 'water' ? LEVEL_COLORS.water : LEVEL_COLORS.hazard);
+      if (item.kind === 'saw') g.fillCircle(r.x + r.w / 2, r.y + r.h / 2, r.w / 2);
+      else if (item.kind === 'spikes') {
+        const n = Math.max(1, Math.round(r.w / 10));
+        for (let i = 0; i < n; i++) {
+          const sx = r.x + (i * r.w) / n;
+          g.fillTriangle(sx, r.y + r.h, sx + r.w / n / 2, r.y, sx + r.w / n, r.y + r.h);
+        }
+      } else g.fillRect(r.x, r.y, r.w, r.h);
+    }
+    this.updateBackgrounds();
+  }
+
+  private updateBackgrounds(): void {
+    if (!this.backgrounds.length) return;
+    const cam = this.scene.cameras.main;
+    const cx = cam.scrollX + cam.width / 2;
+    for (const b of this.backgrounds) {
+      const dist = cx < b.x ? b.x - cx : cx > b.x + b.w ? cx - b.x - b.w : 0;
+      const alpha = Phaser.Math.Clamp(1 - dist / FADE, 0, 1);
+      for (const { sprite, layer } of b.layers) {
+        sprite.setVisible(alpha > 0).setAlpha(alpha);
+        if (alpha === 0) continue;
+        const p = PARALLAX[layer]!;
+        sprite.tilePositionX = (cam.scrollX * p.x) / sprite.tileScaleX;
+        // The art's bottom edge follows the floor line (horizon) on screen, damped per layer; the far sky stays put.
+        sprite.y = p.y * (b.horizon - cam.scrollY - cam.height);
+      }
+    }
+  }
+}

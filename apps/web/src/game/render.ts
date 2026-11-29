@@ -1,23 +1,8 @@
 import Phaser from 'phaser';
-import { movedRect, type CompiledLevel } from '@chicken-rush/game-core';
 import type { GameConfig } from '@chicken-rush/protocol';
 import { colorHex, type Appearance } from './appearance';
 import { ChickenRig, type RigAppearance } from './rig/ChickenRig';
 import { chickenAssets } from './rig/chicken-assets';
-
-/** Shared placeholder rendering for the sandbox and the race (final cartoon assets follow in M7). */
-
-export const COLORS = {
-  ground: 0x8d6e63,
-  grass: 0x7cb342,
-  ice: 0xb3e5fc,
-  conveyor: 0x546e7a,
-  plank: 0xc28e5c,
-  moving: 0xff9800,
-  hazard: 0xe53935,
-  checkpoint: 0xffeb3b,
-  checkpointDone: 0x66bb6a,
-};
 
 const CHICKEN_PALETTE = [0xfafafa, 0xffe082, 0xffab91, 0xb39ddb, 0x90caf9, 0xa5d6a7, 0xf48fb1, 0xbcaaa4, 0xffcc80, 0x80deea];
 
@@ -25,64 +10,6 @@ export function chickenColor(id: string): number {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   return CHICKEN_PALETTE[h % CHICKEN_PALETTE.length]!;
-}
-
-export function drawStaticLevel(scene: Phaser.Scene, compiled: CompiledLevel): void {
-  const { level } = compiled;
-  const g = scene.add.graphics();
-  for (const s of level.solids) {
-    if (s.oneWay) {
-      g.fillStyle(COLORS.plank).fillRect(s.x, s.y, s.w, Math.min(s.h, 10));
-      continue;
-    }
-    const color = s.surface === 'ice' ? COLORS.ice : s.surface === 'conveyor' ? COLORS.conveyor : COLORS.ground;
-    g.fillStyle(color).fillRect(s.x, s.y, s.w, s.h);
-    if (s.surface === 'normal') g.fillStyle(COLORS.grass).fillRect(s.x, s.y, s.w, 6);
-    if (s.surface === 'conveyor') {
-      const dir = Math.sign(s.conveyorSpeed);
-      g.fillStyle(0xffffff, 0.7);
-      for (let ax = s.x + 20; ax < s.x + s.w - 20; ax += 40) g.fillTriangle(ax - 6 * dir, s.y + 3, ax - 6 * dir, s.y + 13, ax + 6 * dir, s.y + 8);
-    }
-  }
-  const f = level.finish;
-  for (let i = 0; i < f.h / 10; i++) {
-    for (let j = 0; j < f.w / 10; j++) g.fillStyle((i + j) % 2 ? 0x000000 : 0xffffff, 0.8).fillRect(f.x + j * 10, f.y + i * 10, 10, 10);
-  }
-  for (const d of level.decorations) {
-    if (d.label) scene.add.text(d.x, d.y, d.label, { fontFamily: 'sans-serif', fontSize: '16px', color: '#37474f' });
-  }
-}
-
-export function drawCheckpoints(g: Phaser.GameObjects.Graphics, compiled: CompiledLevel, reached: number): void {
-  g.clear();
-  compiled.level.checkpoints.forEach((cp, i) => {
-    const done = i < reached;
-    g.fillStyle(done ? COLORS.checkpointDone : COLORS.checkpoint, 0.35).fillRect(cp.x, cp.y, cp.w, cp.h);
-    g.fillStyle(done ? COLORS.checkpointDone : COLORS.checkpoint).fillRect(cp.x + cp.w / 2 - 2, cp.y, 4, cp.h);
-  });
-}
-
-/** Moving platforms and hazards at race time `t` (seconds), same function of time as the simulation. */
-export function drawDynamic(g: Phaser.GameObjects.Graphics, compiled: CompiledLevel, t: number): void {
-  g.clear();
-  const { level } = compiled;
-  for (const mp of level.movingPlatforms) {
-    const r = movedRect(mp, mp.motion, t);
-    g.fillStyle(COLORS.moving).fillRect(r.x, r.y, r.w, r.h);
-  }
-  for (const hz of level.hazards) {
-    const r = movedRect(hz, hz.motion, t);
-    g.fillStyle(COLORS.hazard);
-    if (hz.kind === 'saw') {
-      g.fillCircle(r.x + r.w / 2, r.y + r.h / 2, r.w / 2);
-    } else {
-      const n = Math.max(1, Math.round(r.w / 10));
-      for (let i = 0; i < n; i++) {
-        const sx = r.x + (i * r.w) / n;
-        g.fillTriangle(sx, r.y + r.h, sx + r.w / n / 2, r.y, sx + r.w / n, r.y + r.h);
-      }
-    }
-  }
 }
 
 export function dust(scene: Phaser.Scene, x: number, y: number, count: number): void {

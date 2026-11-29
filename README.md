@@ -46,7 +46,9 @@ npm run dev:web                                                   # http://local
 
 Die Physik-Sandbox (`/dev/sandbox`) läuft auch ganz ohne Container: `npm run dev:web`.
 
-**Grafiken:** Neue PNGs nach `assets/chicken/textures/`, dann `npm run assets:build`. Vorschau und Feinjustierung unter `/dev/assets` (auch ohne Container). Anforderungen an die Zeichner: [docs/ASSET_SPEC.md](docs/ASSET_SPEC.md).
+**Grafiken:** Neue PNGs nach `assets/chicken/textures/` bzw. `assets/level/<welt>/`, dann `npm run assets:build`. Vorschau und Feinjustierung unter `/dev/assets` (auch ohne Container). Anforderungen an die Zeichner: [docs/ASSET_SPEC.md](docs/ASSET_SPEC.md) (Huhn) und [docs/LEVEL_ART_SPEC.md](docs/LEVEL_ART_SPEC.md) (Strecke).
+
+**Strecke:** Leveldaten entstehen im Code (`scripts/levels/`), `npm run levels:build` schreibt `levels/*.json`. Ansehen in der Sandbox, z. B. `/dev/sandbox?level=stall`.
 
 **Spielablauf testen:** `http://localhost:8080/admin` (lokales Passwort `chicken`) → Namen importieren oder Testhühner anlegen → Event öffnen. In einem zweiten Browserfenster/Inkognito unter `http://localhost:8080` mit einem Namen anmelden, Fragebogen ausfüllen; dann im Admin „Teilnehmer einfrieren + Quiz starten“ und Runden öffnen.
 

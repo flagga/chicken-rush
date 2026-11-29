@@ -7,6 +7,7 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 - **M0** Monorepo, Docker Compose (Caddy → FrankenPHP/Laravel, Node/Colyseus), SQLite-Volume, Healthchecks, gemeinsame Schemata, CI-Workflow. Offen: CI-Anbieter bestätigen (GitHub-Actions-Datei liegt vor).
   Verifiziert am 2026-11-28 mit `docker compose up`: SPA über HTTPS (Caddy-interne CA), `/api/health` und `/game/health` mit identischem Config-Hash, Colyseus-Matchmaking und WSS-Handshake über `/game`, SQLite-Daten nach `down`/`up` erhalten, `/api`-Antworten mit `Cache-Control: no-store`.
 - **Deployment** Ein Image für alles (`infra/docker/app.Dockerfile`), Port 8080, HTTP; Anleitung in DEPLOYMENT_MITTWALD.md. Lokal verifiziert am 2026-11-29: leeres Volume ohne Secrets → healthy, Secrets generiert und nach Neustart unverändert, WebSocket über `/game`, stirbt ein Prozess, beendet sich der Container (Exit 1), `docker stop` → Exit 0. Offen: WebSocket durch den mittwald-Ingress (in deren Doku nicht beschrieben).
+- **M7 (in Arbeit)** Level-Renderer für die gelieferte Streckengrafik, Stall-Abschnitt als Leveldaten im Code – siehe unten.
 - **Grafik-System** Modulares PNG-Huhn mit Knochen, Andockpunkten, Animationen, Farbmasken und Asset-Vorschau – siehe unten. Finale Grafiken kommen extern ([ASSET_SPEC.md](ASSET_SPEC.md)).
 - **M6** Lobby, Bereit, Renn-Snapshot, Laravel-Tickets, alle Items, Kamerafahrt, Ergebnisse – siehe unten.
 - **M5** Shop, Fitness, Editor, Training – siehe unten.
@@ -39,6 +40,42 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 **Platzhalter:** `scripts/assets/make-placeholders.ts` erzeugt schlichte Formen, damit Größe, Drehpunkte und Ebenen testbar sind. Das ist **keine** finale Grafik. Das Skript überschreibt gelieferte PNGs nur mit `--force`.
 
 **Vorläufig:** Darstellungsmaßstab 0,14 (Huhn ca. 56 px hoch bei einer Kollisionsbox von 28×36). Alle Drehpunkte und Animationswerte werden nach Lieferung der echten Grafik in der Vorschau nachgestellt.
+
+## M7 – Strecke: Stall-Abschnitt und Level-Renderer (Stand 2026-11-29)
+
+**Entscheidung (Nutzer):** Die Strecke entsteht im Code, die Grafik wird selbst gezeichnet ([LEVEL_ART_SPEC.md](LEVEL_ART_SPEC.md)).
+
+**Umgesetzt:**
+- **Levelformat erweitert** (nur Optik, die Physik ist unverändert):
+  - Abschnitte mit Welt-Skin (`regions`, mit Horizont für die Parallax);
+  - Objekt-Blöcke (`look`, z. B. Heuballen);
+  - Deko mit Ebene (`layer`) und Spiegelung.
+- **Grafik-Pipeline:** `scripts/assets/build-level-art.ts` prüft Namen und Maße laut Spezifikation und packt einen Atlas pro Welt. Kachelränder werden nach außen erweitert, damit beim Skalieren keine Nähte entstehen. Hintergründe bleiben einzelne Bilder; ein Manifest sagt dem Spiel, was vorhanden ist. Läuft in `assets:build` und `check:assets`.
+- **Renderer** `apps/web/src/game/level/LevelView.ts`, genutzt von Sandbox, Training und Rennen. Er zeichnet:
+  - Boden als 9er-Kachelsatz mit Varianten; aneinanderstoßende Blöcke verschmelzen;
+  - Bretter, Objekt-Blöcke, Stacheln, Säge, bewegliche Plattformen und Deko;
+  - drei Parallax-Ebenen, die am Horizont ausgerichtet sind und zwischen Welten überblenden, mit einem leichten Schleier vor dem Hintergrund für bessere Lesbarkeit;
+  - Eis, Förderband, Wasser, Laser, Checkpoints und Ziel aus den gemeinsamen Grafiken, sobald diese vorhanden sind.
+
+  Alles ohne Grafik erscheint als Platzhalter in gleicher Größe.
+- **Level-Autorensystem** `scripts/levels/`: `LevelBuilder` arbeitet im 32-px-Raster. Größen von Objekt-Blöcken kommen aus den Grafikregeln, Deko-Größen aus den gelieferten PNGs. `npm run levels:build` schreibt `levels/*.json`; `check:levels` in CI erkennt veraltete Dateien.
+- **Stall-Abschnitt** (`scripts/levels/stall.ts`, 224 × 36 Kacheln ≈ 7 200 px):
+  - Intro mit Heuballen, Kisten und Heugabel-Zinken;
+  - Heuboden-Aufstieg;
+  - Säge;
+  - Abzweigung: unten Eier-Förderband gegen die Laufrichtung, oben Bretter 4 Kacheln hoch;
+  - Futtertröge über einer Grube;
+  - Wasserrinne;
+  - 3 Checkpoints.
+
+  Als eigenes Level `stall` in der Sandbox wählbar (`/dev/sandbox?level=stall`).
+
+**Verifiziert:**
+- Route-Bot: Das Standardhuhn kommt ohne Absturz ins Ziel.
+- Der obere Weg der Abzweigung ist nur mit Sprung-Build (Bergstiefel + 6 Trainingsstufen, ≈ +31 %) oder Raketenschweif erreichbar.
+- Im Browser durchgesehen.
+
+**Vorläufig:** Sprunghöhe für den oberen Weg, Förderband −90 px/s, Schleier 28 %. Lebendigere Hintergrundgrafik ist bei den Zeichnern angefragt.
 
 ## Änderung 2026-11-29: geschlossene, lustige Schuhe
 

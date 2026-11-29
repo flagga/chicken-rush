@@ -4,7 +4,8 @@ import { addPlayer, clonePlayer, createWorld, stepWorld, type CompiledLevel, typ
 import type { GameConfig } from '@chicken-rush/protocol';
 import type { Appearance } from './appearance';
 import { KeyboardInput } from './keyboard';
-import { ChickenView, drawCheckpoints, drawDynamic, drawStaticLevel } from './render';
+import { ChickenView } from './render';
+import { LevelView, preloadLevelArt } from './level/LevelView';
 
 export interface TrainingSetup {
   config: GameConfig;
@@ -32,8 +33,7 @@ export class TrainingScene extends Phaser.Scene {
   private me!: ChickenView;
   private dummies = new Map<string, ChickenView>();
   private eggs = new Map<number, Phaser.GameObjects.Arc>();
-  private dynamic!: Phaser.GameObjects.Graphics;
-  private checkpointGfx!: Phaser.GameObjects.Graphics;
+  private levelView!: LevelView;
   private hud!: Phaser.GameObjects.Text;
   private staminaBar!: Phaser.GameObjects.Graphics;
   private banner!: Phaser.GameObjects.Text;
@@ -50,6 +50,7 @@ export class TrainingScene extends Phaser.Scene {
 
   preload(): void {
     preloadChickenAtlas(this);
+    preloadLevelArt(this);
   }
 
   init(data: { setup: TrainingSetup }): void {
@@ -60,9 +61,7 @@ export class TrainingScene extends Phaser.Scene {
     const { level, config } = this.setup;
     this.cameras.main.setBounds(0, 0, level.level.bounds.width, level.level.bounds.height);
     this.cameras.main.setBackgroundColor('#bfe6ff');
-    drawStaticLevel(this, level);
-    this.checkpointGfx = this.add.graphics();
-    this.dynamic = this.add.graphics();
+    this.levelView = new LevelView(this, level);
     const style = { fontFamily: 'monospace', fontSize: '14px', color: '#1b1b1b' };
     this.hud = this.add.text(12, 10, '', style).setScrollFactor(0).setDepth(10);
     this.staminaBar = this.add.graphics().setScrollFactor(0).setDepth(10);
@@ -176,8 +175,8 @@ export class TrainingScene extends Phaser.Scene {
       this.eggs.delete(id);
     }
 
-    drawDynamic(this.dynamic, level, (this.world.tick - 1 + alpha) / config.physics.tickRate);
-    drawCheckpoints(this.checkpointGfx, level, p.checkpoint);
+    this.levelView.update((this.world.tick - 1 + alpha) / config.physics.tickRate);
+    this.levelView.setCheckpoints(p.checkpoint);
 
     const rate = config.physics.tickRate;
     // The world starts at tick 0 with the first key press; startTick is only shifted to skip the ghost phase.

@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { preloadChickenAtlas } from './rig/ChickenRig';
 import { clonePlayer, createPlayer, stepPlayer, type PlayerState, type SimContext } from '@chicken-rush/game-core';
-import { ChickenView, drawCheckpoints, drawDynamic, drawStaticLevel, dust } from './render';
+import { ChickenView, dust } from './render';
+import { LevelView, preloadLevelArt } from './level/LevelView';
 import { KeyboardInput } from './keyboard';
 
 /**
@@ -20,8 +21,7 @@ export class TrackScene extends Phaser.Scene {
   private lookAhead = 0;
 
   private keyboard!: KeyboardInput;
-  private dynamic!: Phaser.GameObjects.Graphics;
-  private checkpointGfx!: Phaser.GameObjects.Graphics;
+  private levelView!: LevelView;
   private chicken!: ChickenView;
   private colliderBox!: Phaser.GameObjects.Rectangle;
   private hud!: Phaser.GameObjects.Text;
@@ -34,6 +34,7 @@ export class TrackScene extends Phaser.Scene {
 
   preload(): void {
     preloadChickenAtlas(this);
+    preloadLevelArt(this);
   }
 
   init(data: { ctx: SimContext }): void {
@@ -53,9 +54,7 @@ export class TrackScene extends Phaser.Scene {
     const { level } = this.ctx.level;
     this.cameras.main.setBounds(0, 0, level.bounds.width, level.bounds.height);
     this.cameras.main.setBackgroundColor('#bfe6ff');
-    drawStaticLevel(this, this.ctx.level);
-    this.checkpointGfx = this.add.graphics();
-    this.dynamic = this.add.graphics();
+    this.levelView = new LevelView(this, this.ctx.level);
     this.chicken = new ChickenView(this, 0xfafafa, this.ctx.stats.speed);
     this.colliderBox = this.add.rectangle(0, 0, 1, 1).setStrokeStyle(2, 0xff00ff).setOrigin(0, 0).setDepth(6).setVisible(false);
 
@@ -126,8 +125,8 @@ export class TrackScene extends Phaser.Scene {
     this.lookAhead = Phaser.Math.Linear(this.lookAhead, p.facing * 140 * Math.min(1, speedRatio + 0.3), Math.min(1, frameSeconds * 2.5));
     this.cameras.main.setFollowOffset(-this.lookAhead, 40);
 
-    drawDynamic(this.dynamic, this.ctx.level, (this.tick - 1 + alpha) / this.ctx.config.physics.tickRate);
-    drawCheckpoints(this.checkpointGfx, this.ctx.level, p.checkpoint);
+    this.levelView.update((this.tick - 1 + alpha) / this.ctx.config.physics.tickRate);
+    this.levelView.setCheckpoints(p.checkpoint);
     this.drawHud();
   }
 
