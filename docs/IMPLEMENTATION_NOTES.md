@@ -7,10 +7,38 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 - **M0** Monorepo, Docker Compose (Caddy → FrankenPHP/Laravel, Node/Colyseus), SQLite-Volume, Healthchecks, gemeinsame Schemata, CI-Workflow. Offen: CI-Anbieter bestätigen (GitHub-Actions-Datei liegt vor).
   Verifiziert am 2026-11-28 mit `docker compose up`: SPA über HTTPS (Caddy-interne CA), `/api/health` und `/game/health` mit identischem Config-Hash, Colyseus-Matchmaking und WSS-Handshake über `/game`, SQLite-Daten nach `down`/`up` erhalten, `/api`-Antworten mit `Cache-Control: no-store`.
 - **Deployment** Ein Image für alles (`infra/docker/app.Dockerfile`), Port 8080, HTTP; Anleitung in DEPLOYMENT_MITTWALD.md. Lokal verifiziert am 2026-11-29: leeres Volume ohne Secrets → healthy, Secrets generiert und nach Neustart unverändert, WebSocket über `/game`, stirbt ein Prozess, beendet sich der Container (Exit 1), `docker stop` → Exit 0. Offen: WebSocket durch den mittwald-Ingress (in deren Doku nicht beschrieben).
+- **Grafik-System** Modulares PNG-Huhn mit Knochen, Andockpunkten, Animationen, Farbmasken und Asset-Vorschau – siehe unten. Finale Grafiken kommen extern ([ASSET_SPEC.md](ASSET_SPEC.md)).
 - **M6** Lobby, Bereit, Renn-Snapshot, Laravel-Tickets, alle Items, Kamerafahrt, Ergebnisse – siehe unten.
 - **M5** Shop, Fitness, Editor, Training – siehe unten.
 - **M3/M4** Event, Login, Fragebogen, Quiz, Coins – siehe unten.
 - **M1** Solo-Physik in `packages/game-core`, Phaser-Sandbox unter `/sandbox`, Teststrecke `levels/test-track.json`.
+
+## Grafik-System: modulares Huhn (Stand 2026-11-29)
+
+**Entscheidung:** Das Spiel zeichnet keine eigenen Grafiken. Alle Grafiken (Huhn, Items, Umgebung, Effekte, UI) kommen extern als transparente PNGs im Stil des ausgewählten Casual-Cartoon-Huhns; Kenney höchstens als Platzhalter. Was die Zeichner liefern müssen, steht in [ASSET_SPEC.md](ASSET_SPEC.md).
+
+**Umgesetzt:**
+- Ein PNG pro Körperteil, alle auf derselben 512×512-Leinwand in der Ruhepose. Daten in `assets/chicken/`: `rig.json` (Knochen, Drehpunkte, Teile, Andockpunkte), `animations.json` (idle, run, jump, fall, glide, hit, celebrate) und `equipment.json` (Ebenen je Item, Frisur und Kosmetik). Zod-Schemata stehen in `packages/protocol/src/rig.ts`.
+- Renderer `apps/web/src/game/rig/ChickenRig.ts`:
+  - Weltmatrizen werden selbst berechnet, damit die Zeichenreihenfolge global frei ist (ein Item kann zwischen zwei Körperteilen liegen).
+  - Items hängen an Andockpunkten und folgen dem animierten Knochen.
+  - `hides` blendet Kamm oder Frisur aus.
+  - Augen werden in Animationen getauscht.
+  - Federfarbe: Farbmaske, eingefärbt per Multiplikation.
+- Atlas: `npm run assets:build` beschneidet und packt alles in `apps/web/public/assets/chicken/` (nicht versioniert, wird bei `dev:web`, `build` und im Docker-Build erzeugt). `npm run check:assets` ist Teil von CI.
+- Asset-Vorschau `/dev/assets` mit diesen Funktionen:
+  - Ausrüstung kombinieren, Animationen mit Pause, Zeitlupe und Zeitleiste abspielen;
+  - Drehpunkte, Versatz, Drehung, Skalierung und z per Maus, Tastatur oder Feld ändern;
+  - Ebenen ein- und ausblenden;
+  - Andockpunkte, Knochen und Kollisionsbox anzeigen;
+  - Federfarben testen;
+  - JSON exportieren und importieren (mit Validierung);
+  - PNGs zur Vorschau austauschen.
+- Spiel, Training, Rennen und Editor nutzen das Rig über die unveränderte `ChickenView`-Schnittstelle; Spielmechanik und Netzcode sind unberührt.
+
+**Platzhalter:** `scripts/assets/make-placeholders.ts` erzeugt schlichte Formen, damit Größe, Drehpunkte und Ebenen testbar sind. Das ist **keine** finale Grafik. Das Skript überschreibt gelieferte PNGs nur mit `--force`.
+
+**Vorläufig:** Darstellungsmaßstab 0,14 (Huhn ca. 56 px hoch bei einer Kollisionsbox von 28×36). Alle Drehpunkte und Animationswerte werden nach Lieferung der echten Grafik in der Vorschau nachgestellt.
 
 ## M6 – Vollständige Rennintegration (Stand 2026-11-29)
 

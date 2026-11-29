@@ -12,6 +12,7 @@ Spezifikation in [docs/](docs/) (GAME_DESIGN, ARCHITECTURE, GAME_BALANCING, IMPL
 | `apps/game-server` | Node + Colyseus, autoritativer Rennraum |
 | `packages/game-core` | reine TS-Physik, Kollision, Werteberechnung (Client und Server) |
 | `packages/protocol` | Zod-Schemata, versionierte Spielkonfiguration, generierte JSON-Schemata für PHP |
+| `assets/` | Grafik-Quellen (PNG pro Körperteil/Item) und Rig-, Animations- und Ausrüstungsdaten, siehe [docs/ASSET_SPEC.md](docs/ASSET_SPEC.md) |
 | `levels/` | versionierte Level-JSONs |
 | `infra/` | Dockerfile und Caddy-/Startskript für das Einzel-Image |
 | `deploy/mittwald/` | Stack-Definition für mittwald |
@@ -44,6 +45,8 @@ npm run dev:web                                                   # http://local
 ```
 
 Die Physik-Sandbox (`/dev/sandbox`) läuft auch ganz ohne Container: `npm run dev:web`.
+
+**Grafiken:** Neue PNGs nach `assets/chicken/textures/`, dann `npm run assets:build`. Vorschau und Feinjustierung unter `/dev/assets` (auch ohne Container). Anforderungen an die Zeichner: [docs/ASSET_SPEC.md](docs/ASSET_SPEC.md).
 
 **Spielablauf testen:** `http://localhost:8080/admin` (lokales Passwort `chicken`) → Namen importieren oder Testhühner anlegen → Event öffnen. In einem zweiten Browserfenster/Inkognito unter `http://localhost:8080` mit einem Namen anmelden, Fragebogen ausfüllen; dann im Admin „Teilnehmer einfrieren + Quiz starten“ und Runden öffnen.
 

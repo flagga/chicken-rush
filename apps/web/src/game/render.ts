@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { movedRect, type CompiledLevel } from '@chicken-rush/game-core';
 import type { GameConfig } from '@chicken-rush/protocol';
-import { buildAppearance, colorHex, type Appearance } from './appearance';
+import { colorHex, type Appearance } from './appearance';
+import { ChickenRig, type RigAppearance } from './rig/ChickenRig';
+import { chickenAssets } from './rig/chicken-assets';
 
 /** Shared placeholder rendering for the sandbox and the race (final cartoon assets follow in M7). */
 
@@ -113,31 +115,41 @@ export interface ChickenPose {
   bubble?: boolean;
   shield?: boolean;
   knockback?: boolean;
+  /** Finished the race: plays the celebration. */
+  celebrating?: boolean;
 }
 
-// Deliberately larger than the collider; collision uses only config.physics.collider.
-const SPRITE = { width: 40, height: 44 };
-
-/** Placeholder cartoon chicken with purely cosmetic animation (run bob, lean, squash, wing flap). */
 export interface ChickenLook {
   config: GameConfig;
   appearance: Appearance;
 }
 
+/** Rig appearance from the game's look: colour id → hex for the masks, zone rule for cosmetics vs. equipment. */
+export function rigAppearance(look: ChickenLook | undefined, fallbackColor: number): RigAppearance {
+  if (!look) return { color: fallbackColor, hair: 'comb', cosmetics: [], items: [] };
+  const { config, appearance: a } = look;
+  // Functional equipment wins over a cosmetic that uses the same body zone (GAME_DESIGN §5).
+  const covered = new Set(a.equipment.flatMap((id) => config.equipment.find((e) => e.id === id)?.zones ?? []));
+  const cosmetics = a.accessories.filter((id) => {
+    const zone = config.cosmetics.accessories.find((c) => c.id === id)?.zone;
+    return zone !== undefined && !covered.has(zone);
+  });
+  return { color: colorHex(config, a.color), hair: a.hair, cosmetics, items: a.equipment };
+}
+
+/**
+ * A chicken in the world: the modular PNG rig (ChickenRig) plus game-side extras (name label, protection aura,
+ * landing dust, squash). Chooses the animation from the simulation state; the collider is never affected.
+ */
 export class ChickenView {
   readonly container: Phaser.GameObjects.Container;
-  private readonly body: Phaser.GameObjects.Ellipse;
-  private readonly base: Phaser.GameObjects.GameObject[];
-  private extras: Phaser.GameObjects.GameObject[] = [];
-  private readonly wing: Phaser.GameObjects.Ellipse;
-  private readonly legL: Phaser.GameObjects.Rectangle;
-  private readonly legR: Phaser.GameObjects.Rectangle;
+  readonly rig: ChickenRig;
   private readonly aura: Phaser.GameObjects.Arc;
   private readonly label: Phaser.GameObjects.Text | null;
-  private color: number;
+  private readonly fallbackColor: number;
   private squash = 0;
-  private runPhase = 0;
   private wasGrounded = true;
+  private wasKnocked = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -146,73 +158,56 @@ export class ChickenView {
     name?: string,
     look?: ChickenLook,
   ) {
-    this.color = color;
-    const { width: w, height: h } = SPRITE;
-    this.body = scene.add.ellipse(0, -h / 2 + 2, w, h - 4, color).setStrokeStyle(2, 0x5d4037);
-    const eye = scene.add.circle(8, -h + 14, 3, 0x212121);
-    const beak = scene.add.triangle(w / 2 + 2, -h + 20, 0, 0, 10, 4, 0, 8, 0xffa000);
-    this.legL = scene.add.rectangle(-6, -1, 3, 6, 0xffa000);
-    this.legR = scene.add.rectangle(6, -1, 3, 6, 0xffa000);
-    this.wing = scene.add.ellipse(-4, -h / 2 + 2, 18, 12, 0xeeeeee).setStrokeStyle(2, 0x5d4037).setOrigin(0.8, 0.3);
-    this.aura = scene.add.circle(0, -h / 2, 32).setStrokeStyle(3, 0x4fc3f7, 0.9).setVisible(false);
-    this.base = [this.legL, this.legR, this.body, eye, beak, this.wing];
-    this.container = scene.add.container(0, 0).setDepth(5);
-    if (look) this.setLook(look);
-    else this.compose([], [scene.add.triangle(2, -h + 2, 0, 8, 6, 0, 12, 8, 0xe53935)]);
+    this.fallbackColor = color;
+    this.rig = new ChickenRig(scene, chickenAssets);
+    this.rig.setAppearance(rigAppearance(look, color));
+    const height = chickenAssets.rig.canvas.height * chickenAssets.rig.displayScale;
+    this.aura = scene.add.circle(0, -height * 0.45, height * 0.6).setStrokeStyle(3, 0x4fc3f7, 0.9).setVisible(false);
+    this.container = scene.add.container(0, 0, [this.rig.container, this.aura]).setDepth(5);
     this.label = name
       ? scene.add.text(0, 0, name, { fontFamily: 'sans-serif', fontSize: '12px', color: '#1b1b1b', backgroundColor: '#ffffffaa', padding: { x: 3, y: 1 } }).setOrigin(0.5, 1).setDepth(6)
       : null;
   }
 
-  /** Colour, hair, cosmetics and visible equipment; can be changed live (editor preview). */
+  /** Look and visible equipment; can be changed live (editor preview). */
   setLook(look: ChickenLook): void {
-    this.color = colorHex(look.config, look.appearance.color);
-    this.body.setFillStyle(this.color);
-    const parts = buildAppearance(this.scene, look.config, look.appearance);
-    this.compose(parts.behind, parts.front);
-  }
-
-  private compose(behind: Phaser.GameObjects.GameObject[], front: Phaser.GameObjects.GameObject[]): void {
-    this.extras.forEach((e) => e.destroy());
-    this.extras = [...behind, ...front];
-    this.container.removeAll(false);
-    this.container.add([...behind, ...this.base, ...front, this.aura]);
+    this.rig.setAppearance(rigAppearance(look, this.fallbackColor));
   }
 
   update(pose: ChickenPose, frameSeconds: number): void {
-    const moving = pose.grounded && Math.abs(pose.vx) > 5;
-    const airborne = !pose.grounded && !pose.dead;
     if (!this.wasGrounded && pose.grounded && !pose.dead) {
-      this.squash = 0.8;
+      this.squash = 0.6;
       dust(this.scene, pose.feetX, pose.feetY, 6);
     } else if (this.wasGrounded && !pose.grounded && pose.vy < 0) {
-      this.squash = -0.6;
       dust(this.scene, pose.feetX, pose.feetY, 4);
     }
     this.wasGrounded = pose.grounded;
 
-    const speedRatio = Math.min(1.6, Math.abs(pose.vx) / this.speedRef);
-    this.runPhase += frameSeconds * (moving ? 14 + 8 * speedRatio : 0);
-    this.squash *= Math.pow(0.0005, frameSeconds);
-    const squashY = 1 - 0.28 * Math.max(0, this.squash) + 0.15 * Math.max(0, -this.squash) + (airborne && pose.vy < 0 ? 0.06 : 0);
-    const bob = moving ? Math.abs(Math.sin(this.runPhase)) * -4 : 0;
+    const moving = pose.grounded && Math.abs(pose.vx) > 5;
+    let anim = 'idle';
+    if (pose.celebrating) anim = 'celebrate';
+    else if (pose.knockback || pose.dead) anim = 'hit';
+    else if (!pose.grounded) anim = pose.gliding && this.rig.assets.animations.animations.glide ? 'glide' : pose.vy < 0 ? 'jump' : 'fall';
+    else if (moving) anim = 'run';
+    this.rig.play(anim, anim === 'hit' && !this.wasKnocked);
+    this.wasKnocked = anim === 'hit';
+    this.rig.speed = anim === 'run' && this.rig.animation?.speedFromVelocity ? Phaser.Math.Clamp(Math.abs(pose.vx) / this.speedRef, 0.6, 2) : 1;
+    this.rig.update(frameSeconds);
 
-    this.container.setPosition(pose.feetX, pose.feetY + bob);
+    this.squash *= Math.pow(0.0005, frameSeconds);
+    const squashY = 1 - 0.2 * this.squash;
+    this.container.setPosition(pose.feetX, pose.feetY);
     this.container.setScale(pose.facing * (2 - squashY), squashY);
-    this.container.setRotation(pose.knockback ? pose.facing * -0.5 : moving ? pose.facing * 0.12 * speedRatio : 0);
-    this.container.setAlpha(pose.dead || pose.faded ? 0.35 : 1);
-    this.body.setFillStyle(pose.sprinting ? 0xfff3e0 : this.color);
-    const flap = airborne ? Math.sin(this.scene.time.now / (pose.gliding ? 160 : 45)) : 0;
-    this.wing.setScale(1, pose.gliding ? 1.4 : 1 + 0.5 * flap).setRotation(pose.gliding ? -0.9 : -0.3 + 0.6 * flap);
-    this.legL.setY(-1 + (moving ? Math.sin(this.runPhase) * 3 : 0));
-    this.legR.setY(-1 + (moving ? -Math.sin(this.runPhase) * 3 : 0));
+    this.container.setAlpha(pose.dead || pose.faded ? 0.4 : 1);
     this.aura.setVisible(Boolean(pose.bubble || pose.shield)).setStrokeStyle(3, pose.bubble ? 0x4fc3f7 : 0xffd54f, 0.9);
-    this.label?.setPosition(pose.feetX, pose.feetY - SPRITE.height - 6).setAlpha(pose.faded ? 0.5 : 1);
+    const height = chickenAssets.rig.canvas.height * chickenAssets.rig.displayScale;
+    this.label?.setPosition(pose.feetX, pose.feetY - height * 0.95).setAlpha(pose.faded ? 0.5 : 1);
   }
 
-  /** Wing flap attack animation. */
+  /** Wing flap attack: a quick extra wing swing on top of the current animation. */
   flapAttack(): void {
-    this.scene.tweens.add({ targets: this.wing, rotation: 1.2, scaleY: 1.8, duration: 80, yoyo: true });
+    const wing = this.rig.layers.find((l) => l.key === 'part:wingFront');
+    if (wing) this.scene.tweens.add({ targets: wing.def, rotation: -80, duration: 90, yoyo: true, onComplete: () => (wing.def.rotation = 0) });
   }
 
   destroy(): void {

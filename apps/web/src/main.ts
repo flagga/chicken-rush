@@ -24,6 +24,7 @@ const router = createRouter({
     { path: '/dev/status', component: () => import('./pages/StatusPage.vue') },
     { path: '/dev/sandbox', component: () => import('./pages/SandboxPage.vue') },
     { path: '/dev/race', component: () => import('./pages/RacePage.vue') },
+    { path: '/dev/assets', component: () => import('./pages/AssetLabPage.vue') },
     { path: '/sandbox', redirect: '/dev/sandbox' },
     { path: '/race', redirect: '/dev/race' },
   ],

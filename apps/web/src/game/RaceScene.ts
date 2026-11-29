@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { preloadChickenAtlas } from './rig/ChickenRig';
 import { PLAYER_FLAGS } from '@chicken-rush/protocol';
 import type { RaceEvent } from '@chicken-rush/game-core';
 import { DEFAULT_APPEARANCE, type Appearance } from './appearance';
@@ -45,6 +46,10 @@ export class RaceScene extends Phaser.Scene {
 
   constructor() {
     super('race');
+  }
+
+  preload(): void {
+    preloadChickenAtlas(this);
   }
 
   init(data: { conn: RaceConnection }): void {
@@ -145,7 +150,7 @@ export class RaceScene extends Phaser.Scene {
       const c = conn.combat;
       const feetX = p.x + conn.renderOffset.x + cw / 2;
       const feetY = p.y + conn.renderOffset.y + ch;
-      this.me.update({ feetX, feetY, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, sprinting: p.sprinting, gliding: p.gliding, dead: p.status === 'dead', bubble: (c?.bubble ?? 0) > 0, shield: (c?.shield ?? 0) > 0, knockback: (c?.knockback ?? 0) > 0 }, dt);
+      this.me.update({ feetX, feetY, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, sprinting: p.sprinting, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished', bubble: (c?.bubble ?? 0) > 0, shield: (c?.shield ?? 0) > 0, knockback: (c?.knockback ?? 0) > 0 }, dt);
       this.parachute.setVisible((c?.parachute ?? 0) > 0).setPosition(feetX, feetY - 58);
       drawCheckpoints(this.checkpointGfx, conn.ctx.level, p.checkpoint);
       if (p.status !== 'finished') {
@@ -177,7 +182,8 @@ export class RaceScene extends Phaser.Scene {
           sprinting: has(r.flags, PLAYER_FLAGS.sprinting),
           gliding: has(r.flags, PLAYER_FLAGS.gliding) || has(r.flags, PLAYER_FLAGS.parachute),
           dead: has(r.flags, PLAYER_FLAGS.dead),
-          faded: has(r.flags, PLAYER_FLAGS.disconnected) || has(r.flags, PLAYER_FLAGS.finished) || has(r.flags, PLAYER_FLAGS.slowed),
+          faded: has(r.flags, PLAYER_FLAGS.disconnected) || has(r.flags, PLAYER_FLAGS.slowed),
+          celebrating: has(r.flags, PLAYER_FLAGS.finished),
           bubble: has(r.flags, PLAYER_FLAGS.bubble),
           shield: has(r.flags, PLAYER_FLAGS.shield),
           knockback: has(r.flags, PLAYER_FLAGS.knockback),

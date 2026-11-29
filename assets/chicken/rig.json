@@ -1,0 +1,226 @@
+{
+  "$schema": "./schema/rig.schema.json",
+  "version": 1,
+  "canvas": {
+    "width": 512,
+    "height": 512
+  },
+  "feet": {
+    "x": 256,
+    "y": 488
+  },
+  "displayScale": 0.14,
+  "bones": [
+    {
+      "id": "root",
+      "parent": null,
+      "pivot": {
+        "x": 256,
+        "y": 488
+      }
+    },
+    {
+      "id": "body",
+      "parent": "root",
+      "pivot": {
+        "x": 250,
+        "y": 390
+      }
+    },
+    {
+      "id": "head",
+      "parent": "body",
+      "pivot": {
+        "x": 300,
+        "y": 250
+      }
+    },
+    {
+      "id": "wingFront",
+      "parent": "body",
+      "pivot": {
+        "x": 235,
+        "y": 300
+      }
+    },
+    {
+      "id": "wingBack",
+      "parent": "body",
+      "pivot": {
+        "x": 275,
+        "y": 290
+      }
+    },
+    {
+      "id": "legFront",
+      "parent": "root",
+      "pivot": {
+        "x": 275,
+        "y": 405
+      }
+    },
+    {
+      "id": "footFront",
+      "parent": "legFront",
+      "pivot": {
+        "x": 280,
+        "y": 468
+      }
+    },
+    {
+      "id": "legBack",
+      "parent": "root",
+      "pivot": {
+        "x": 225,
+        "y": 405
+      }
+    },
+    {
+      "id": "footBack",
+      "parent": "legBack",
+      "pivot": {
+        "x": 230,
+        "y": 468
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "wingBack",
+      "bone": "wingBack",
+      "texture": "wing_back",
+      "mask": "wing_back_mask",
+      "z": 10
+    },
+    {
+      "id": "legBack",
+      "bone": "legBack",
+      "texture": "leg_back",
+      "z": 12
+    },
+    {
+      "id": "footBack",
+      "bone": "footBack",
+      "texture": "foot_back",
+      "z": 14
+    },
+    {
+      "id": "body",
+      "bone": "body",
+      "texture": "body",
+      "mask": "body_mask",
+      "z": 20
+    },
+    {
+      "id": "legFront",
+      "bone": "legFront",
+      "texture": "leg_front",
+      "z": 30
+    },
+    {
+      "id": "footFront",
+      "bone": "footFront",
+      "texture": "foot_front",
+      "z": 32
+    },
+    {
+      "id": "wingFront",
+      "bone": "wingFront",
+      "texture": "wing_front",
+      "mask": "wing_front_mask",
+      "z": 40
+    },
+    {
+      "id": "eyes",
+      "bone": "head",
+      "texture": "eyes",
+      "z": 50
+    },
+    {
+      "id": "beak",
+      "bone": "head",
+      "texture": "beak",
+      "z": 52
+    },
+    {
+      "id": "comb",
+      "bone": "head",
+      "texture": "comb",
+      "z": 54
+    }
+  ],
+  "attachments": [
+    {
+      "id": "head",
+      "bone": "head",
+      "pivot": {
+        "x": 300,
+        "y": 150
+      }
+    },
+    {
+      "id": "face",
+      "bone": "head",
+      "pivot": {
+        "x": 335,
+        "y": 215
+      }
+    },
+    {
+      "id": "neck",
+      "bone": "body",
+      "pivot": {
+        "x": 330,
+        "y": 300
+      }
+    },
+    {
+      "id": "body",
+      "bone": "body",
+      "pivot": {
+        "x": 250,
+        "y": 330
+      }
+    },
+    {
+      "id": "back",
+      "bone": "body",
+      "pivot": {
+        "x": 170,
+        "y": 260
+      }
+    },
+    {
+      "id": "wingFront",
+      "bone": "wingFront",
+      "pivot": {
+        "x": 205,
+        "y": 320
+      }
+    },
+    {
+      "id": "wingBack",
+      "bone": "wingBack",
+      "pivot": {
+        "x": 255,
+        "y": 305
+      }
+    },
+    {
+      "id": "footFront",
+      "bone": "footFront",
+      "pivot": {
+        "x": 285,
+        "y": 478
+      }
+    },
+    {
+      "id": "footBack",
+      "bone": "footBack",
+      "pivot": {
+        "x": 235,
+        "y": 478
+      }
+    }
+  ]
+}

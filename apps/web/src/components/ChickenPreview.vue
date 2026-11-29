@@ -4,6 +4,7 @@ import { onMounted, onUnmounted, ref, watch } from 'vue';
 import type { Appearance } from '../game/appearance';
 import { gameConfig } from '../game/data';
 import { ChickenView } from '../game/render';
+import { preloadChickenAtlas } from '../game/rig/ChickenRig';
 
 /** Live preview of the chicken with its look and visible equipment (same renderer as the race). */
 const props = defineProps<{ appearance: Appearance }>();
@@ -12,6 +13,9 @@ let game: Phaser.Game | undefined;
 let view: ChickenView | undefined;
 
 class PreviewScene extends Phaser.Scene {
+  preload() {
+    preloadChickenAtlas(this);
+  }
   create() {
     this.cameras.main.setBackgroundColor('#e1f5fe');
     this.add.rectangle(110, 150, 220, 20, 0x7cb342).setOrigin(0.5, 0);

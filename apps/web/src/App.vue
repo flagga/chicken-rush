@@ -28,6 +28,7 @@ import { session } from './session';
       <RouterLink to="/dev/status">Systemstatus</RouterLink>
       <RouterLink to="/dev/sandbox">Physik-Sandbox</RouterLink>
       <RouterLink to="/dev/race">Multiplayer-Test</RouterLink>
+      <RouterLink to="/dev/assets">Asset-Vorschau</RouterLink>
     </footer>
   </div>
 </template>

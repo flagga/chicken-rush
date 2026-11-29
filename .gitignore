@@ -9,3 +9,5 @@ coverage/
 .vscode/
 .idea/
 .playwright-mcp/
+# generated texture atlas (npm run assets:build)
+apps/web/public/assets/chicken/

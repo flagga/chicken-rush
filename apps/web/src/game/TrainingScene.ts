@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { preloadChickenAtlas } from './rig/ChickenRig';
 import { addPlayer, clonePlayer, createWorld, stepWorld, type CompiledLevel, type Loadout, type PlayerState, type RaceEvent, type RaceWorld } from '@chicken-rush/game-core';
 import type { GameConfig } from '@chicken-rush/protocol';
 import type { Appearance } from './appearance';
@@ -45,6 +46,10 @@ export class TrainingScene extends Phaser.Scene {
 
   constructor() {
     super('training');
+  }
+
+  preload(): void {
+    preloadChickenAtlas(this);
   }
 
   init(data: { setup: TrainingSetup }): void {
@@ -133,7 +138,7 @@ export class TrainingScene extends Phaser.Scene {
     const x = jump ? p.x : Phaser.Math.Linear(this.prev.x, p.x, alpha);
     const y = jump ? p.y : Phaser.Math.Linear(this.prev.y, p.y, alpha);
     const c = me.combat;
-    this.me.update({ feetX: x + cw / 2, feetY: y + ch, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, sprinting: p.sprinting, gliding: p.gliding, dead: p.status === 'dead', bubble: c.bubble > 0, shield: c.shield > 0, knockback: c.knockback > 0 }, dt);
+    this.me.update({ feetX: x + cw / 2, feetY: y + ch, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, sprinting: p.sprinting, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished', bubble: c.bubble > 0, shield: c.shield > 0, knockback: c.knockback > 0 }, dt);
     const ratio = Math.min(1.6, Math.abs(p.vx) / me.ctx.stats.speed);
     this.lookAhead = Phaser.Math.Linear(this.lookAhead, p.facing * 140 * Math.min(1, ratio + 0.3), Math.min(1, dt * 2.5));
     this.cameras.main.setFollowOffset(-this.lookAhead, 40);

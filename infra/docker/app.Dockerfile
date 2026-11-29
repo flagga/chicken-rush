@@ -16,8 +16,10 @@ RUN npm ci --workspace @chicken-rush/web --include-workspace-root
 COPY tsconfig.base.json ./
 COPY packages packages
 COPY levels levels
+COPY assets assets
+COPY scripts/assets scripts/assets
 COPY apps/web apps/web
-RUN npm run build -w @chicken-rush/web
+RUN node scripts/assets/build-atlas.ts && npm run build -w @chicken-rush/web
 
 # --- game server runtime dependencies (target platform, in case an optional native module is picked up)
 FROM node AS game-deps

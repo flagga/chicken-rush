@@ -1,0 +1,250 @@
+{
+  "$schema": "./schema/equipment.schema.json",
+  "version": 1,
+  "items": {
+    "turbo_shoes": {
+      "layers": [
+        {
+          "texture": "item_turbo_shoes_front",
+          "attach": "footFront",
+          "z": 34
+        },
+        {
+          "texture": "item_turbo_shoes_back",
+          "attach": "footBack",
+          "z": 15
+        }
+      ]
+    },
+    "mountain_boots": {
+      "layers": [
+        {
+          "texture": "item_mountain_boots_front",
+          "attach": "footFront",
+          "z": 34
+        },
+        {
+          "texture": "item_mountain_boots_back",
+          "attach": "footBack",
+          "z": 15
+        }
+      ]
+    },
+    "flip_flops": {
+      "layers": [
+        {
+          "texture": "item_flip_flops_front",
+          "attach": "footFront",
+          "z": 34
+        },
+        {
+          "texture": "item_flip_flops_back",
+          "attach": "footBack",
+          "z": 15
+        }
+      ]
+    },
+    "ice_claws": {
+      "layers": [
+        {
+          "texture": "item_ice_claws_front",
+          "attach": "footFront",
+          "z": 34
+        },
+        {
+          "texture": "item_ice_claws_back",
+          "attach": "footBack",
+          "z": 15
+        }
+      ]
+    },
+    "sports_jersey": {
+      "layers": [
+        {
+          "texture": "item_sports_jersey",
+          "attach": "body",
+          "z": 24
+        }
+      ]
+    },
+    "aero_wings": {
+      "layers": [
+        {
+          "texture": "item_aero_wings_front",
+          "attach": "wingFront",
+          "z": 42
+        },
+        {
+          "texture": "item_aero_wings_back",
+          "attach": "wingBack",
+          "z": 11
+        }
+      ]
+    },
+    "double_wings": {
+      "layers": [
+        {
+          "texture": "item_double_wings",
+          "attach": "back",
+          "z": 6
+        }
+      ]
+    },
+    "eggshell_helmet": {
+      "layers": [
+        {
+          "texture": "item_eggshell_helmet",
+          "attach": "head",
+          "z": 58
+        }
+      ],
+      "hides": [
+        "comb",
+        "hair"
+      ]
+    },
+    "headphones": {
+      "layers": [
+        {
+          "texture": "item_headphones",
+          "attach": "head",
+          "z": 57
+        }
+      ]
+    },
+    "racing_glasses": {
+      "layers": [
+        {
+          "texture": "item_racing_glasses",
+          "attach": "face",
+          "z": 56
+        }
+      ]
+    },
+    "sweatband": {
+      "layers": [
+        {
+          "texture": "item_sweatband",
+          "attach": "head",
+          "z": 56
+        }
+      ]
+    },
+    "lucky_feather": {
+      "layers": [
+        {
+          "texture": "item_lucky_feather",
+          "attach": "head",
+          "z": 55
+        }
+      ]
+    }
+  },
+  "cosmetics": {
+    "bow_tie": {
+      "layers": [
+        {
+          "texture": "cosmetic_bow_tie",
+          "attach": "neck",
+          "z": 45
+        }
+      ]
+    },
+    "scarf": {
+      "layers": [
+        {
+          "texture": "cosmetic_scarf",
+          "attach": "neck",
+          "z": 44
+        }
+      ]
+    },
+    "monocle": {
+      "layers": [
+        {
+          "texture": "cosmetic_monocle",
+          "attach": "face",
+          "z": 55
+        }
+      ]
+    },
+    "sunglasses": {
+      "layers": [
+        {
+          "texture": "cosmetic_sunglasses",
+          "attach": "face",
+          "z": 55
+        }
+      ]
+    },
+    "flower": {
+      "layers": [
+        {
+          "texture": "cosmetic_flower",
+          "attach": "head",
+          "z": 55
+        }
+      ]
+    },
+    "party_hat": {
+      "layers": [
+        {
+          "texture": "cosmetic_party_hat",
+          "attach": "head",
+          "z": 57
+        }
+      ],
+      "hides": [
+        "comb",
+        "hair"
+      ]
+    }
+  },
+  "hair": {
+    "comb": {
+      "layers": []
+    },
+    "mohawk": {
+      "layers": [
+        {
+          "texture": "hair_mohawk",
+          "attach": "head",
+          "z": 54
+        }
+      ],
+      "hides": [
+        "comb"
+      ]
+    },
+    "curls": {
+      "layers": [
+        {
+          "texture": "hair_curls",
+          "attach": "head",
+          "z": 54
+        }
+      ],
+      "hides": [
+        "comb"
+      ]
+    },
+    "swoop": {
+      "layers": [
+        {
+          "texture": "hair_swoop",
+          "attach": "head",
+          "z": 54
+        }
+      ],
+      "hides": [
+        "comb"
+      ]
+    },
+    "bald": {
+      "layers": [],
+      "hides": [
+        "comb"
+      ]
+    }
+  }
+}

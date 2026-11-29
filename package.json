@@ -12,9 +12,9 @@
     "apps/web"
   ],
   "scripts": {
-    "dev:web": "npm run dev -w @chicken-rush/web",
+    "dev:web": "npm run assets:build && npm run dev -w @chicken-rush/web",
     "dev:game": "npm run dev -w @chicken-rush/game-server",
-    "build": "npm run build -w @chicken-rush/web",
+    "build": "npm run assets:build && npm run build -w @chicken-rush/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "test": "vitest run",
@@ -22,13 +22,19 @@
     "gen:schema": "node packages/protocol/scripts/generate-schemas.ts",
     "check:schema": "node packages/protocol/scripts/generate-schemas.ts --check",
     "validate:data": "node packages/protocol/scripts/validate-data.ts",
-    "ci": "npm run lint && npm run typecheck && npm run check:schema && npm run validate:data && npm test && npm run build",
-    "load:race": "node tests/load/race-bots.ts"
+    "ci": "npm run lint && npm run typecheck && npm run check:schema && npm run validate:data && npm run check:assets && npm test && npm run build",
+    "load:race": "node tests/load/race-bots.ts",
+    "assets:placeholders": "node scripts/assets/make-placeholders.ts",
+    "assets:build": "node scripts/assets/build-atlas.ts",
+    "check:assets": "node scripts/assets/build-atlas.ts --check"
   },
   "devDependencies": {
     "@types/node": "26.6.11",
+    "@types/pngjs": "6.0.5",
     "eslint": "10.16.0",
     "eslint-plugin-vue": "10.12.1",
+    "maxrects-packer": "3.0.0",
+    "pngjs": "7.0.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "vitest": "5.1.2"

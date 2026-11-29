@@ -1,0 +1,252 @@
+{
+  "title": "Chicken Rush chicken animations",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "animations": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "duration": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "speedFromVelocity": {
+            "default": false,
+            "type": "boolean"
+          },
+          "bones": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "rotation": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "t": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "v": {
+                        "type": "number"
+                      },
+                      "ease": {
+                        "default": "sineInOut",
+                        "type": "string",
+                        "enum": [
+                          "linear",
+                          "sineInOut",
+                          "quadIn",
+                          "quadOut",
+                          "backOut"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "t",
+                      "v"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "x": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "t": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "v": {
+                        "type": "number"
+                      },
+                      "ease": {
+                        "default": "sineInOut",
+                        "type": "string",
+                        "enum": [
+                          "linear",
+                          "sineInOut",
+                          "quadIn",
+                          "quadOut",
+                          "backOut"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "t",
+                      "v"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "y": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "t": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "v": {
+                        "type": "number"
+                      },
+                      "ease": {
+                        "default": "sineInOut",
+                        "type": "string",
+                        "enum": [
+                          "linear",
+                          "sineInOut",
+                          "quadIn",
+                          "quadOut",
+                          "backOut"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "t",
+                      "v"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "scaleX": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "t": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "v": {
+                        "type": "number"
+                      },
+                      "ease": {
+                        "default": "sineInOut",
+                        "type": "string",
+                        "enum": [
+                          "linear",
+                          "sineInOut",
+                          "quadIn",
+                          "quadOut",
+                          "backOut"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "t",
+                      "v"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "scaleY": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "t": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "v": {
+                        "type": "number"
+                      },
+                      "ease": {
+                        "default": "sineInOut",
+                        "type": "string",
+                        "enum": [
+                          "linear",
+                          "sineInOut",
+                          "quadIn",
+                          "quadOut",
+                          "backOut"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "t",
+                      "v"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "textures": {
+            "default": {},
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+            },
+            "additionalProperties": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "texture": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9_]*$"
+                  }
+                },
+                "required": [
+                  "t",
+                  "texture"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "required": [
+          "duration",
+          "loop",
+          "bones"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "version",
+    "animations"
+  ],
+  "additionalProperties": false
+}

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { preloadChickenAtlas } from './rig/ChickenRig';
 import { clonePlayer, createPlayer, stepPlayer, type PlayerState, type SimContext } from '@chicken-rush/game-core';
 import { ChickenView, drawCheckpoints, drawDynamic, drawStaticLevel, dust } from './render';
 import { KeyboardInput } from './keyboard';
@@ -29,6 +30,10 @@ export class TrackScene extends Phaser.Scene {
 
   constructor() {
     super('track');
+  }
+
+  preload(): void {
+    preloadChickenAtlas(this);
   }
 
   init(data: { ctx: SimContext }): void {
@@ -111,7 +116,7 @@ export class TrackScene extends Phaser.Scene {
     const y = teleported ? p.y : Phaser.Math.Linear(this.prev.y, p.y, alpha);
 
     this.chicken.update(
-      { feetX: x + cw / 2, feetY: y + ch, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, sprinting: p.sprinting, gliding: p.gliding, dead: p.status === 'dead' },
+      { feetX: x + cw / 2, feetY: y + ch, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, sprinting: p.sprinting, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished' },
       frameSeconds,
     );
     this.colliderBox.setPosition(x, y).setSize(cw, ch);
