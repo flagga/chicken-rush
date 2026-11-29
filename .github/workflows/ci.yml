@@ -34,7 +34,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose build
-        env:
-          APP_KEY: ci
-          GAME_SERVICE_SECRET: ci
+      - run: docker build -f infra/docker/app.Dockerfile --target prod -t chicken-rush:ci .

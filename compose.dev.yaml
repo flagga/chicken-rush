@@ -1,22 +1,17 @@
-# Development overrides: bind-mount sources, expose api/game on localhost for the Vite dev server.
-# Usage: docker compose -f compose.yaml -f compose.dev.yaml up
+# Development: bind-mount sources into the dev image; the SPA comes from `npm run dev:web` (Vite proxies to :8080).
+# Once: `npm ci` and `scripts/php.sh composer install`. Then: docker compose -f compose.yaml -f compose.dev.yaml up
 services:
-  api:
+  app:
     build:
       target: dev
+    image: chicken-rush:dev
+    ports: !override
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./apps/api:/repo/apps/api
-      - ./packages/protocol:/repo/packages/protocol:ro
-      - ./levels:/repo/levels:ro
-      - sqlite-data:/var/lib/chicken-rush
-    ports:
-      - "127.0.0.1:8000:8000"
-
-  game:
-    command: ["node", "--watch", "apps/game-server/src/index.ts"]
-    volumes:
+      - ./apps/game-server:/repo/apps/game-server:ro
       - ./packages:/repo/packages:ro
-      - ./apps/game-server/src:/repo/apps/game-server/src:ro
       - ./levels:/repo/levels:ro
-    ports:
-      - "127.0.0.1:2567:2567"
+      - ./node_modules:/repo/node_modules:ro
+      - ./package.json:/repo/package.json:ro
+      - data:/var/lib/chicken-rush

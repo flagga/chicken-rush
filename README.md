@@ -13,7 +13,8 @@ Spezifikation in [docs/](docs/) (GAME_DESIGN, ARCHITECTURE, GAME_BALANCING, IMPL
 | `packages/game-core` | reine TS-Physik, Kollision, Werteberechnung (Client und Server) |
 | `packages/protocol` | Zod-Schemata, versionierte Spielkonfiguration, generierte JSON-Schemata für PHP |
 | `levels/` | versionierte Level-JSONs |
-| `infra/` | Dockerfiles, Caddy, FrankenPHP |
+| `infra/` | Dockerfile und Caddy-/Startskript für das Einzel-Image |
+| `deploy/mittwald/` | Stack-Definition für mittwald |
 
 ## Voraussetzungen
 
@@ -23,27 +24,28 @@ Node 26 und Docker. PHP/Composer werden **nicht** lokal gebraucht, sie laufen im
 
 ```sh
 npm ci
-cp .env.example .env
-# APP_KEY und GAME_SERVICE_SECRET setzen:
-#   APP_KEY=base64:$(openssl rand -base64 32)
-#   GAME_SERVICE_SECRET=$(openssl rand -hex 32)
 ```
 
-**Produktionsnaher Stack** (Proxy mit HTTPS/WSS, API, Game-Server, SQLite-Volume):
+**Fertiges Image lokal** (dasselbe Image wie auf mittwald, alles auf einem Port):
 
 ```sh
 docker compose up -d --build
-open https://localhost:8443      # Caddy-interne CA → Zertifikatswarnung einmal bestätigen
+open http://localhost:8080
 ```
+
+`APP_KEY` und `GAME_SERVICE_SECRET` sind optional (siehe `.env.example`); fehlen sie, erzeugt der Container sie einmalig im Daten-Volume.
 
 **Entwicklung mit Hot Reload:**
 
 ```sh
-docker compose -f compose.yaml -f compose.dev.yaml up -d api game   # API :8000, Game :2567 auf localhost
-npm run dev:web                                                     # http://localhost:5173
+scripts/php.sh composer install                                   # einmalig, legt apps/api/vendor an
+docker compose -f compose.yaml -f compose.dev.yaml up -d          # API + Game-Server auf :8080, Quellen gemountet
+npm run dev:web                                                   # http://localhost:5173
 ```
 
 Die Physik-Sandbox (`/sandbox`) läuft auch ganz ohne Container: `npm run dev:web`.
+
+**Deployment:** siehe [docs/DEPLOYMENT_MITTWALD.md](docs/DEPLOYMENT_MITTWALD.md).
 
 ## Tests und Checks
 

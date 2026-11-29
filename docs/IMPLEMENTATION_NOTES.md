@@ -6,6 +6,7 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 
 - **M0** Monorepo, Docker Compose (Caddy → FrankenPHP/Laravel, Node/Colyseus), SQLite-Volume, Healthchecks, gemeinsame Schemata, CI-Workflow. Offen: CI-Anbieter bestätigen (GitHub-Actions-Datei liegt vor).
   Verifiziert am 2026-11-28 mit `docker compose up`: SPA über HTTPS (Caddy-interne CA), `/api/health` und `/game/health` mit identischem Config-Hash, Colyseus-Matchmaking und WSS-Handshake über `/game`, SQLite-Daten nach `down`/`up` erhalten, `/api`-Antworten mit `Cache-Control: no-store`.
+- **Deployment** Ein Image für alles (`infra/docker/app.Dockerfile`), Port 8080, HTTP; Anleitung in DEPLOYMENT_MITTWALD.md. Lokal verifiziert am 2026-11-29: leeres Volume ohne Secrets → healthy, Secrets generiert und nach Neustart unverändert, WebSocket über `/game`, stirbt ein Prozess, beendet sich der Container (Exit 1), `docker stop` → Exit 0. Offen: WebSocket durch den mittwald-Ingress (in deren Doku nicht beschrieben).
 - **M1** Solo-Physik in `packages/game-core`, Phaser-Sandbox unter `/sandbox`, Teststrecke `levels/test-track.json`.
 
 ## Technische Entscheidungen
@@ -15,7 +16,8 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 | Phaser | 3.90.0 (nicht 4.x) | ARCHITECTURE.md nennt Phaser 3; Wechsel wäre eine Architekturänderung |
 | TypeScript | 6.0.3 (nicht 7.x) | typescript-eslint unterstützt noch kein TS 7 |
 | Game-Server Laufzeit | Node 26 führt `.ts` direkt aus (Type Stripping), kein Build-Schritt | weniger Tooling; erfordert `erasableSyntaxOnly` |
-| PHP-Server | FrankenPHP 1.14 / PHP 8.4 statt php-fpm | ein Prozess, kein zweiter Webserver im API-Container |
+| PHP-Server | FrankenPHP 1.14 / PHP 8.4 statt php-fpm | Caddy ist eingebaut: SPA, PHP und Proxy zum Game-Server in einem Prozess |
+| Ein Container | Caddy/FrankenPHP + Node im selben Image, kleiner Shell-Supervisor | Wunsch: ein fertiges Image für mittwald (2026-11-29); weniger Betriebsaufwand als drei Container |
 | Schema-Quelle | Zod → generiertes JSON Schema → opis/json-schema in PHP | eine Quelle; Querprüfungen (eindeutige IDs, ≥2 Items/Slot, steigende Preise) nur in TS/CI |
 | Config-Hash | SHA-256 über die Rohbytes der Datei, in PHP und Node identisch | Nachweis, dass API und Game-Server dieselbe Version laden |
 | SQLite | WAL, busy_timeout 5000 ms, `IMMEDIATE`-Transaktionen | vermeidet SQLITE_BUSY bei parallelen Quiz/Shop-Schreibzugriffen |

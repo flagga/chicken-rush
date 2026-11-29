@@ -4,8 +4,8 @@ import { WebSocketTransport } from '@colyseus/ws-transport';
 import { loadGameConfig } from './config.ts';
 import { ProbeRoom } from './rooms/probe-room.ts';
 
-const port = Number(process.env.PORT ?? 2567);
-const host = process.env.HOST ?? '0.0.0.0';
+const port = Number(process.env.GAME_PORT ?? 2567);
+const host = process.env.GAME_HOST ?? '0.0.0.0';
 const { config, hash } = loadGameConfig();
 const startedAt = Date.now();
 

@@ -1,0 +1,19 @@
+# Stack definition for mittwald container hosting (`mw stack deploy` reads docker-compose compatible files).
+# Set IMAGE to the pushed image, e.g. IMAGE=ghcr.io/<org>/chicken-rush:<version>.
+services:
+  app:
+    image: ${IMAGE:?set IMAGE to the pushed chicken-rush image}
+    ports:
+      - "8080:8080/tcp"
+    environment:
+      APP_URL: ${APP_URL:?set APP_URL, e.g. https://chicken-rush.example.com}
+    volumes:
+      - chicken-rush-data:/var/lib/chicken-rush
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2g
+
+volumes:
+  chicken-rush-data: {}
