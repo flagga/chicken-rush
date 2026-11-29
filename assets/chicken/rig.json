@@ -44,22 +44,6 @@
       }
     },
     {
-      "id": "wingFront",
-      "parent": "body",
-      "pivot": {
-        "x": 235,
-        "y": 300
-      }
-    },
-    {
-      "id": "wingBack",
-      "parent": "body",
-      "pivot": {
-        "x": 275,
-        "y": 290
-      }
-    },
-    {
       "id": "legFront",
       "parent": "root",
       "pivot": {
@@ -93,13 +77,6 @@
     }
   ],
   "parts": [
-    {
-      "id": "wingBack",
-      "bone": "wingBack",
-      "texture": "wing_back",
-      "mask": "wing_back_mask",
-      "z": 10
-    },
     {
       "id": "legBack",
       "bone": "legBack",
@@ -137,13 +114,6 @@
       "bone": "footFront",
       "texture": "foot_front",
       "z": 32
-    },
-    {
-      "id": "wingFront",
-      "bone": "wingFront",
-      "texture": "wing_front",
-      "mask": "wing_front_mask",
-      "z": 40
     },
     {
       "id": "eyes",
@@ -203,22 +173,6 @@
       "pivot": {
         "x": 170,
         "y": 260
-      }
-    },
-    {
-      "id": "wingFront",
-      "bone": "wingFront",
-      "pivot": {
-        "x": 205,
-        "y": 320
-      }
-    },
-    {
-      "id": "wingBack",
-      "bone": "wingBack",
-      "pivot": {
-        "x": 255,
-        "y": 305
       }
     },
     {

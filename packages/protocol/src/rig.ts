@@ -15,7 +15,7 @@ const id = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]*$/);
 const textureName = z.string().regex(/^[a-z0-9][a-z0-9_]*$/);
 const vec = z.strictObject({ x: z.number(), y: z.number() });
 
-export const ATTACHMENT_IDS = ['head', 'face', 'neck', 'body', 'back', 'tail', 'wingFront', 'wingBack', 'footFront', 'footBack'] as const;
+export const ATTACHMENT_IDS = ['head', 'face', 'neck', 'body', 'back', 'tail', 'footFront', 'footBack'] as const;
 export const AttachmentId = z.enum(ATTACHMENT_IDS);
 export type AttachmentId = z.infer<typeof AttachmentId>;
 
@@ -171,6 +171,8 @@ const LayerAdjust = z.strictObject({
   scale: z.number().positive().optional(),
   z: z.number().optional(),
   visibleIn: z.array(id).optional(),
+  /** Use this layer's texture as a state-dependent replacement for a template part. */
+  replacePart: id.optional(),
 });
 export type LayerAdjust = z.output<typeof LayerAdjust>;
 
@@ -212,6 +214,7 @@ export interface ResolvedReplacement {
   mask?: string;
   optional: boolean;
   region?: Region;
+  visibleIn?: string[];
 }
 export interface ResolvedItem {
   layers: ResolvedLayer[];
@@ -226,29 +229,46 @@ export function resolveItem(eq: EquipmentVisuals, itemId: string): ResolvedItem 
   const item = eq.items[itemId];
   const tpl = item && eq.templates[item.template];
   if (!item || !tpl) return undefined;
-  return {
-    layers: tpl.layers.map((l) => {
-      const a = item.adjust[l.key] ?? {};
-      return {
-        key: l.key,
-        texture: itemTexture(l.texture, itemId),
-        attach: l.attach,
-        z: a.z ?? l.z,
-        offset: { ...(a.offset ?? l.offset) },
-        rotation: a.rotation ?? l.rotation,
-        scale: a.scale ?? l.scale,
+  const layers: ResolvedLayer[] = [];
+  const replaces: ResolvedReplacement[] = tpl.replaces.map((r) => ({
+    part: r.part,
+    texture: itemTexture(r.texture, itemId),
+    mask: r.mask && itemTexture(r.mask, itemId),
+    optional: r.optional,
+    region: r.region,
+  }));
+  for (const l of tpl.layers) {
+    const a = item.adjust[l.key] ?? {};
+    const texture = itemTexture(l.texture, itemId);
+    const visibleIn = a.visibleIn ?? l.visibleIn;
+    if (a.replacePart) {
+      const replacement = tpl.replaces.find((r) => r.part === a.replacePart);
+      replaces.push({
+        part: a.replacePart,
+        texture,
+        mask: replacement?.mask ? texture + '_mask' : undefined,
         optional: l.optional,
-        visibleIn: a.visibleIn ?? l.visibleIn,
-        region: l.region,
-      };
-    }),
-    replaces: tpl.replaces.map((r) => ({
-      part: r.part,
-      texture: itemTexture(r.texture, itemId),
-      mask: r.mask && itemTexture(r.mask, itemId),
-      optional: r.optional,
-      region: r.region,
-    })),
+        region: replacement?.region,
+        visibleIn,
+      });
+      continue;
+    }
+    layers.push({
+      key: l.key,
+      texture,
+      attach: l.attach,
+      z: a.z ?? l.z,
+      offset: { ...(a.offset ?? l.offset) },
+      rotation: a.rotation ?? l.rotation,
+      scale: a.scale ?? l.scale,
+      optional: l.optional,
+      visibleIn,
+      region: l.region,
+    });
+  }
+  return {
+    layers,
+    replaces,
     hides: [...new Set([...tpl.hides, ...item.hides])],
   };
 }
@@ -268,6 +288,7 @@ export function storeAdjust(eq: EquipmentVisuals, itemId: string, layer: Resolve
   if (layer.z !== tl.z) a.z = layer.z;
   const prev = item.adjust[layer.key];
   if (prev?.visibleIn) a.visibleIn = prev.visibleIn;
+  if (prev?.replacePart) a.replacePart = prev.replacePart;
   if (Object.keys(a).length) item.adjust[layer.key] = a;
   else delete item.adjust[layer.key];
 }
@@ -352,6 +373,9 @@ export function validateChickenAssets(a: ChickenAssets, textures?: ReadonlySet<s
     }
     for (const [key, adj] of Object.entries(item.adjust)) {
       if (!tpl.layers.some((l) => l.key === key)) issues.push(`items.${itemId}: adjust for unknown layer ${key}`);
+      if (adj.replacePart && !tpl.replaces.some((r) => r.part === adj.replacePart)) {
+        issues.push(`items.${itemId}.${key}: no template replacement for ${adj.replacePart}`);
+      }
       adj.visibleIn?.forEach((n) => animations.has(n) || issues.push(`items.${itemId}.${key}: unknown animation ${n}`));
     }
     checkHides(`items.${itemId}`, item.hides);
@@ -383,7 +407,7 @@ export function textureList(a: ChickenAssets): Array<{ name: string; optional: b
   for (const itemId of Object.keys(a.equipment.items)) {
     const r = resolveItem(a.equipment, itemId);
     for (const x of [...(r?.layers ?? []), ...(r?.replaces ?? [])]) list.push({ name: x.texture, optional: x.optional, region: x.region, owner: `item ${itemId}` });
-    for (const x of r?.replaces ?? []) if (x.mask) list.push({ name: x.mask, optional: true, owner: `item ${itemId}` });
+    for (const x of r?.replaces ?? []) if (x.mask) list.push({ name: x.mask, optional: true, region: x.region, owner: `item ${itemId}` });
   }
   for (const [hairId, hair] of Object.entries(a.equipment.hair)) hair.layers.forEach((l) => list.push({ name: l.texture, optional: false, owner: `hair ${hairId}` }));
   const seen = new Set<string>();

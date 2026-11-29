@@ -190,7 +190,11 @@ export class ChickenRig {
     // Worn items may swap a body part's PNG (legs template); animation swaps (eyes) still win.
     const replaced = new Map<string, { texture: string; mask?: string }>();
     for (const item of this.worn) {
-      for (const r of item.replaces) if (!r.optional || this.has(r.texture)) replaced.set(r.part, { texture: r.texture, mask: r.mask && this.has(r.mask) ? r.mask : undefined });
+      for (const r of item.replaces) {
+        if (r.visibleIn && !r.visibleIn.includes(this.animationName)) continue;
+        if (r.optional && !this.has(r.texture)) continue;
+        replaced.set(r.part, { texture: r.texture, mask: r.mask && this.has(r.mask) ? r.mask : undefined });
+      }
     }
     const { width, height } = rig.canvas;
 

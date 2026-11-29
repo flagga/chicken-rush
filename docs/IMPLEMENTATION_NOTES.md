@@ -40,6 +40,16 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 
 **Vorläufig:** Darstellungsmaßstab 0,14 (Huhn ca. 56 px hoch bei einer Kollisionsbox von 28×36). Alle Drehpunkte und Animationswerte werden nach Lieferung der echten Grafik in der Vorschau nachgestellt.
 
+## Änderung 2026-11-29: keine Flügel mehr
+
+Mit dem neuen Körper (ohne Schwanz) und dem eigenen Schwanzteil braucht das Huhn keine Flügel. Entfernt wurden:
+- die Knochen, Teile und Andockpunkte `wingFront` und `wingBack`;
+- die zugehörigen Animationsspuren und Grafiken.
+
+Der Flügelschlag-Angriff (F) lässt jetzt den Schwanz kurz ausschlagen; der Spielmechanik-Name „Flügelschlag“ bleibt.
+
+Der geöffnete Fächerschweif ersetzt beim Gleiten den Schwanz mit eigener Maske. Diese Erweiterung (`replacePart`) kam von außen und wurde übernommen.
+
 ## Änderung 2026-11-29: Schwanzfedern statt Rucksack
 
 Die Rucksäcke wirkten am eiförmigen Huhn nicht: Im Profil gibt es keinen sichtbaren Rücken, und hinter dem Körper blieben nur Beulen sichtbar. Flügel-Items hatten wir schon verworfen.

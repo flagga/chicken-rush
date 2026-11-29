@@ -199,9 +199,10 @@ export class ChickenView {
   }
 
   /** Wing flap attack: a quick extra wing swing on top of the current animation. */
+  /** Wing flap attack (F): the chicken has no separate wings, so the tail feathers flick instead. */
   flapAttack(): void {
-    const wing = this.rig.layers.find((l) => l.key === 'part:wingFront');
-    if (wing) this.scene.tweens.add({ targets: wing.def, rotation: -80, duration: 90, yoyo: true, onComplete: () => (wing.def.rotation = 0) });
+    const tail = this.rig.layers.find((l) => l.key === 'part:tail');
+    if (tail) this.scene.tweens.add({ targets: tail.def, rotation: 40, duration: 90, yoyo: true, onComplete: () => (tail.def.rotation = 0) });
   }
 
   destroy(): void {

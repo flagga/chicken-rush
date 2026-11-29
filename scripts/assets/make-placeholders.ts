@@ -82,10 +82,6 @@ class Canvas {
 const draw: Record<string, (c: Canvas) => void> = {
   body: (c) => c.ellipse(250, 300, 125, 118, hex('#f5f0e6')),
   body_mask: (c) => c.ellipse(250, 300, 118, 111, WHITE, 0),
-  wing_front: (c) => c.ellipse(205, 335, 62, 40, hex('#ede6d8')),
-  wing_front_mask: (c) => c.ellipse(205, 335, 55, 33, WHITE, 0),
-  wing_back: (c) => c.ellipse(285, 305, 48, 30, hex('#d9d0c0')),
-  wing_back_mask: (c) => c.ellipse(285, 305, 41, 23, WHITE, 0),
   leg_front: (c) => c.rect(271, 405, 280, 468, hex('#ffa726'), 5),
   foot_front: (c) => c.ellipse(287, 476, 28, 10, hex('#ffa726'), 5),
   leg_back: (c) => c.rect(221, 405, 230, 468, hex('#e08a1e'), 5),

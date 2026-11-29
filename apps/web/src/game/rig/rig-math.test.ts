@@ -38,6 +38,15 @@ describe('chicken asset files', () => {
     storeAdjust(eq, 'sport_helmet', helmet.layers[0]!);
     expect(eq.items.sport_helmet!.adjust.main).toBeUndefined();
   });
+
+  it('resolves the opened fan as a second tail replacement with its own mask', () => {
+    const fan = resolveItem(assets.equipment, 'fan_tail')!;
+    expect(fan.layers).toEqual([]);
+    expect(fan.replaces).toMatchObject([
+      { part: 'tail', texture: 'item_fan_tail_tail', mask: 'item_fan_tail_tail_mask' },
+      { part: 'tail', texture: 'item_fan_tail_active', mask: 'item_fan_tail_active_mask', visibleIn: ['glide'] },
+    ]);
+  });
 });
 
 describe('rig math', () => {

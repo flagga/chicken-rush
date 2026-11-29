@@ -127,7 +127,12 @@
       "template": "tail"
     },
     "fan_tail": {
-      "template": "tail"
+      "template": "tail",
+      "adjust": {
+        "active": {
+          "replacePart": "tail"
+        }
+      }
     },
     "rocket_tail": {
       "template": "tail",

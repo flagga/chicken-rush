@@ -31,7 +31,7 @@ Diese Spezifikation beschreibt alle Grafiken, die das Spiel braucht, und wie sie
 | Leinwand jedes PNG | **512 × 512 px**, auch wenn das Teil klein ist (transparente Fläche wird automatisch beschnitten) |
 | Ursprung | oben links, x nach rechts, y nach unten, Angaben in Pixeln |
 | Blickrichtung | **nach rechts** (das Spiel spiegelt für links) |
-| Pose | eine gemeinsame **Ruhepose** (stehend, Flügel angelegt, Beine leicht gegrätscht) – jedes Teil genau an seiner Stelle in dieser Pose |
+| Pose | eine gemeinsame **Ruhepose** (stehend, Beine leicht gegrätscht) – jedes Teil genau an seiner Stelle in dieser Pose |
 | Fußpunkt | **(256, 488)**: hier steht das Huhn auf dem Boden (Mitte unten der Kollisionsbox) |
 | Huhn-Höhe | ca. 380–400 px von Fußsohle bis Kammspitze; nichts über y = 20 und außerhalb von x = 20 … 492 |
 | Darstellung im Spiel | Maßstab 0.14 → das Huhn ist im Spiel ca. 56 px hoch; die Vorschau zeigt es bis 2,5× vergrößert |
@@ -49,8 +49,6 @@ Die Drehpunkte sind Startwerte; sie werden nach Lieferung in der Asset-Vorschau 
 | `body` | `root` | (250, 390) |
 | `head` | `body` | (300, 250) |
 | `tail` | `body` | (210, 300) |
-| `wingFront` | `body` | (235, 300) |
-| `wingBack` | `body` | (275, 290) |
 | `legFront` | `root` | (275, 405) |
 | `footFront` | `legFront` | (280, 468) |
 | `legBack` | `root` | (225, 405) |
@@ -64,19 +62,17 @@ Reihenfolge von hinten nach vorne (z = Zeichenreihenfolge; Items fügen sich daz
 
 | Datei | Teil | Knochen | z | Farbmaske | Inhalt |
 |---|---|---|---|---|---|
-| `wing_back.png` | `wingBack` | `wingBack` | 10 | `wing_back_mask.png` | Hinterer Flügel (weiter weg, etwas dunkler/kleiner). Flügelansatz reicht ca. 25 px unter den Körper. |
 | `leg_back.png` | `legBack` | `legBack` | 12 | – | Hinteres Bein (Oberschenkel bis Knöchel), etwas dunkler. Oberes Ende ragt ca. 25 px unter den Körper. |
 | `foot_back.png` | `footBack` | `footBack` | 14 | – | Hinterer Fuß mit Zehen, etwas dunkler. |
-| `body.png` | `body` | `body` | 20 | `body_mask.png` | Körper inkl. Kopf (wie Referenz: Kopf und Körper sind eine Form), **ohne Schwanzfedern**. Hinten geschlossene Kontur; der Bereich, den der Schwanz überdeckt, ist ausgemalt. Keine Augen, kein Schnabel, kein Kamm, keine Flügel, keine Beine. |
-| `tail.png` | `tail` | `tail` | 22 | `tail_mask.png` | Schwanzfedern, hinten links am Körper. Liegt **vor** dem Körper; der Ansatz überdeckt den Körper (ca. 25 px), damit beim Wippen keine Lücke entsteht. Der vordere Flügel liegt darüber. |
+| `body.png` | `body` | `body` | 20 | `body_mask.png` | Körper inkl. Kopf (wie Referenz: Kopf und Körper sind eine Form), **ohne Schwanzfedern**. Hinten geschlossene Kontur; der Bereich, den der Schwanz überdeckt, ist ausgemalt. Keine Augen, kein Schnabel, kein Kamm, keine Beine. |
+| `tail.png` | `tail` | `tail` | 22 | `tail_mask.png` | Schwanzfedern, hinten links am Körper. Liegt **vor** dem Körper; der Ansatz überdeckt den Körper (ca. 25 px), damit beim Wippen keine Lücke entsteht. Das Huhn hat **keine eigenen Flügel**; der Schwanz übernimmt auch den Flügelschlag-Angriff (kurzes Ausschlagen). |
 | `leg_front.png` | `legFront` | `legFront` | 30 | – | Vorderes Bein. Oberes Ende ragt ca. 25 px unter den Körper. |
 | `foot_front.png` | `footFront` | `footFront` | 32 | – | Vorderer Fuß mit drei Zehen nach vorne. |
-| `wing_front.png` | `wingFront` | `wingFront` | 40 | `wing_front_mask.png` | Vorderer Flügel. Muss bei Drehungen von −95° bis +20° um den Schulterpunkt gut aussehen. |
 | `eyes.png` | `eyes` | `head` | 50 | – | Beide Augen inkl. Pupillen, Glanzpunkte, ggf. Wangenröte. Kein Körper darunter. |
 | `beak.png` | `beak` | `head` | 52 | – | Schnabel (Ober- und Unterschnabel), ggf. Kehllappen. |
 | `comb.png` | `comb` | `head` | 54 | – | Standard-Kamm. Wird von Helmen/Hüten und anderen Frisuren ausgeblendet. |
 
-**Gelenk-Überlappung:** Teile, die sich drehen, müssen unter das benachbarte Teil reichen (Flügelansatz unter den Körper, Beinansatz unter den Körper, Knöchel unter den Fuß, Schwanzansatz auf den Körper), damit bei Bewegung keine Lücken entstehen. Verdeckte Bereiche bitte vollständig ausmalen.
+**Gelenk-Überlappung:** Teile, die sich drehen, müssen unter das benachbarte Teil reichen (Beinansatz unter den Körper, Knöchel unter den Fuß, Schwanzansatz auf den Körper), damit bei Bewegung keine Lücken entstehen. Verdeckte Bereiche bitte vollständig ausmalen.
 
 **Augen-Varianten** (gleiche Position wie `eyes.png`):
 - `eyes_hit.png` – getroffen (z. B. zugekniffen oder Spiralen)
@@ -86,8 +82,8 @@ Reihenfolge von hinten nach vorne (z = Zeichenreihenfolge; Items fügen sich daz
 
 Spieler wählen ihre Federfarbe frei. Damit Konturen, Schatten und Glanzlichter erhalten bleiben, wird **nicht** das ganze Bild eingefärbt:
 
-1. Die Federflächen in `body.png`, `tail.png`, `wing_front.png` und `wing_back.png` werden in **neutralen Weiß-/Grautönen** gezeichnet (Schattierung über Helligkeit, keine Farbstiche). Die Referenz ist ein weißes Huhn – genau so.
-2. Zu jedem dieser Teile gibt es eine Maske gleichen Namens mit `_mask` (`body_mask.png`, `tail_mask.png`, `wing_front_mask.png`, `wing_back_mask.png`): **reines Weiß (#FFFFFF) überall dort, wo Federn eingefärbt werden sollen**, sonst transparent. Kanten dürfen weich sein (Alphaverlauf).
+1. Die Federflächen in `body.png` und `tail.png` werden in **neutralen Weiß-/Grautönen** gezeichnet (Schattierung über Helligkeit, keine Farbstiche). Die Referenz ist ein weißes Huhn – genau so.
+2. Zu jedem dieser Teile gibt es eine Maske gleichen Namens mit `_mask` (`body_mask.png`, `tail_mask.png`): **reines Weiß (#FFFFFF) überall dort, wo Federn eingefärbt werden sollen**, sonst transparent. Kanten dürfen weich sein (Alphaverlauf).
 3. **Nicht** in die Maske: Konturen, Augen, Schnabel, Kamm, Beine, Füße, Glanzlichter, die weiß bleiben sollen.
 
 Das Spiel multipliziert die gewählte Farbe über die Maske; helle Federbereiche werden zur Wunschfarbe, Schattierungen bleiben als dunklere Töne erhalten. Ohne Farbwahl wird die Maske nicht verwendet.
@@ -104,8 +100,6 @@ Items werden an Andockpunkten befestigt und folgen deren Knochen automatisch.
 | `body` | `body` | (250, 330) | (derzeit ungenutzt) |
 | `back` | `body` | (170, 260) | (derzeit ungenutzt) |
 | `tail` | `tail` | (130, 300) | Einsatz-Bilder der Schwanzfedern (Flamme, aufgefächerter Schweif) |
-| `wingFront` | `wingFront` | (205, 320) | (derzeit ungenutzt) |
-| `wingBack` | `wingBack` | (255, 305) | (derzeit ungenutzt) |
 | `footFront` | `footFront` | (285, 478) | (Beine werden ersetzt, siehe 4.3) |
 | `footBack` | `footBack` | (235, 478) | (Beine werden ersetzt, siehe 4.3) |
 
@@ -145,11 +139,11 @@ Diese Items **ersetzen** `tail.png` (wie die Beine die Füße): gleicher Knochen
 |---|---|---|
 | `item_<id>_tail.png` | ja | x 30–245, y 150–405 |
 | `item_<id>_tail_mask.png` | optional: weiße Maske für die Federn, die die Spielerfarbe annehmen sollen (Bänder, Metall usw. nicht in die Maske) | wie oben |
-| `item_<id>_active.png` | optional: Zusatzbild im Einsatz, frei im Bild | – |
+| `item_<id>_active.png` | optional: Zusatzbild im Einsatz, frei im Bild (Fächerschweif: ersetzt im Gleiten den Schwanz, mit eigener Maske `item_fan_tail_active_mask.png`) | – |
 
 - Der Ansatz sitzt genau wie beim normalen Schwanz und überdeckt den Körper ca. 25 px.
 - Alle Schwanz-Items haben ungefähr Größe und Lage des normalen Schwanzes; der Fächerschweif darf nach oben und hinten größer sein (bis zum Rahmen).
-- Einsatz-Bilder: Fächerschweif → weit aufgefächert, sichtbar **während des Gleitens**; Raketenschweif → Flamme hinter der Düse, sichtbar **beim Springen**.
+- Einsatz-Bilder: Fächerschweif → weit aufgefächert, **ersetzt während des Gleitens** den Schwanz (wie der normale Schwanz innerhalb des Rahmens, mit eigener Maske); Raketenschweif → Flamme hinter der Düse, sichtbar **beim Springen**.
 
 | Item | Name | Wirkung | Aussehen | Dateien |
 |---|---|---|---|---|
@@ -213,22 +207,21 @@ Animationen entstehen im Spiel aus Drehung, Verschiebung und Skalierung der Teil
 
 | Teil | Bewegungsumfang |
 |---|---|
-| Flügel | −95° … +20° um den Schulterpunkt |
 | Beine | ±35° um die Hüfte |
 | Füße | ±15° um den Knöchel |
 | Kopf (Augen, Schnabel, Kamm) | ±6° |
-| Schwanz | −10° … +15° um den Ansatz, im Gleiten 8 % gestreckt |
+| Schwanz | −10° … +40° um den Ansatz (40° beim Flügelschlag-Angriff), im Gleiten 8 % gestreckt |
 | ganzes Huhn | ±25° Neigung, bis 45 px Hüpfen, Stauchen/Strecken ±10 % |
 
 | Animation | Dauer | Schleife | Beschreibung |
 |---|---|---|---|
-| `idle` | 1.6 s | ja | Stehen: ruhiges Atmen, leichtes Kopfnicken, Flügel wippen |
-| `run` | 0.4 s | ja | Laufen: Beine im Wechsel ±30°, Körper wippt, Flügel schwingen; Tempo folgt der Laufgeschwindigkeit |
-| `jump` | 0.3 s | nein | Absprung: Körper streckt sich, Beine angezogen, Flügel nach oben (einmalig) |
-| `fall` | 0.3 s | ja | Fallen: Flügel flattern schnell, Beine hängen |
-| `glide` | 0.8 s | ja | Gleiten (Fächerschweif): Flügel ausgebreitet, Schweif aufgefächert |
+| `idle` | 1.6 s | ja | Stehen: ruhiges Atmen, leichtes Kopfnicken, Schwanz wippt |
+| `run` | 0.4 s | ja | Laufen: Beine im Wechsel ±30°, Körper wippt, Schwanz schwingt; Tempo folgt der Laufgeschwindigkeit |
+| `jump` | 0.3 s | nein | Absprung: Körper streckt sich, Beine angezogen, Schwanz nach oben (einmalig) |
+| `fall` | 0.3 s | ja | Fallen: Schwanz flattert, Beine hängen |
+| `glide` | 0.8 s | ja | Gleiten (Fächerschweif): Schweif aufgefächert |
 | `hit` | 0.5 s | nein | Getroffen: Huhn kippt nach hinten, Augen wechseln zu `eyes_hit` (einmalig) |
-| `celebrate` | 0.8 s | ja | Jubeln im Ziel: Hüpfen, Flügel nach oben, Augen `eyes_happy` |
+| `celebrate` | 0.8 s | ja | Jubeln im Ziel: Hüpfen, Schwanz wedelt, Augen `eyes_happy` |
 
 Feinabstimmung (Timing, Winkel) erfolgt in `assets/chicken/animations.json` und wird in der Asset-Vorschau geprüft.
 
@@ -315,7 +308,7 @@ Coin-Icon (`ui_coin.png`, 64 px), Buttons und Panels als 9-Slice-PNGs (Ecken unv
 5. „Alle 3 exportieren“ und die JSON-Dateien nach `assets/chicken/` übernehmen, committen.
 6. Nach Änderungen an Vorlagen oder am Huhn: `npm run assets:guides` erzeugt die Vorlagenbilder in `docs/asset-templates/` neu.
 
-## 8. Checkliste Huhn (36 Pflicht-Dateien)
+## 8. Checkliste Huhn (32 Pflicht-Dateien)
 
 Neu bzw. neu zu zeichnen: `body.png` und `body_mask.png` **ohne Schwanz**, dazu `tail.png` und `tail_mask.png` (bis dahin steckt der Schwanz noch im Körperbild).
 
@@ -351,10 +344,6 @@ Neu bzw. neu zu zeichnen: `body.png` und `body_mask.png` **ohne Schwanz**, dazu 
 - [ ] `leg_front.png`
 - [ ] `tail.png`
 - [ ] `tail_mask.png`
-- [ ] `wing_back.png`
-- [ ] `wing_back_mask.png`
-- [ ] `wing_front.png`
-- [ ] `wing_front_mask.png`
 
 **Optional** (14):
 
