@@ -170,10 +170,15 @@ Statt etwas über die Füße zu legen, **ersetzen** diese Items die Bein-PNGs. D
 |---|---|---|---|
 | `turbo_shoes` | Turbo-Treter | Geschwindigkeit +15 % | `item_turbo_shoes_foot_front.png`, `item_turbo_shoes_foot_back.png` (+ optional `_leg_front`, `_leg_back`) |
 | `mountain_boots` | Bergsteiger-Stiefel | Sprunghöhe +15 % | `item_mountain_boots_foot_front.png`, `item_mountain_boots_foot_back.png` (+ optional `_leg_front`, `_leg_back`) |
-| `flip_flops` | Flip-Flops | Geschwindigkeit +8 %, Sprunghöhe +8 % | `item_flip_flops_foot_front.png`, `item_flip_flops_foot_back.png` (+ optional `_leg_front`, `_leg_back`) |
-| `ice_claws` | Magnet-Krallen | Kein Rutschen auf Eis | `item_ice_claws_foot_front.png`, `item_ice_claws_foot_back.png` (+ optional `_leg_front`, `_leg_back`) |
+| `bunny_slippers` | Hasen-Hausschuhe | Geschwindigkeit +8 %, Sprunghöhe +8 % | `item_bunny_slippers_foot_front.png`, `item_bunny_slippers_foot_back.png` (+ optional `_leg_front`, `_leg_back`) |
+| `suction_shoes` | Saugnapf-Schuhe | Kein Rutschen auf Eis | `item_suction_shoes_foot_front.png`, `item_suction_shoes_foot_back.png` (+ optional `_leg_front`, `_leg_back`) |
 
-Übergangsweise sind die bisher gelieferten Schuhe mit den Füßen zu einem Bild zusammengesetzt. Turbo-Treter und Bergstiefel passen so; bei Flip-Flops und Magnet-Krallen bitte Fuß und Item gemeinsam neu zeichnen.
+**Nur geschlossene Schuhe**, die den ganzen Fuß samt Zehen verdecken. Offene Schuhe (Sandalen, Krallen) wirken an den dünnen Hühnerzehen gequetscht oder schwebend.
+
+- **Hasen-Hausschuhe:** flauschige Plüsch-Hausschuhe mit Hasengesicht und Ohren. Die Ohren dürfen nach oben ragen, aber nur innerhalb des Rahmens.
+- **Saugnapf-Schuhe:** geschlossene Schuhe mit roten Pümpel-Saugnäpfen unter der Sohle. Die Sohle mit den Saugnäpfen steht auf y = 487.
+
+Turbo-Treter und Bergstiefel sind übergangsweise aus den früher gelieferten Schuhen und Füßen zusammengesetzt und passen so.
 
 ### 4.4 Gesicht – Brille
 
@@ -281,8 +286,8 @@ Welten in Reihenfolge: Büro-Prolog (Cyberhouse), Hühnerstall, Aquarium, Weltal
 | `icon_rocket_tail.png` | Raketenschweif |
 | `icon_turbo_shoes.png` | Turbo-Treter |
 | `icon_mountain_boots.png` | Bergsteiger-Stiefel |
-| `icon_flip_flops.png` | Flip-Flops |
-| `icon_ice_claws.png` | Magnet-Krallen |
+| `icon_bunny_slippers.png` | Hasen-Hausschuhe |
+| `icon_suction_shoes.png` | Saugnapf-Schuhe |
 | `icon_racing_glasses.png` | Rennbrille |
 | `icon_sport_glasses.png` | Sportbrille |
 | `icon_lucky_glasses.png` | Glücksbrille |
@@ -326,10 +331,10 @@ Neu bzw. neu zu zeichnen: `body.png` und `body_mask.png` **ohne Schwanz**, dazu 
 - [ ] `hair_swoop.png`
 - [ ] `item_eggshell_helmet.png`
 - [ ] `item_fan_tail_tail.png`
-- [ ] `item_flip_flops_foot_back.png`
-- [ ] `item_flip_flops_foot_front.png`
-- [ ] `item_ice_claws_foot_back.png`
-- [ ] `item_ice_claws_foot_front.png`
+- [ ] `item_bunny_slippers_foot_back.png`
+- [ ] `item_bunny_slippers_foot_front.png`
+- [ ] `item_suction_shoes_foot_back.png`
+- [ ] `item_suction_shoes_foot_front.png`
 - [ ] `item_lucky_glasses.png`
 - [ ] `item_mountain_boots_foot_back.png`
 - [ ] `item_mountain_boots_foot_front.png`
@@ -349,10 +354,10 @@ Neu bzw. neu zu zeichnen: `body.png` und `body_mask.png` **ohne Schwanz**, dazu 
 
 - [ ] `item_fan_tail_active.png`
 - [ ] `item_fan_tail_tail_mask.png`
-- [ ] `item_flip_flops_leg_back.png`
-- [ ] `item_flip_flops_leg_front.png`
-- [ ] `item_ice_claws_leg_back.png`
-- [ ] `item_ice_claws_leg_front.png`
+- [ ] `item_bunny_slippers_leg_back.png`
+- [ ] `item_bunny_slippers_leg_front.png`
+- [ ] `item_suction_shoes_leg_back.png`
+- [ ] `item_suction_shoes_leg_front.png`
 - [ ] `item_mountain_boots_leg_back.png`
 - [ ] `item_mountain_boots_leg_front.png`
 - [ ] `item_rocket_tail_active.png`

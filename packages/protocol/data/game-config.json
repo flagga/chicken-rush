@@ -1,6 +1,6 @@
 {
   "$schema": "../schema/game-config.schema.json",
-  "version": "2026.11-draft.7",
+  "version": "2026.11-draft.8",
   "status": "draft",
   "economy": {
     "startingCoins": 0,
@@ -164,8 +164,8 @@
       }
     },
     {
-      "id": "flip_flops",
-      "name": "Flip-Flops",
+      "id": "bunny_slippers",
+      "name": "Hasen-Hausschuhe",
       "slot": "legs",
       "price": 600,
       "description": "Geschwindigkeit +8 %, Sprunghöhe +8 %",
@@ -175,8 +175,8 @@
       }
     },
     {
-      "id": "ice_claws",
-      "name": "Magnet-Krallen",
+      "id": "suction_shoes",
+      "name": "Saugnapf-Schuhe",
       "slot": "legs",
       "price": 450,
       "description": "Kein Rutschen auf Eis",

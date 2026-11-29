@@ -62,8 +62,8 @@ Pro Slot ein angelegtes Item. Mehrere Items desselben Slots dürfen besessen wer
 | rocket_tail | Raketenschweif | Schwanzfedern | Ein zusätzlicher Luftsprung je Bodenberührung | 900 |
 | turbo_shoes | Turbo-Treter | Beine | Geschwindigkeit +15 % | 800 |
 | mountain_boots | Bergsteiger-Stiefel | Beine | Sprunghöhe +15 % | 800 |
-| flip_flops | Flip-Flops | Beine | Geschwindigkeit +8 %, Sprunghöhe +8 % | 600 |
-| ice_claws | Magnet-Krallen | Beine | Kein Rutschen auf Eis (Fähigkeit) | 450 |
+| bunny_slippers | Hasen-Hausschuhe | Beine | Geschwindigkeit +8 %, Sprunghöhe +8 % | 600 |
+| suction_shoes | Saugnapf-Schuhe | Beine | Kein Rutschen auf Eis (Fähigkeit) | 450 |
 | racing_glasses | Rennbrille | Gesicht (Brille) | Geschwindigkeit +10 % | 400 |
 | sport_glasses | Sportbrille | Gesicht (Brille) | Ausdauer +10 % | 350 |
 | lucky_glasses | Glücksbrille | Gesicht (Brille) | Sprunghöhe +10 % | 450 |

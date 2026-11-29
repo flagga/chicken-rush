@@ -39,7 +39,7 @@ describe('stats', () => {
   });
 
   it('rejects two items in one slot and invalid training levels', () => {
-    expect(() => computeEffectiveStats(config, { training: {}, equipped: ['turbo_shoes', 'flip_flops'] })).toThrow(LoadoutError);
+    expect(() => computeEffectiveStats(config, { training: {}, equipped: ['turbo_shoes', 'bunny_slippers'] })).toThrow(LoadoutError);
     expect(() => computeEffectiveStats(config, { training: { speed: 11 }, equipped: [] })).toThrow(LoadoutError);
     expect(() => computeEffectiveStats(config, { training: {}, equipped: ['nitro'] })).toThrow(LoadoutError);
   });
@@ -157,7 +157,7 @@ describe('movement physics', () => {
     };
     const slip = brake(ctxFor({}, iceLevel));
     expect(slip).toBeGreaterThan(60);
-    expect(brake(ctxFor({ equipped: ['ice_claws'] }, iceLevel))).toBeLessThan(slip / 5);
+    expect(brake(ctxFor({ equipped: ['suction_shoes'] }, iceLevel))).toBeLessThan(slip / 5);
   });
 
   it('glide wings slow the fall while jump is held', () => {

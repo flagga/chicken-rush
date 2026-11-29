@@ -40,6 +40,14 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 
 **Vorläufig:** Darstellungsmaßstab 0,14 (Huhn ca. 56 px hoch bei einer Kollisionsbox von 28×36). Alle Drehpunkte und Animationswerte werden nach Lieferung der echten Grafik in der Vorschau nachgestellt.
 
+## Änderung 2026-11-29: geschlossene, lustige Schuhe
+
+Flip-Flops und Magnet-Krallen sahen an den dünnen Hühnerzehen nicht gut aus. Ersetzt wurden sie durch:
+- **Hasen-Hausschuhe** (Tempo und Sprung je +8 %);
+- **Saugnapf-Schuhe** (kein Rutschen auf Eis).
+
+Wirkung und Preis sind unverändert. Die Migration `2026_11_29_000006` stellt vorhandene Käufe um. Für beide gibt es bis zur Lieferung Platzhalter; die gelieferten Flip-Flop- und Krallen-Grafiken liegen in der Historie.
+
 ## Änderung 2026-11-29: keine Flügel mehr
 
 Mit dem neuen Körper (ohne Schwanz) und dem eigenen Schwanzteil braucht das Huhn keine Flügel. Entfernt wurden:

@@ -144,8 +144,8 @@ const draw: Record<string, (c: Canvas) => void> = {
 const shoe: Record<string, { color: string; top: number }> = {
   turbo_shoes: { color: '#e53935', top: 455 },
   mountain_boots: { color: '#6d4c41', top: 432 },
-  flip_flops: { color: '#ffeb3b', top: 475 },
-  ice_claws: { color: '#90a4ae', top: 462 },
+  bunny_slippers: { color: '#f8bbd0', top: 440 },
+  suction_shoes: { color: '#c62828', top: 452 },
 };
 for (const [item, { color, top }] of Object.entries(shoe)) {
   draw[`item_${item}_foot_front`] = (c) => c.rect(262, top, 336, 488, hex(color));

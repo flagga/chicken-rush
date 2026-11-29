@@ -79,10 +79,10 @@ class ShopTest extends GameTestCase
         $this->giveCoins(2000);
         $this->as($this->token)->putJson('/api/equipment/legs', ['itemId' => 'turbo_shoes'])->assertStatus(409);
         $this->send('/api/shop/buy', ['itemId' => 'turbo_shoes', 'quantity' => 1]);
-        $this->send('/api/shop/buy', ['itemId' => 'flip_flops', 'quantity' => 1]);
+        $this->send('/api/shop/buy', ['itemId' => 'bunny_slippers', 'quantity' => 1]);
         $this->as($this->token)->putJson('/api/equipment/head', ['itemId' => 'turbo_shoes'])->assertStatus(422);
         $this->as($this->token)->putJson('/api/equipment/legs', ['itemId' => 'turbo_shoes'])->assertOk();
-        $this->as($this->token)->putJson('/api/equipment/legs', ['itemId' => 'flip_flops'])->assertOk()->assertJson(['equipment' => ['legs' => 'flip_flops']]);
+        $this->as($this->token)->putJson('/api/equipment/legs', ['itemId' => 'bunny_slippers'])->assertOk()->assertJson(['equipment' => ['legs' => 'bunny_slippers']]);
         $this->as($this->token)->putJson('/api/equipment/legs', ['itemId' => null])->assertOk()->assertJson(['equipment' => []]);
     }
 
