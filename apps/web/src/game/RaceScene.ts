@@ -10,6 +10,7 @@ import { LevelView, preloadLevelArt } from './level/LevelView';
 import { CombatView } from './CombatView';
 import { confetti, preloadFx, stars } from './fx';
 import { Hud } from './Hud';
+import { finishSound, preloadSfx } from '../audio';
 import { setupCamera, VIEW } from './view';
 
 const has = (flags: number, f: number) => (flags & f) !== 0;
@@ -79,6 +80,7 @@ export class RaceScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.camTarget, true, 0.15, 0.12);
 
     this.feathers = this.add.graphics();
+    preloadSfx();
     this.hud = new Hud(this, { place: !this.conn.spectator, items: !this.conn.spectator });
     // Feather storm sits in the HUD layer (screen coordinates), below the HUD texts.
     this.hud.layer.addAt(this.feathers, 0);
@@ -150,6 +152,7 @@ export class RaceScene extends Phaser.Scene {
       if (p.status === 'finished' && !this.celebrated) {
         this.celebrated = true;
         confetti(this, feetX, feetY - 60);
+        finishSound();
       }
       if (p.status !== 'finished') {
         const ratio = Math.min(1.6, Math.abs(p.vx) / conn.ctx.stats.speed);

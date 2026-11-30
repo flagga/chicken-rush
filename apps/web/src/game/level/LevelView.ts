@@ -3,6 +3,7 @@ import { movedRect, type CompiledLevel } from '@chicken-rush/game-core';
 import { ART_SCALE, BACKGROUND_LAYERS, COMMON_ART, TILE, WORLD_PIECES, type Hazard, type LevelArtManifest, type MovingPlatform, type Solid } from '@chicken-rush/protocol';
 import { floatText, sparkles, stars } from '../fx';
 import { outlined, screenLayer, VIEW, viewRect } from '../view';
+import { music, sfx, type Music } from '../../audio';
 
 /**
  * Draws a level from the delivered track art (docs/LEVEL_ART_SPEC.md): ground tiles, planks, object blocks, hazards,
@@ -205,6 +206,16 @@ export class LevelView {
       x = Math.max(x, f.x + f.w);
     }
     if (x < width) pit(x, width);
+  }
+
+  /** Music of the world under the camera; the last region of a multi-world track (the stall finale) has its own. */
+  private updateMusic(cx: number): void {
+    const regions = this.level.regions;
+    if (!regions.length) return music('finale');
+    const i = regions.findIndex((r) => cx >= r.x && cx < r.x + r.w);
+    if (i < 0) return;
+    const world = regions.length > 2 && i === regions.length - 1 ? 'finale' : regions[i]!.world;
+    music(world as Music);
   }
 
   /** Soft red radial glow (code-drawn), placed behind spikes and saws so they read as dangerous in every world. */
@@ -461,6 +472,7 @@ export class LevelView {
       sparkles(this.scene, crossed.spawn.x, top, 12, 160);
       stars(this.scene, crossed.spawn.x, top, 3);
       floatText(this.scene, crossed.spawn.x, top - 8, `Checkpoint ${reached}/${this.level.checkpoints.length}`, '#ffe082');
+      sfx('checkpoint', { volume: 0.6 });
     }
     if (this.checkpointFlags.length) {
       this.checkpointFlags.forEach((f, i) => {
@@ -533,6 +545,7 @@ export class LevelView {
       const alpha = Phaser.Math.Clamp((slack - Math.abs(offset)) / fade, 0, 1);
       t.image.setVisible(alpha > 0).setAlpha(alpha).setX(VIEW.width / 2 + offset);
     }
+    this.updateMusic(cx);
     if (!this.backgrounds.length) return;
     const weights = this.backgrounds.map((b) => {
       const dist = cx < b.x ? b.x - cx : cx > b.x + b.w ? cx - b.x - b.w : 0;

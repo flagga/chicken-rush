@@ -12,4 +12,6 @@ coverage/
 # generated texture atlas (npm run assets:build)
 apps/web/public/art/chicken/
 apps/web/public/art/level/
+# copied from assets/audio (npm run assets:build)
+apps/web/public/audio/
 qc-out/

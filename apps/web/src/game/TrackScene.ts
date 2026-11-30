@@ -6,6 +6,7 @@ import { LevelView, preloadLevelArt } from './level/LevelView';
 import { KeyboardInput } from './keyboard';
 import { confetti, preloadFx } from './fx';
 import { Hud } from './Hud';
+import { finishSound, preloadSfx } from '../audio';
 import { setupCamera } from './view';
 
 /**
@@ -59,6 +60,7 @@ export class TrackScene extends Phaser.Scene {
     this.levelView = new LevelView(this, this.ctx.level);
     this.chicken = new ChickenView(this, 0xfafafa, this.ctx.stats.speed, undefined, undefined, { local: true });
     this.colliderBox = this.add.rectangle(0, 0, 1, 1).setStrokeStyle(2, 0xff00ff).setOrigin(0, 0).setDepth(6).setVisible(false);
+    preloadSfx();
     this.hud = new Hud(this);
 
     this.keyboard = new KeyboardInput(this);
@@ -137,6 +139,7 @@ export class TrackScene extends Phaser.Scene {
       this.finished = true;
       this.hud.banner(`Ziel! ${elapsed.toFixed(2)} s – R für Neustart`);
       confetti(this, feetX, top - 40);
+      finishSound();
     } else if (this.started && p.status !== 'finished') this.hud.banner('');
   }
 }

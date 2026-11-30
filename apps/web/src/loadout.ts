@@ -1,3 +1,4 @@
+import { sfx, type Sfx } from './audio';
 import { computeEffectiveStats, type EffectiveStats, type Loadout } from '@chicken-rush/game-core';
 import type { AttributeId, EquipmentSlot } from '@chicken-rush/protocol';
 import { reactive } from 'vue';
@@ -27,11 +28,13 @@ export async function refreshLoadout(): Promise<void> {
   apply(await api<LoadoutState>('/loadout'));
 }
 
-async function act(path: string, method: 'POST' | 'PUT', body: Record<string, unknown>, withKey = true): Promise<boolean> {
+/** Calls a loadout endpoint; on success plays `sound` (buy, refund, equip). */
+async function act(path: string, method: 'POST' | 'PUT', body: Record<string, unknown>, withKey = true, sound?: Sfx): Promise<boolean> {
   loadout.busy = true;
   loadout.error = '';
   try {
     apply(await api<LoadoutState>(path, { method, body: withKey ? { ...body, key: crypto.randomUUID() } : body }));
+    if (sound) sfx(sound, { volume: 0.7 });
     return true;
   } catch (e) {
     loadout.error = e instanceof Error ? e.message : String(e);
@@ -41,12 +44,12 @@ async function act(path: string, method: 'POST' | 'PUT', body: Record<string, un
   }
 }
 
-export const buy = (itemId: string, quantity = 1) => act('/shop/buy', 'POST', { itemId, quantity });
-export const sell = (itemId: string, quantity = 1, unequip = false) => act('/shop/sell', 'POST', { itemId, quantity, unequip });
-export const equip = (slot: EquipmentSlot, itemId: string | null) => act(`/equipment/${slot}`, 'PUT', { itemId }, false);
-export const upgrade = (attr: AttributeId) => act(`/training/${attr}/upgrade`, 'POST', {});
-export const refundLevel = (attr: AttributeId) => act(`/training/${attr}/refund`, 'POST', {});
-export const saveProfile = (p: LoadoutState['profile']) => act('/chicken', 'PUT', p, false);
+export const buy = (itemId: string, quantity = 1) => act('/shop/buy', 'POST', { itemId, quantity }, true, 'buy');
+export const sell = (itemId: string, quantity = 1, unequip = false) => act('/shop/sell', 'POST', { itemId, quantity, unequip }, true, 'refund');
+export const equip = (slot: EquipmentSlot, itemId: string | null) => act(`/equipment/${slot}`, 'PUT', { itemId }, false, 'equip');
+export const upgrade = (attr: AttributeId) => act(`/training/${attr}/upgrade`, 'POST', {}, true, 'buy');
+export const refundLevel = (attr: AttributeId) => act(`/training/${attr}/refund`, 'POST', {}, true, 'refund');
+export const saveProfile = (p: LoadoutState['profile']) => act('/chicken', 'PUT', p, false, 'bok_happy');
 
 export function owned(itemId: string): number {
   return loadout.state?.inventory.find((i) => i.itemId === itemId)?.quantity ?? 0;

@@ -19,7 +19,7 @@ COPY levels levels
 COPY assets assets
 COPY scripts/assets scripts/assets
 COPY apps/web apps/web
-RUN node scripts/assets/build-atlas.ts && node scripts/assets/build-level-art.ts && npm run build -w @chicken-rush/web
+RUN node scripts/assets/build-atlas.ts && node scripts/assets/build-level-art.ts && node scripts/assets/copy-audio.ts && npm run build -w @chicken-rush/web
 
 # --- game server runtime dependencies (target platform, in case an optional native module is picked up)
 FROM node AS game-deps

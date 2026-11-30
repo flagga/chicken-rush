@@ -4,7 +4,8 @@ import { colorHex, type Appearance } from './appearance';
 import { ART, dust, feathers, fxKey, puff, shards, sparkles, splat } from './fx';
 import { ChickenRig, type RigAppearance } from './rig/ChickenRig';
 import { chickenAssets } from './rig/chicken-assets';
-import { outlined } from './view';
+import { outlined, viewRect } from './view';
+import { sfx, sfxAt, type Sfx } from '../audio';
 
 const CHICKEN_PALETTE = [0xfafafa, 0xffe082, 0xffab91, 0xb39ddb, 0x90caf9, 0xa5d6a7, 0xf48fb1, 0xbcaaa4, 0xffcc80, 0x80deea];
 
@@ -78,6 +79,8 @@ export class ChickenView {
   private fallSpeed = 0;
   private pantTimer = 0;
   private trailTimer = 0;
+  private wasExhausted = false;
+  private wasSprinting = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -116,6 +119,13 @@ export class ChickenView {
     this.rig.setAppearance(rigAppearance(look, this.fallbackColor));
   }
 
+  /** Own chicken at full volume, others quieter with distance to the camera centre. */
+  private play(name: Sfx, volume = 1): void {
+    if (this.local) return sfx(name, { volume, vary: true });
+    const v = viewRect(this.scene.cameras.main);
+    sfxAt(name, Math.hypot(this.container.x - v.cx, this.container.y - v.cy), { volume: volume * 0.7, vary: true });
+  }
+
   private get rocket(): boolean {
     return this.rig.currentAppearance.items.includes('rocket_tail');
   }
@@ -129,15 +139,19 @@ export class ChickenView {
       const strength = Phaser.Math.Clamp((this.fallSpeed - 250) / 700, 0, 1);
       this.squash = 0.35 + 0.65 * strength;
       dust(this.scene, x, y, 0.2 + strength * 0.8);
+      if (strength > 0.75) this.play('land_hard', 0.8);
+      else this.play('land', 0.25 + 0.5 * strength);
       if (this.local && strength > 0.75) this.scene.cameras.main.shake(80, 0.0025);
       this.fallSpeed = 0;
     } else if (this.wasGrounded && !pose.grounded && pose.vy < 0) {
       dust(this.scene, x, y, 0.1);
+      this.play('jump', 0.5);
       this.stretch = 1;
       this.fallSpeed = 0;
     } else if (!pose.grounded && !pose.dead && pose.vy < this.prevVy - 250 && pose.vy < 0) {
       // A jump in mid-air: rocket tail thrust or an angel feather.
       this.stretch = 1;
+      this.play(this.rocket ? 'airjump_rocket' : 'airjump_feather', 0.7);
       if (this.rocket) {
         dust(this.scene, x, y + 4, 0.5);
         this.overlay.flame?.setVisible(true).setAngle(-90).setPosition(0, 0);
@@ -152,14 +166,25 @@ export class ChickenView {
     if (pose.dead && !this.wasDead) {
       feathers(this.scene, x, y - HEIGHT * 0.5, 14, this.fallbackColor);
       splat(this.scene, x, y);
+      this.play(Math.random() < 0.5 ? 'squawk_1' : 'squawk_2');
+      this.play('egg_splat', 0.6);
       if (this.local) this.scene.cameras.main.shake(120, 0.005);
     } else if (!pose.dead && this.wasDead) {
       this.pop = 0;
       sparkles(this.scene, x, y - HEIGHT * 0.5, 10);
+      this.play('respawn', 0.7);
     }
     this.wasDead = pose.dead;
-    if (pose.slowed && !this.wasSlowed) shards(this.scene, x, y - HEIGHT * 0.5);
+    if (pose.slowed && !this.wasSlowed) {
+      shards(this.scene, x, y - HEIGHT * 0.5);
+      this.play('freeze', 0.8);
+    }
     this.wasSlowed = !!pose.slowed;
+    // Own chicken only: a whoosh when the sprint starts, a tired cluck when stamina runs out.
+    if (this.local && pose.sprinting && !this.wasSprinting && pose.grounded) sfx('sprint_whoosh', { volume: 0.35, vary: true });
+    if (this.local && pose.exhausted && !this.wasExhausted) sfx('cluck_tired', { volume: 0.7 });
+    this.wasSprinting = pose.sprinting;
+    this.wasExhausted = !!pose.exhausted;
 
     const moving = pose.grounded && Math.abs(pose.vx) > 5;
     let anim = 'idle';
@@ -222,6 +247,8 @@ export class ChickenView {
   hit(): void {
     const { x, y } = this.container;
     feathers(this.scene, x, y - HEIGHT * 0.5, 6, this.fallbackColor);
+    this.play('hit');
+    this.play(Math.random() < 0.5 ? 'squawk_1' : 'squawk_2', 0.7);
     this.scene.tweens.add({ targets: this.rig.container, alpha: 0.25, duration: 60, yoyo: true, repeat: 2, onComplete: () => this.rig.container.setAlpha(1) });
     if (this.local) this.scene.cameras.main.shake(120, 0.004);
   }
@@ -236,6 +263,7 @@ export class ChickenView {
     const tail = this.rig.layers.find((l) => l.key === 'part:tail');
     if (tail) this.scene.tweens.add({ targets: tail.def, rotation: 40, duration: 90, yoyo: true, onComplete: () => (tail.def.rotation = 0) });
     puff(this.scene, this.container.x + Math.sign(this.container.scaleX) * 22, this.container.y - HEIGHT * 0.5, Math.sign(this.container.scaleX));
+    this.play('flap', 0.6);
   }
 
   destroy(): void {

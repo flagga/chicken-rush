@@ -2,9 +2,9 @@
 import { EVENT_STATE_LABEL } from '../labels';
 import { computed, onMounted, ref } from 'vue';
 import { formatTime } from '../api';
-import { refreshMe, session, setSound, soundEnabled } from '../session';
+import { refreshMe, session } from '../session';
+import { setSound, sound } from '../audio';
 
-const sound = ref(soundEnabled());
 const canNotify = ref('Notification' in window && Notification.permission === 'default');
 const tz = computed(() => session.event?.timezone ?? 'Europe/Vienna');
 const nextRound = computed(() => session.event?.rounds.find((r) => !r.open));
@@ -18,8 +18,7 @@ async function enableNotifications() {
 }
 
 function toggleSound() {
-  sound.value = !sound.value;
-  setSound(sound.value);
+  setSound(!sound.on);
 }
 
 const TILES = [
@@ -81,7 +80,7 @@ const STATE_TEXT = EVENT_STATE_LABEL;
 
     <section class="flex flex-wrap gap-3 text-sm">
       <button v-if="canNotify" class="btn-ghost" @click="enableNotifications">🔔 Benachrichtigung bei neuer Runde</button>
-      <button class="btn-ghost" @click="toggleSound">{{ sound ? '🔊 Gackern an' : '🔈 Gackern aus' }}</button>
+      <button class="btn-ghost" @click="toggleSound">{{ sound.on ? '🔊 Ton an' : '🔈 Ton aus' }}</button>
     </section>
   </main>
 </template>

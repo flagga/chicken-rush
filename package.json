@@ -25,9 +25,9 @@
     "ci": "npm run lint && npm run typecheck && npm run check:schema && npm run validate:data && npm run check:assets && npm run check:levels && npm test && npm run build",
     "load:race": "node tests/load/race-bots.ts",
     "assets:placeholders": "node scripts/assets/make-placeholders.ts",
-    "assets:build": "node scripts/assets/build-atlas.ts && node scripts/assets/build-level-art.ts",
+    "assets:build": "node scripts/assets/build-atlas.ts && node scripts/assets/build-level-art.ts && node scripts/assets/copy-audio.ts",
     "assets:guides": "node scripts/assets/make-template-guides.ts",
-    "check:assets": "node scripts/assets/build-atlas.ts --check && node scripts/assets/build-level-art.ts --check",
+    "check:assets": "node scripts/assets/build-atlas.ts --check && node scripts/assets/build-level-art.ts --check && node scripts/assets/copy-audio.ts --check",
     "levels:build": "node scripts/levels/build.ts",
     "check:levels": "node scripts/levels/build.ts --check"
   },

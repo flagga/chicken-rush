@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ART, fxKey, iconKey, uiKey } from './fx';
 import { outlined, screenLayer, VIEW } from './view';
+import { sfx } from '../audio';
 
 export interface HudSlot {
   id: string;
@@ -151,6 +152,7 @@ export class Hud {
     if (this.badgeText.text !== text) {
       this.badgeText.setText(text);
       if (this.lastPlace && place && place !== this.lastPlace) {
+        sfx(place < this.lastPlace ? 'place_up' : 'place_down', { volume: 0.5 });
         this.scene.tweens.add({ targets: this.badge, scale: { from: 1.3, to: 1 }, duration: 220, ease: 'Back.Out' });
         this.badgeText.setColor(place < this.lastPlace ? '#a5d6a7' : '#ff8a80');
         this.scene.time.delayedCall(600, () => this.badgeText?.setColor('#ffffff'));
@@ -219,6 +221,7 @@ export class Hud {
       this.scene.tweens.add({ targets: this.countdownImg, alpha: 0, scale: ART * 0.8, duration: 200, onComplete: () => this.countdownImg?.setVisible(false) });
       return;
     }
+    sfx(step === 'go' ? 'countdown_go' : 'countdown_tick', { volume: 0.8 });
     this.countdownImg.setTexture(uiKey(`countdown_${k}`)).setVisible(true).setAlpha(1);
     this.scene.tweens.add({ targets: this.countdownImg, scale: { from: ART * 2.2, to: ART }, duration: 260, ease: 'Back.Out' });
     if (step === 'go') this.scene.cameras.main.flash(160, 255, 255, 255);

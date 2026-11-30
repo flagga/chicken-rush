@@ -15,6 +15,7 @@ const router = createRouter({
   routes: [
     { path: '/', component: () => import('./pages/DashboardPage.vue'), meta: { player: true } },
     { path: '/anmelden', component: () => import('./pages/LoginPage.vue') },
+    { path: '/credits', component: () => import('./pages/CreditsPage.vue') },
     { path: '/fragebogen', component: () => import('./pages/QuestionnairePage.vue'), meta: { player: true } },
     { path: '/quiz', component: () => import('./pages/QuizPage.vue'), meta: { player: true } },
     { path: '/rangliste', component: () => import('./pages/LeaderboardPage.vue'), meta: { player: true } },

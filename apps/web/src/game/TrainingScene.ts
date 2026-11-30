@@ -9,6 +9,7 @@ import { LevelView, preloadLevelArt } from './level/LevelView';
 import { CombatView } from './CombatView';
 import { confetti, preloadFx } from './fx';
 import { Hud } from './Hud';
+import { finishSound, preloadSfx } from '../audio';
 import { setupCamera } from './view';
 
 export interface TrainingSetup {
@@ -63,6 +64,7 @@ export class TrainingScene extends Phaser.Scene {
     const { level, config } = this.setup;
     setupCamera(this, level.level.bounds).setBackgroundColor('#bfe6ff');
     this.levelView = new LevelView(this, level);
+    preloadSfx();
     this.hud = new Hud(this, { items: true });
     this.keyboard = new KeyboardInput(this);
     this.keyboard.onKey('R', () => this.reset());
@@ -173,6 +175,7 @@ export class TrainingScene extends Phaser.Scene {
       this.finished = true;
       this.hud.banner(`Ziel! ${elapsed.toFixed(2)} s – R für Neustart`);
       confetti(this, x + cw / 2, y - 40);
+      finishSound();
     } else if (this.started && p.status !== 'finished') this.hud.banner('');
     const now = this.time.now;
     this.feed = this.feed.filter((l) => l.until > now);

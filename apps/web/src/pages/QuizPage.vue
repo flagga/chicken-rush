@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sfx } from '../audio';
 import { onMounted, reactive, ref } from 'vue';
 import { api, formatTime } from '../api';
 import { refreshMe, session } from '../session';
@@ -32,6 +33,8 @@ async function submit(q: Question) {
       body: { guesses: (q.targets ?? []).map((t) => ({ assignmentId: t.assignmentId, optionId: picks[t.assignmentId] })) },
     });
     lastReward.value = { questionId: q.id, coins: r.coinsEarned, correct: r.correctCount };
+    sfx(r.correctCount > 0 ? 'quiz_correct' : 'quiz_wrong', { volume: 0.7 });
+    if (r.coinsEarned > 0) setTimeout(() => sfx('coins', { volume: 0.6 }), 350);
     await Promise.all([load(), refreshMe()]);
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e);
