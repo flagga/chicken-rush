@@ -4,6 +4,7 @@ import { ART_SCALE, BACKGROUND_LAYERS, COMMON_ART, TILE, WORLD_PIECES, type Haza
 import { floatText, sparkles, stars } from '../fx';
 import { outlined, screenLayer, VIEW, viewRect } from '../view';
 import { music, sfx, type Music } from '../../audio';
+import { WelcomeSigns } from './WelcomeSigns';
 
 /**
  * Draws a level from the delivered track art (docs/LEVEL_ART_SPEC.md): ground tiles, planks, object blocks, hazards,
@@ -84,6 +85,7 @@ const BG_MARGIN = 24;
 
 export class LevelView {
   private readonly level;
+  private readonly welcomeSigns: WelcomeSigns;
   private readonly placeholderStatic: Phaser.GameObjects.Graphics;
   /** Placeholder surfaces (ice, conveyor, water) above the ground tiles. */
   private readonly placeholderOverlay: Phaser.GameObjects.Graphics;
@@ -112,6 +114,7 @@ export class LevelView {
     this.checkpointGfx = scene.add.graphics().setDepth(DEPTH.checkpoint);
     this.ensureAnimations();
     this.buildBackgrounds();
+    this.welcomeSigns = new WelcomeSigns(scene, this.level);
     scene.data.set('level:waterAt', (x: number, y: number) => this.waterAt(x, y));
     this.buildPits();
     this.ensureDangerGlow();
@@ -633,6 +636,7 @@ export class LevelView {
     const cam = this.scene.cameras.main;
     const view = viewRect(cam);
     const cx = view.cx;
+    this.welcomeSigns.update(cx);
     for (const t of this.transitions) {
       // Screen offset of the art's centre: positive while the boundary is still ahead (the old world's half shows).
       const offset = (t.boundary - cx) * TRANSITION_PARALLAX;

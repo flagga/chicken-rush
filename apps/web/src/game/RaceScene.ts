@@ -7,6 +7,7 @@ import { KeyboardInput } from './keyboard';
 import type { RaceConnection } from './net/RaceConnection';
 import { ChickenView, chickenColor, rigAppearance, type ChickenLook } from './render';
 import { LevelView, preloadLevelArt } from './level/LevelView';
+import { preloadWelcomeSigns } from './level/WelcomeSigns';
 import { CombatView } from './CombatView';
 import { confetti, preloadFx, stars } from './fx';
 import { Hud, type ProgressPin } from './Hud';
@@ -41,6 +42,7 @@ export class RaceScene extends Phaser.Scene {
   preload(): void {
     preloadChickenAtlas(this);
     preloadLevelArt(this);
+    preloadWelcomeSigns(this, this.conn.ctx.level.level);
     preloadFx(this, this.conn.ctx.config.specialItems.map((s) => s.id));
   }
 

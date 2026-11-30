@@ -3,6 +3,7 @@ import { preloadChickenAtlas } from './rig/ChickenRig';
 import { clonePlayer, createPlayer, stepPlayer, type PlayerState, type SimContext } from '@chicken-rush/game-core';
 import { ChickenView } from './render';
 import { LevelView, preloadLevelArt } from './level/LevelView';
+import { preloadWelcomeSigns } from './level/WelcomeSigns';
 import { KeyboardInput } from './keyboard';
 import { confetti, preloadFx } from './fx';
 import { Hud } from './Hud';
@@ -38,6 +39,7 @@ export class TrackScene extends Phaser.Scene {
   preload(): void {
     preloadChickenAtlas(this);
     preloadLevelArt(this);
+    preloadWelcomeSigns(this, this.ctx.level.level);
     preloadFx(this, this.ctx.config.specialItems.map((s) => s.id));
   }
 
