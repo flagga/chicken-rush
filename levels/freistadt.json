@@ -399,45 +399,41 @@
   "decorations": [
     {
       "kind": "freistadt_deco_inn_sign",
-      "x": 160,
-      "y": 970,
+      "x": 966,
+      "y": 922,
       "w": 50.5,
-      "h": 54
-    },
-    {
-      "kind": "freistadt_deco_lantern",
-      "x": 288,
-      "y": 972,
-      "w": 41.5,
-      "h": 52
+      "h": 54,
+      "layer": "front"
     },
     {
       "kind": "freistadt_deco_flower_box",
-      "x": 800,
-      "y": 980,
-      "w": 64,
-      "h": 44
+      "x": 1088,
+      "y": 940.8,
+      "w": 51.2,
+      "h": 35.2,
+      "layer": "front"
     },
     {
       "kind": "freistadt_deco_lantern",
-      "x": 1248,
-      "y": 812,
+      "x": 1232,
+      "y": 924,
       "w": 41.5,
-      "h": 52
+      "h": 52,
+      "layer": "front"
     },
     {
       "kind": "freistadt_deco_clothesline",
-      "x": 2336,
-      "y": 832,
-      "w": 105.5,
-      "h": 45
+      "x": 2330,
+      "y": 828,
+      "w": 172,
+      "h": 73.36492890995261
     },
     {
-      "kind": "freistadt_deco_flower_box",
-      "x": 3392,
-      "y": 980,
-      "w": 64,
-      "h": 44
+      "kind": "freistadt_deco_clothesline",
+      "x": 2618,
+      "y": 828,
+      "w": 172,
+      "h": 73.36492890995261
     },
     {
       "kind": "freistadt_deco_town_tower",
@@ -448,38 +444,64 @@
     },
     {
       "kind": "freistadt_deco_lantern",
-      "x": 4320,
-      "y": 972,
+      "x": 3740.5,
+      "y": 876,
+      "w": 41.5,
+      "h": 52,
+      "flipX": true
+    },
+    {
+      "kind": "freistadt_deco_lantern",
+      "x": 3851,
+      "y": 876,
       "w": 41.5,
       "h": 52
     },
     {
       "kind": "freistadt_deco_church_tower",
-      "x": 5504,
+      "x": 5536,
       "y": 823,
       "w": 46.5,
       "h": 201
     },
     {
-      "kind": "freistadt_deco_flower_box",
-      "x": 5792,
-      "y": 980,
-      "w": 64,
-      "h": 44
-    },
-    {
-      "kind": "freistadt_deco_clothesline",
-      "x": 6464,
-      "y": 851,
-      "w": 105.5,
-      "h": 45
+      "kind": "freistadt_deco_lantern",
+      "x": 5500.5,
+      "y": 876,
+      "w": 41.5,
+      "h": 52,
+      "flipX": true
     },
     {
       "kind": "freistadt_deco_lantern",
-      "x": 6720,
-      "y": 844,
+      "x": 5576.5,
+      "y": 876,
       "w": 41.5,
       "h": 52
+    },
+    {
+      "kind": "freistadt_deco_flower_box",
+      "x": 6400,
+      "y": 956.8,
+      "w": 51.2,
+      "h": 35.2,
+      "layer": "front"
+    },
+    {
+      "kind": "freistadt_deco_lantern",
+      "x": 6560,
+      "y": 924,
+      "w": 41.5,
+      "h": 52,
+      "layer": "front"
+    },
+    {
+      "kind": "freistadt_deco_flower_box",
+      "x": 6688,
+      "y": 956.8,
+      "w": 51.2,
+      "h": 35.2,
+      "layer": "front"
     }
   ],
   "regions": [

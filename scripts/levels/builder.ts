@@ -8,6 +8,7 @@ import { ART_SCALE, COMMON_ART, COMMON_PIECES, OBJECT_BLOCKS, TILE, WORLD_PIECES
 
 type Motion = { path: Array<{ x: number; y: number }>; period: number; mode?: 'pingpong' | 'loop'; phase?: number };
 type Solid = LevelInput['solids'][number];
+export type DecoOpts = { layer?: 'back' | 'front'; flipX?: boolean; dx?: number; dy?: number; hang?: boolean; scale?: number };
 
 const artDir = new URL('../../assets/level/', import.meta.url);
 const px = (tiles: number) => tiles * TILE;
@@ -15,7 +16,7 @@ const px = (tiles: number) => tiles * TILE;
 const BODY = 18;
 
 /** PNG size from the header, so deco keeps its delivered proportions (world px = PNG / 2). */
-function decoSize(kind: string): { w: number; h: number } {
+export function decoSize(kind: string): { w: number; h: number } {
   const world = COMMON_PIECES[kind] ? COMMON_ART : kind.split('_')[0]!;
   const file = new URL(`${world}/${kind}.png`, artDir);
   if (!existsSync(file)) throw new Error(`deco ${kind}: ${world}/${kind}.png not delivered`);
@@ -189,8 +190,9 @@ export class LevelBuilder {
   }
 
   /** Deco standing on row `floor` (or hanging from it with `hang`), size from the delivered PNG. */
-  deco(kind: string, tx: number, floor: number, opts: { layer?: 'back' | 'front'; flipX?: boolean; dx?: number; dy?: number; hang?: boolean } = {}): this {
-    const s = decoSize(kind);
+  deco(kind: string, tx: number, floor: number, opts: DecoOpts = {}): this {
+    const base = decoSize(kind);
+    const s = { w: base.w * (opts.scale ?? 1), h: base.h * (opts.scale ?? 1) };
     this.level.decorations!.push({
       kind,
       x: px(tx) + (opts.dx ?? 0),

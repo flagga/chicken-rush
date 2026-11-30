@@ -136,6 +136,12 @@ Neu im Format: Gefahren können eine eigene Grafik ohne Drehung (`look`) und ein
 - letzter Futtertrog über die Grube;
 - Zielgerade (≈ 30 Kacheln) mit Zuschauer-Hühnern und Zieltor.
 
+**Deko-Regeln** (`scripts/levels/scenery.ts`): Deko kommt als feste Gruppen mit Grund, nicht als einzelne Teile.
+- Alles hat Halt: steht auf Boden/Objekt, hängt unter einem Brett, lehnt an etwas oder sitzt an einer Wand (Freistadt: Schild, Laterne, Blumenkasten auf der Mauer-/Hausfront). Frei schweben nur Fische, Blasen und Himmelskörper, in Sichthöhe.
+- Wiederkehrendes folgt einer Regel: jeder Schreibtisch ist ein Arbeitsplatz (Bildschirm mit Zettel, Stiftebecher, Kabel darunter), Nester liegen im Heu oder auf Kisten, Leitern zeigen den Weg nach oben, Laternen nur mit Platz darunter, Wäsche zwischen zwei Balken, Antennen am Wassertank, Lautwörter (BAM/POW) an Gefahren, Blasen steigen aus Taucherhelm und Truhe.
+- Wahrzeichen markieren Orte (Scheunentor, Linzertor mit Laternen, Kirchturm, Statue im Scheinwerfer, Fahne nach großen Sprüngen).
+- Deko verdeckt keine Gefahr und keine Landestelle; die vordere Ebene nur an Rändern und Wänden.
+
 **Übergänge zwischen den Welten:** Je ein deckendes Bild (3840 × 1080) sitzt an der Grenze zweier Regionen über den Hintergründen, gleitet mit 30 % der Kamerageschwindigkeit vorbei und blendet an seinen Rändern aus.
 
 **Offen für M9 (Ladezeit/Speicher):** Hintergründe und Übergänge sind zusammen ≈ 40 MB PNG und ≈ 250 MB Grafikspeicher, alles wird beim Rennstart geladen. Geplant: beim Bauen nach WebP umwandeln und nur nahe Regionen im Speicher halten.

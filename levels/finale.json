@@ -260,83 +260,134 @@
     },
     {
       "kind": "stall_deco_egg_nest",
-      "x": 288,
-      "y": 996,
+      "x": 171.25,
+      "y": 981,
       "w": 40.5,
       "h": 28
     },
     {
-      "kind": "stall_deco_barn_door",
-      "x": 800,
-      "y": 906.5,
-      "w": 68,
-      "h": 117.5
+      "kind": "stall_deco_hay_pile",
+      "x": 448,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_egg_nest",
+      "x": 523.75,
+      "y": 870,
+      "w": 40.5,
+      "h": 28
+    },
+    {
+      "kind": "stall_deco_chicken_ladder",
+      "x": 1141.857142857143,
+      "y": 888,
+      "w": 148.14285714285714,
+      "h": 136
     },
     {
       "kind": "stall_deco_lantern",
-      "x": 1280,
+      "x": 1313,
       "y": 906,
       "w": 30,
       "h": 54
     },
     {
-      "kind": "stall_deco_chicken_ladder",
-      "x": 1376,
-      "y": 968,
-      "w": 61,
-      "h": 56,
-      "layer": "back"
+      "kind": "stall_deco_cobweb",
+      "x": 1332.5,
+      "y": 904,
+      "w": 43.5,
+      "h": 43.5,
+      "layer": "front",
+      "flipX": true
     },
     {
       "kind": "stall_deco_hay_pile",
-      "x": 1504,
+      "x": 1472,
       "y": 805,
       "w": 63,
       "h": 27
     },
     {
-      "kind": "stall_deco_cobweb",
-      "x": 1440,
-      "y": 832,
-      "w": 43.5,
-      "h": 43.5,
-      "layer": "front"
-    },
-    {
-      "kind": "stall_deco_lantern",
-      "x": 2944,
-      "y": 1002,
-      "w": 30,
-      "h": 54
-    },
-    {
       "kind": "stall_deco_egg_nest",
-      "x": 3200,
-      "y": 996,
+      "x": 1483.25,
+      "y": 789,
       "w": 40.5,
       "h": 28
     },
     {
       "kind": "stall_deco_hay_pile",
-      "x": 3360,
+      "x": 1728,
+      "y": 805,
+      "w": 63,
+      "h": 27,
+      "flipX": true
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 1824,
       "y": 997,
       "w": 63,
       "h": 27
     },
     {
       "kind": "finish_crowd",
-      "x": 3648,
+      "x": 3680,
       "y": 928,
       "w": 320,
       "h": 96
     },
     {
       "kind": "stall_deco_barn_door",
-      "x": 4288,
+      "x": 3200,
       "y": 906.5,
       "w": 68,
-      "h": 117.5,
+      "h": 117.5
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 3155,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 3250,
+      "y": 997,
+      "w": 63,
+      "h": 27,
       "flipX": true
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 3456,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_egg_nest",
+      "x": 3467.25,
+      "y": 981,
+      "w": 40.5,
+      "h": 28
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 4256,
+      "y": 997,
+      "w": 63,
+      "h": 27,
+      "flipX": true
+    },
+    {
+      "kind": "stall_deco_egg_nest",
+      "x": 4267.25,
+      "y": 981,
+      "w": 40.5,
+      "h": 28
     }
   ],
   "regions": [

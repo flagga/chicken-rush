@@ -27,17 +27,17 @@
       "look": "buero_mug"
     },
     {
+      "x": 832,
+      "y": 1024,
+      "w": 768,
+      "h": 128
+    },
+    {
       "x": 864,
       "y": 896,
       "w": 256,
       "h": 128,
       "look": "buero_desk"
-    },
-    {
-      "x": 832,
-      "y": 1024,
-      "w": 768,
-      "h": 128
     },
     {
       "x": 1600,
@@ -811,13 +811,6 @@
       "look": "comic_ac_unit"
     },
     {
-      "x": 35136,
-      "y": 896,
-      "w": 96,
-      "h": 128,
-      "look": "comic_watertank"
-    },
-    {
       "x": 35328,
       "y": 928,
       "w": 96,
@@ -836,6 +829,13 @@
       "y": 768,
       "w": 256,
       "h": 384
+    },
+    {
+      "x": 35136,
+      "y": 896,
+      "w": 96,
+      "h": 128,
+      "look": "comic_watertank"
     },
     {
       "x": 36256,
@@ -2462,13 +2462,6 @@
   ],
   "decorations": [
     {
-      "kind": "buero_deco_office_sign",
-      "x": 64,
-      "y": 991.5,
-      "w": 57,
-      "h": 32.5
-    },
-    {
       "kind": "start_gate",
       "x": 224,
       "y": 864,
@@ -2477,79 +2470,144 @@
     },
     {
       "kind": "buero_deco_plant",
-      "x": 512,
+      "x": 150,
       "y": 956.5,
       "w": 70,
       "h": 67.5
     },
     {
+      "kind": "buero_deco_plant",
+      "x": 388,
+      "y": 956.5,
+      "w": 70,
+      "h": 67.5,
+      "flipX": true
+    },
+    {
       "kind": "buero_deco_cables",
-      "x": 640,
+      "x": 944,
       "y": 982.5,
       "w": 96,
       "h": 41.5
     },
     {
       "kind": "buero_deco_monitor",
-      "x": 928,
+      "x": 900,
       "y": 827.5,
       "w": 98,
       "h": 68.5
     },
     {
+      "kind": "buero_deco_sticky_notes",
+      "x": 979.1,
+      "y": 833.5,
+      "w": 32.4,
+      "h": 28.5
+    },
+    {
       "kind": "buero_deco_pencil_cup",
-      "x": 1056,
+      "x": 1056.5,
       "y": 837,
       "w": 39.5,
       "h": 59
     },
     {
-      "kind": "buero_deco_sticky_notes",
-      "x": 1952,
-      "y": 816.5,
-      "w": 54,
-      "h": 47.5
+      "kind": "buero_deco_office_sign",
+      "x": 824,
+      "y": 921.5,
+      "w": 57,
+      "h": 32.5,
+      "flipX": true
     },
     {
-      "kind": "buero_deco_cables",
-      "x": 2752,
-      "y": 1014.5,
-      "w": 96,
-      "h": 41.5,
-      "layer": "front"
+      "kind": "buero_deco_sticky_notes",
+      "x": 1792,
+      "y": 934,
+      "w": 32.4,
+      "h": 28.5
+    },
+    {
+      "kind": "buero_deco_sticky_notes",
+      "x": 1984,
+      "y": 870,
+      "w": 32.4,
+      "h": 28.5
+    },
+    {
+      "kind": "buero_deco_pencil_cup",
+      "x": 2186,
+      "y": 965,
+      "w": 39.5,
+      "h": 59
     },
     {
       "kind": "buero_deco_plant",
-      "x": 3040,
+      "x": 3072,
       "y": 956.5,
       "w": 70,
       "h": 67.5
     },
     {
+      "kind": "buero_deco_cables",
+      "x": 3728,
+      "y": 982.5,
+      "w": 96,
+      "h": 41.5
+    },
+    {
       "kind": "buero_deco_monitor",
-      "x": 3712,
+      "x": 3684,
       "y": 827.5,
       "w": 98,
       "h": 68.5
     },
     {
       "kind": "buero_deco_sticky_notes",
-      "x": 3840,
-      "y": 848.5,
-      "w": 54,
-      "h": 47.5
+      "x": 3763.1,
+      "y": 833.5,
+      "w": 32.4,
+      "h": 28.5
+    },
+    {
+      "kind": "buero_deco_pencil_cup",
+      "x": 3840.5,
+      "y": 837,
+      "w": 39.5,
+      "h": 59
     },
     {
       "kind": "stall_deco_barn_door",
-      "x": 4032,
+      "x": 4096,
       "y": 906.5,
       "w": 68,
       "h": 117.5
     },
     {
+      "kind": "stall_deco_hay_pile",
+      "x": 4051,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 4146,
+      "y": 997,
+      "w": 63,
+      "h": 27,
+      "flipX": true
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 4448,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
       "kind": "stall_deco_egg_nest",
-      "x": 4288,
-      "y": 996,
+      "x": 4555.75,
+      "y": 870,
       "w": 40.5,
       "h": 28
     },
@@ -2561,11 +2619,33 @@
       "h": 27
     },
     {
+      "kind": "stall_deco_egg_nest",
+      "x": 4875.25,
+      "y": 981,
+      "w": 40.5,
+      "h": 28
+    },
+    {
+      "kind": "stall_deco_chicken_ladder",
+      "x": 5301.857142857143,
+      "y": 888,
+      "w": 148.14285714285714,
+      "h": 136
+    },
+    {
       "kind": "stall_deco_lantern",
-      "x": 5312,
-      "y": 970,
+      "x": 5473,
+      "y": 906,
       "w": 30,
       "h": 54
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 5792,
+      "y": 805,
+      "w": 63,
+      "h": 27,
+      "flipX": true
     },
     {
       "kind": "stall_deco_hay_pile",
@@ -2575,41 +2655,84 @@
       "h": 27
     },
     {
-      "kind": "stall_deco_chicken_ladder",
-      "x": 5504,
-      "y": 968,
-      "w": 61,
-      "h": 56,
-      "layer": "back"
-    },
-    {
-      "kind": "stall_deco_cobweb",
-      "x": 5600,
-      "y": 832,
-      "w": 43.5,
-      "h": 43.5,
-      "layer": "front"
-    },
-    {
-      "kind": "stall_deco_lantern",
-      "x": 5472,
-      "y": 906,
-      "w": 30,
-      "h": 54
-    },
-    {
       "kind": "stall_deco_egg_nest",
-      "x": 6368,
-      "y": 996,
+      "x": 5675.25,
+      "y": 789,
       "w": 40.5,
       "h": 28
     },
     {
+      "kind": "stall_deco_cobweb",
+      "x": 5492.5,
+      "y": 904,
+      "w": 43.5,
+      "h": 43.5,
+      "layer": "front",
+      "flipX": true
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 5984,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_chicken_ladder",
+      "x": 6357.857142857143,
+      "y": 888,
+      "w": 148.14285714285714,
+      "h": 136
+    },
+    {
       "kind": "stall_deco_lantern",
-      "x": 6944,
+      "x": 6737,
       "y": 906,
       "w": 30,
       "h": 54
+    },
+    {
+      "kind": "stall_deco_lantern",
+      "x": 7185,
+      "y": 906,
+      "w": 30,
+      "h": 54
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 7488,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_egg_nest",
+      "x": 7499.25,
+      "y": 981,
+      "w": 40.5,
+      "h": 28
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 7744,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_egg_nest",
+      "x": 7755.25,
+      "y": 981,
+      "w": 40.5,
+      "h": 28
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 8064,
+      "y": 997,
+      "w": 63,
+      "h": 27,
+      "flipX": true
     },
     {
       "kind": "stall_deco_barn_door",
@@ -2621,33 +2744,61 @@
     },
     {
       "kind": "stall_deco_hay_pile",
-      "x": 9856,
+      "x": 9331,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 9426,
+      "y": 997,
+      "w": 63,
+      "h": 27,
+      "flipX": true
+    },
+    {
+      "kind": "stall_deco_egg_nest",
+      "x": 9643.75,
+      "y": 934,
+      "w": 40.5,
+      "h": 28
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 9824,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 10496,
       "y": 997,
       "w": 63,
       "h": 27
     },
     {
       "kind": "stall_deco_egg_nest",
-      "x": 10496,
-      "y": 996,
+      "x": 10507.25,
+      "y": 981,
       "w": 40.5,
       "h": 28
     },
     {
-      "kind": "stall_deco_lantern",
-      "x": 10208,
-      "y": 1002,
-      "w": 30,
-      "h": 54
+      "kind": "stall_deco_hay_pile",
+      "x": 10848,
+      "y": 997,
+      "w": 63,
+      "h": 27,
+      "flipX": true
     },
     {
-      "kind": "stall_deco_cobweb",
-      "x": 9912,
-      "y": 992,
-      "w": 43.5,
-      "h": 43.5,
-      "layer": "front",
-      "flipX": true
+      "kind": "stall_deco_egg_nest",
+      "x": 10859.25,
+      "y": 981,
+      "w": 40.5,
+      "h": 28
     },
     {
       "kind": "aquarium_deco_kelp",
@@ -2657,33 +2808,62 @@
       "h": 111.5
     },
     {
-      "kind": "aquarium_deco_starfish",
-      "x": 11424,
-      "y": 983.5,
-      "w": 41,
-      "h": 40.5
-    },
-    {
-      "kind": "aquarium_deco_fish_school",
-      "x": 11648,
-      "y": 748,
-      "w": 84,
-      "h": 52
-    },
-    {
       "kind": "aquarium_deco_coral",
-      "x": 12000,
+      "x": 11316,
       "y": 975.5,
       "w": 69,
       "h": 48.5
     },
     {
+      "kind": "aquarium_deco_starfish",
+      "x": 11266,
+      "y": 995.65,
+      "w": 28.7,
+      "h": 28.349999999999998
+    },
+    {
+      "kind": "aquarium_deco_bubbles",
+      "x": 11536.25,
+      "y": 872.5,
+      "w": 55.5,
+      "h": 87.5
+    },
+    {
+      "kind": "aquarium_deco_starfish",
+      "x": 11794,
+      "y": 871.65,
+      "w": 28.7,
+      "h": 28.349999999999998
+    },
+    {
+      "kind": "aquarium_deco_fish_school",
+      "x": 11616,
+      "y": 748,
+      "w": 84,
+      "h": 52
+    },
+    {
       "kind": "aquarium_deco_kelp",
-      "x": 12736,
+      "x": 12000,
       "y": 912.5,
       "w": 60,
       "h": 111.5,
-      "layer": "front"
+      "flipX": true
+    },
+    {
+      "kind": "aquarium_deco_coral",
+      "x": 11972,
+      "y": 975.5,
+      "w": 69,
+      "h": 48.5,
+      "flipX": true
+    },
+    {
+      "kind": "aquarium_deco_starfish",
+      "x": 12402,
+      "y": 903.65,
+      "w": 28.7,
+      "h": 28.349999999999998
     },
     {
       "kind": "aquarium_deco_diving_helmet",
@@ -2694,38 +2874,68 @@
     },
     {
       "kind": "aquarium_deco_bubbles",
-      "x": 13024,
-      "y": 616.5,
+      "x": 12602.75,
+      "y": 698.3,
       "w": 55.5,
       "h": 87.5
     },
     {
       "kind": "aquarium_deco_bubbles",
-      "x": 13472,
-      "y": 744.5,
+      "x": 12616.75,
+      "y": 616.8,
       "w": 55.5,
-      "h": 87.5
-    },
-    {
-      "kind": "aquarium_deco_coral",
-      "x": 13760,
-      "y": 975.5,
-      "w": 69,
-      "h": 48.5
+      "h": 87.5,
+      "flipX": true
     },
     {
       "kind": "aquarium_deco_fish_school",
-      "x": 14368,
+      "x": 13056,
       "y": 684,
       "w": 84,
       "h": 52
     },
     {
+      "kind": "aquarium_deco_kelp",
+      "x": 13792,
+      "y": 912.5,
+      "w": 60,
+      "h": 111.5
+    },
+    {
+      "kind": "aquarium_deco_coral",
+      "x": 13812,
+      "y": 975.5,
+      "w": 69,
+      "h": 48.5
+    },
+    {
       "kind": "aquarium_deco_starfish",
-      "x": 14912,
-      "y": 983.5,
-      "w": 41,
-      "h": 40.5
+      "x": 13762,
+      "y": 995.65,
+      "w": 28.7,
+      "h": 28.349999999999998
+    },
+    {
+      "kind": "aquarium_deco_fish_school",
+      "x": 14304,
+      "y": 716,
+      "w": 84,
+      "h": 52
+    },
+    {
+      "kind": "aquarium_deco_starfish",
+      "x": 14034,
+      "y": 903.65,
+      "w": 28.7,
+      "h": 28.349999999999998
+    },
+    {
+      "kind": "aquarium_deco_coral",
+      "x": 14508,
+      "y": 975.5,
+      "w": 69,
+      "h": 48.5,
+      "flipX": true
     },
     {
       "kind": "aquarium_deco_kelp",
@@ -2736,139 +2946,245 @@
     },
     {
       "kind": "aquarium_deco_coral",
-      "x": 16352,
+      "x": 15988,
+      "y": 975.5,
+      "w": 69,
+      "h": 48.5
+    },
+    {
+      "kind": "aquarium_deco_bubbles",
+      "x": 16176.25,
+      "y": 872.5,
+      "w": 55.5,
+      "h": 87.5
+    },
+    {
+      "kind": "aquarium_deco_bubbles",
+      "x": 16190.25,
+      "y": 791,
+      "w": 55.5,
+      "h": 87.5,
+      "flipX": true
+    },
+    {
+      "kind": "aquarium_deco_kelp",
+      "x": 16320,
+      "y": 912.5,
+      "w": 60,
+      "h": 111.5,
+      "flipX": true
+    },
+    {
+      "kind": "aquarium_deco_coral",
+      "x": 16292,
       "y": 975.5,
       "w": 69,
       "h": 48.5,
       "flipX": true
     },
     {
-      "kind": "aquarium_deco_bubbles",
-      "x": 17504,
-      "y": 744.5,
-      "w": 55.5,
-      "h": 87.5
+      "kind": "aquarium_deco_starfish",
+      "x": 16370,
+      "y": 995.65,
+      "w": 28.7,
+      "h": 28.349999999999998
     },
     {
       "kind": "aquarium_deco_fish_school",
-      "x": 17568,
-      "y": 524,
+      "x": 16800,
+      "y": 620,
       "w": 84,
       "h": 52
     },
     {
+      "kind": "aquarium_deco_kelp",
+      "x": 17344,
+      "y": 720.5,
+      "w": 60,
+      "h": 111.5
+    },
+    {
+      "kind": "aquarium_deco_coral",
+      "x": 17364,
+      "y": 783.5,
+      "w": 69,
+      "h": 48.5
+    },
+    {
+      "kind": "aquarium_deco_diving_helmet",
+      "x": 17568,
+      "y": 773,
+      "w": 53,
+      "h": 59
+    },
+    {
       "kind": "aquarium_deco_bubbles",
-      "x": 17952,
-      "y": 936.5,
+      "x": 17562.75,
+      "y": 698.3,
+      "w": 55.5,
+      "h": 87.5
+    },
+    {
+      "kind": "aquarium_deco_bubbles",
+      "x": 17576.75,
+      "y": 616.8,
       "w": 55.5,
       "h": 87.5,
       "flipX": true
     },
     {
+      "kind": "aquarium_deco_bubbles",
+      "x": 17562.75,
+      "y": 535.3,
+      "w": 55.5,
+      "h": 87.5
+    },
+    {
+      "kind": "aquarium_deco_bubbles",
+      "x": 17576.75,
+      "y": 453.79999999999995,
+      "w": 55.5,
+      "h": 87.5,
+      "flipX": true
+    },
+    {
+      "kind": "aquarium_deco_kelp",
+      "x": 17920,
+      "y": 912.5,
+      "w": 60,
+      "h": 111.5,
+      "flipX": true
+    },
+    {
+      "kind": "aquarium_deco_coral",
+      "x": 17892,
+      "y": 975.5,
+      "w": 69,
+      "h": 48.5,
+      "flipX": true
+    },
+    {
+      "kind": "aquarium_deco_starfish",
+      "x": 17970,
+      "y": 995.65,
+      "w": 28.7,
+      "h": 28.349999999999998
+    },
+    {
       "kind": "weltall_deco_chicken_flag",
-      "x": 18400,
+      "x": 18336,
       "y": 956.5,
       "w": 51.5,
       "h": 67.5
     },
     {
-      "kind": "weltall_deco_ringed_planet",
-      "x": 18656,
-      "y": 524,
-      "w": 137.5,
-      "h": 84
-    },
-    {
       "kind": "weltall_deco_satellite_dish",
-      "x": 19360,
-      "y": 950,
+      "x": 19206.25,
+      "y": 886,
       "w": 59.5,
       "h": 74
     },
     {
+      "kind": "weltall_deco_ringed_planet",
+      "x": 18656,
+      "y": 652,
+      "w": 137.5,
+      "h": 84
+    },
+    {
       "kind": "weltall_deco_comet",
       "x": 20064,
-      "y": 514.5,
+      "y": 642.5,
       "w": 88.5,
       "h": 61.5
     },
     {
+      "kind": "weltall_deco_chicken_flag",
+      "x": 20800,
+      "y": 956.5,
+      "w": 51.5,
+      "h": 67.5
+    },
+    {
       "kind": "weltall_deco_space_station",
-      "x": 22560,
-      "y": 665.5,
+      "x": 21536,
+      "y": 633.5,
       "w": 79.5,
       "h": 38.5
     },
     {
+      "kind": "weltall_deco_satellite_dish",
+      "x": 23270.25,
+      "y": 886,
+      "w": 59.5,
+      "h": 74
+    },
+    {
       "kind": "weltall_deco_star_cluster",
       "x": 23008,
-      "y": 504.5,
+      "y": 696.5,
       "w": 84,
       "h": 39.5
     },
     {
+      "kind": "weltall_deco_chicken_flag",
+      "x": 24352,
+      "y": 956.5,
+      "w": 51.5,
+      "h": 67.5
+    },
+    {
       "kind": "weltall_deco_comet",
       "x": 23904,
-      "y": 578.5,
+      "y": 706.5,
       "w": 88.5,
       "h": 61.5,
       "flipX": true
     },
     {
-      "kind": "weltall_deco_chicken_flag",
-      "x": 24736,
-      "y": 956.5,
-      "w": 51.5,
-      "h": 67.5
-    },
-    {
       "kind": "weltall_deco_ringed_planet",
       "x": 24864,
-      "y": 492,
+      "y": 652,
       "w": 137.5,
       "h": 84
     },
     {
       "kind": "freistadt_deco_inn_sign",
-      "x": 25408,
-      "y": 970,
+      "x": 26214,
+      "y": 922,
       "w": 50.5,
-      "h": 54
-    },
-    {
-      "kind": "freistadt_deco_lantern",
-      "x": 25536,
-      "y": 972,
-      "w": 41.5,
-      "h": 52
+      "h": 54,
+      "layer": "front"
     },
     {
       "kind": "freistadt_deco_flower_box",
-      "x": 26048,
-      "y": 980,
-      "w": 64,
-      "h": 44
+      "x": 26336,
+      "y": 940.8,
+      "w": 51.2,
+      "h": 35.2,
+      "layer": "front"
     },
     {
       "kind": "freistadt_deco_lantern",
-      "x": 26496,
-      "y": 812,
+      "x": 26480,
+      "y": 924,
       "w": 41.5,
-      "h": 52
+      "h": 52,
+      "layer": "front"
     },
     {
       "kind": "freistadt_deco_clothesline",
-      "x": 27584,
-      "y": 832,
-      "w": 105.5,
-      "h": 45
+      "x": 27578,
+      "y": 828,
+      "w": 172,
+      "h": 73.36492890995261
     },
     {
-      "kind": "freistadt_deco_flower_box",
-      "x": 28640,
-      "y": 980,
-      "w": 64,
-      "h": 44
+      "kind": "freistadt_deco_clothesline",
+      "x": 27866,
+      "y": 828,
+      "w": 172,
+      "h": 73.36492890995261
     },
     {
       "kind": "freistadt_deco_town_tower",
@@ -2879,107 +3195,146 @@
     },
     {
       "kind": "freistadt_deco_lantern",
-      "x": 29568,
-      "y": 972,
+      "x": 28988.5,
+      "y": 876,
+      "w": 41.5,
+      "h": 52,
+      "flipX": true
+    },
+    {
+      "kind": "freistadt_deco_lantern",
+      "x": 29099,
+      "y": 876,
       "w": 41.5,
       "h": 52
     },
     {
       "kind": "freistadt_deco_church_tower",
-      "x": 30752,
+      "x": 30784,
       "y": 823,
       "w": 46.5,
       "h": 201
     },
     {
-      "kind": "freistadt_deco_flower_box",
-      "x": 31040,
-      "y": 980,
-      "w": 64,
-      "h": 44
-    },
-    {
-      "kind": "freistadt_deco_clothesline",
-      "x": 31712,
-      "y": 851,
-      "w": 105.5,
-      "h": 45
+      "kind": "freistadt_deco_lantern",
+      "x": 30748.5,
+      "y": 876,
+      "w": 41.5,
+      "h": 52,
+      "flipX": true
     },
     {
       "kind": "freistadt_deco_lantern",
-      "x": 31968,
-      "y": 844,
+      "x": 30824.5,
+      "y": 876,
       "w": 41.5,
       "h": 52
     },
     {
-      "kind": "comic_deco_super_chicken_statue",
-      "x": 32448,
-      "y": 928,
-      "w": 76,
-      "h": 96
+      "kind": "freistadt_deco_flower_box",
+      "x": 31648,
+      "y": 956.8,
+      "w": 51.2,
+      "h": 35.2,
+      "layer": "front"
+    },
+    {
+      "kind": "freistadt_deco_lantern",
+      "x": 31808,
+      "y": 924,
+      "w": 41.5,
+      "h": 52,
+      "layer": "front"
+    },
+    {
+      "kind": "freistadt_deco_flower_box",
+      "x": 31936,
+      "y": 956.8,
+      "w": 51.2,
+      "h": 35.2,
+      "layer": "front"
+    },
+    {
+      "kind": "comic_deco_antenna",
+      "x": 33078,
+      "y": 906.5,
+      "w": 70.5,
+      "h": 53.5
     },
     {
       "kind": "comic_deco_searchlight",
-      "x": 32608,
+      "x": 32460.5,
       "y": 972,
       "w": 43.5,
       "h": 52
     },
     {
+      "kind": "comic_deco_super_chicken_statue",
+      "x": 32512,
+      "y": 928,
+      "w": 76,
+      "h": 96
+    },
+    {
+      "kind": "comic_deco_comic_cloud",
+      "x": 34080,
+      "y": 656.5,
+      "w": 64.5,
+      "h": 47.5
+    },
+    {
+      "kind": "comic_deco_comic_cloud",
+      "x": 35488,
+      "y": 528.5,
+      "w": 64.5,
+      "h": 47.5
+    },
+    {
       "kind": "comic_deco_antenna",
-      "x": 33152,
-      "y": 970.5,
+      "x": 35224,
+      "y": 906.5,
       "w": 70.5,
       "h": 53.5
     },
     {
+      "kind": "comic_deco_bam",
+      "x": 34656,
+      "y": 745.5,
+      "w": 82.5,
+      "h": 54.5
+    },
+    {
       "kind": "comic_deco_pow",
-      "x": 34112,
+      "x": 36800,
       "y": 776.5,
       "w": 84.5,
       "h": 55.5
     },
     {
-      "kind": "comic_deco_antenna",
-      "x": 35680,
-      "y": 714.5,
-      "w": 70.5,
-      "h": 53.5
-    },
-    {
-      "kind": "comic_deco_comic_cloud",
-      "x": 35488,
-      "y": 464.5,
-      "w": 64.5,
-      "h": 47.5
-    },
-    {
       "kind": "comic_deco_bam",
-      "x": 36704,
+      "x": 37088,
       "y": 713.5,
       "w": 82.5,
       "h": 54.5
     },
     {
       "kind": "comic_deco_searchlight",
-      "x": 38688,
+      "x": 38880,
       "y": 972,
       "w": 43.5,
-      "h": 52,
-      "flipX": true
+      "h": 52
     },
     {
-      "kind": "comic_deco_pow",
-      "x": 38880,
-      "y": 744.5,
-      "w": 84.5,
-      "h": 55.5
+      "kind": "comic_deco_comic_cloud",
+      "x": 39072,
+      "y": 656.5,
+      "w": 64.5,
+      "h": 47.5
     },
     {
       "kind": "comic_deco_antenna",
-      "x": 39072,
-      "y": 970.5,
+      "x": 38520,
+      "y": 906.5,
       "w": 70.5,
       "h": 53.5
     },
@@ -2992,83 +3347,134 @@
     },
     {
       "kind": "stall_deco_egg_nest",
-      "x": 39616,
-      "y": 996,
+      "x": 39499.25,
+      "y": 981,
       "w": 40.5,
       "h": 28
     },
     {
-      "kind": "stall_deco_barn_door",
-      "x": 40128,
-      "y": 906.5,
-      "w": 68,
-      "h": 117.5
+      "kind": "stall_deco_hay_pile",
+      "x": 39776,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_egg_nest",
+      "x": 39851.75,
+      "y": 870,
+      "w": 40.5,
+      "h": 28
+    },
+    {
+      "kind": "stall_deco_chicken_ladder",
+      "x": 40469.857142857145,
+      "y": 888,
+      "w": 148.14285714285714,
+      "h": 136
     },
     {
       "kind": "stall_deco_lantern",
-      "x": 40608,
+      "x": 40641,
       "y": 906,
       "w": 30,
       "h": 54
     },
     {
-      "kind": "stall_deco_chicken_ladder",
-      "x": 40704,
-      "y": 968,
-      "w": 61,
-      "h": 56,
-      "layer": "back"
+      "kind": "stall_deco_cobweb",
+      "x": 40660.5,
+      "y": 904,
+      "w": 43.5,
+      "h": 43.5,
+      "layer": "front",
+      "flipX": true
     },
     {
       "kind": "stall_deco_hay_pile",
-      "x": 40832,
+      "x": 40800,
       "y": 805,
       "w": 63,
       "h": 27
     },
     {
-      "kind": "stall_deco_cobweb",
-      "x": 40768,
-      "y": 832,
-      "w": 43.5,
-      "h": 43.5,
-      "layer": "front"
-    },
-    {
-      "kind": "stall_deco_lantern",
-      "x": 42272,
-      "y": 1002,
-      "w": 30,
-      "h": 54
-    },
-    {
       "kind": "stall_deco_egg_nest",
-      "x": 42528,
-      "y": 996,
+      "x": 40811.25,
+      "y": 789,
       "w": 40.5,
       "h": 28
     },
     {
       "kind": "stall_deco_hay_pile",
-      "x": 42688,
+      "x": 41056,
+      "y": 805,
+      "w": 63,
+      "h": 27,
+      "flipX": true
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 41152,
       "y": 997,
       "w": 63,
       "h": 27
     },
     {
       "kind": "finish_crowd",
-      "x": 42976,
+      "x": 43008,
       "y": 928,
       "w": 320,
       "h": 96
     },
     {
       "kind": "stall_deco_barn_door",
-      "x": 43616,
+      "x": 42528,
       "y": 906.5,
       "w": 68,
-      "h": 117.5,
+      "h": 117.5
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 42483,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 42578,
+      "y": 997,
+      "w": 63,
+      "h": 27,
       "flipX": true
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 42784,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_egg_nest",
+      "x": 42795.25,
+      "y": 981,
+      "w": 40.5,
+      "h": 28
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 43584,
+      "y": 997,
+      "w": 63,
+      "h": 27,
+      "flipX": true
+    },
+    {
+      "kind": "stall_deco_egg_nest",
+      "x": 43595.25,
+      "y": 981,
+      "w": 40.5,
+      "h": 28
     }
   ],
   "regions": [

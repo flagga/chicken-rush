@@ -431,33 +431,62 @@
       "h": 111.5
     },
     {
-      "kind": "aquarium_deco_starfish",
-      "x": 256,
-      "y": 983.5,
-      "w": 41,
-      "h": 40.5
-    },
-    {
-      "kind": "aquarium_deco_fish_school",
-      "x": 480,
-      "y": 748,
-      "w": 84,
-      "h": 52
-    },
-    {
       "kind": "aquarium_deco_coral",
-      "x": 832,
+      "x": 148,
       "y": 975.5,
       "w": 69,
       "h": 48.5
     },
     {
+      "kind": "aquarium_deco_starfish",
+      "x": 98,
+      "y": 995.65,
+      "w": 28.7,
+      "h": 28.349999999999998
+    },
+    {
+      "kind": "aquarium_deco_bubbles",
+      "x": 368.25,
+      "y": 872.5,
+      "w": 55.5,
+      "h": 87.5
+    },
+    {
+      "kind": "aquarium_deco_starfish",
+      "x": 626,
+      "y": 871.65,
+      "w": 28.7,
+      "h": 28.349999999999998
+    },
+    {
+      "kind": "aquarium_deco_fish_school",
+      "x": 448,
+      "y": 748,
+      "w": 84,
+      "h": 52
+    },
+    {
       "kind": "aquarium_deco_kelp",
-      "x": 1568,
+      "x": 832,
       "y": 912.5,
       "w": 60,
       "h": 111.5,
-      "layer": "front"
+      "flipX": true
+    },
+    {
+      "kind": "aquarium_deco_coral",
+      "x": 804,
+      "y": 975.5,
+      "w": 69,
+      "h": 48.5,
+      "flipX": true
+    },
+    {
+      "kind": "aquarium_deco_starfish",
+      "x": 1234,
+      "y": 903.65,
+      "w": 28.7,
+      "h": 28.349999999999998
     },
     {
       "kind": "aquarium_deco_diving_helmet",
@@ -468,38 +497,68 @@
     },
     {
       "kind": "aquarium_deco_bubbles",
-      "x": 1856,
-      "y": 616.5,
+      "x": 1434.75,
+      "y": 698.3,
       "w": 55.5,
       "h": 87.5
     },
     {
       "kind": "aquarium_deco_bubbles",
-      "x": 2304,
-      "y": 744.5,
+      "x": 1448.75,
+      "y": 616.8,
       "w": 55.5,
-      "h": 87.5
-    },
-    {
-      "kind": "aquarium_deco_coral",
-      "x": 2592,
-      "y": 975.5,
-      "w": 69,
-      "h": 48.5
+      "h": 87.5,
+      "flipX": true
     },
     {
       "kind": "aquarium_deco_fish_school",
-      "x": 3200,
+      "x": 1888,
       "y": 684,
       "w": 84,
       "h": 52
     },
     {
+      "kind": "aquarium_deco_kelp",
+      "x": 2624,
+      "y": 912.5,
+      "w": 60,
+      "h": 111.5
+    },
+    {
+      "kind": "aquarium_deco_coral",
+      "x": 2644,
+      "y": 975.5,
+      "w": 69,
+      "h": 48.5
+    },
+    {
       "kind": "aquarium_deco_starfish",
-      "x": 3744,
-      "y": 983.5,
-      "w": 41,
-      "h": 40.5
+      "x": 2594,
+      "y": 995.65,
+      "w": 28.7,
+      "h": 28.349999999999998
+    },
+    {
+      "kind": "aquarium_deco_fish_school",
+      "x": 3136,
+      "y": 716,
+      "w": 84,
+      "h": 52
+    },
+    {
+      "kind": "aquarium_deco_starfish",
+      "x": 2866,
+      "y": 903.65,
+      "w": 28.7,
+      "h": 28.349999999999998
+    },
+    {
+      "kind": "aquarium_deco_coral",
+      "x": 3340,
+      "y": 975.5,
+      "w": 69,
+      "h": 48.5,
+      "flipX": true
     },
     {
       "kind": "aquarium_deco_kelp",
@@ -510,33 +569,129 @@
     },
     {
       "kind": "aquarium_deco_coral",
-      "x": 5184,
+      "x": 4820,
+      "y": 975.5,
+      "w": 69,
+      "h": 48.5
+    },
+    {
+      "kind": "aquarium_deco_bubbles",
+      "x": 5008.25,
+      "y": 872.5,
+      "w": 55.5,
+      "h": 87.5
+    },
+    {
+      "kind": "aquarium_deco_bubbles",
+      "x": 5022.25,
+      "y": 791,
+      "w": 55.5,
+      "h": 87.5,
+      "flipX": true
+    },
+    {
+      "kind": "aquarium_deco_kelp",
+      "x": 5152,
+      "y": 912.5,
+      "w": 60,
+      "h": 111.5,
+      "flipX": true
+    },
+    {
+      "kind": "aquarium_deco_coral",
+      "x": 5124,
       "y": 975.5,
       "w": 69,
       "h": 48.5,
       "flipX": true
     },
     {
-      "kind": "aquarium_deco_bubbles",
-      "x": 6336,
-      "y": 744.5,
-      "w": 55.5,
-      "h": 87.5
+      "kind": "aquarium_deco_starfish",
+      "x": 5202,
+      "y": 995.65,
+      "w": 28.7,
+      "h": 28.349999999999998
     },
     {
       "kind": "aquarium_deco_fish_school",
-      "x": 6400,
-      "y": 524,
+      "x": 5632,
+      "y": 620,
       "w": 84,
       "h": 52
     },
     {
+      "kind": "aquarium_deco_kelp",
+      "x": 6176,
+      "y": 720.5,
+      "w": 60,
+      "h": 111.5
+    },
+    {
+      "kind": "aquarium_deco_coral",
+      "x": 6196,
+      "y": 783.5,
+      "w": 69,
+      "h": 48.5
+    },
+    {
+      "kind": "aquarium_deco_diving_helmet",
+      "x": 6400,
+      "y": 773,
+      "w": 53,
+      "h": 59
+    },
+    {
       "kind": "aquarium_deco_bubbles",
-      "x": 6784,
-      "y": 936.5,
+      "x": 6394.75,
+      "y": 698.3,
+      "w": 55.5,
+      "h": 87.5
+    },
+    {
+      "kind": "aquarium_deco_bubbles",
+      "x": 6408.75,
+      "y": 616.8,
       "w": 55.5,
       "h": 87.5,
       "flipX": true
+    },
+    {
+      "kind": "aquarium_deco_bubbles",
+      "x": 6394.75,
+      "y": 535.3,
+      "w": 55.5,
+      "h": 87.5
+    },
+    {
+      "kind": "aquarium_deco_bubbles",
+      "x": 6408.75,
+      "y": 453.79999999999995,
+      "w": 55.5,
+      "h": 87.5,
+      "flipX": true
+    },
+    {
+      "kind": "aquarium_deco_kelp",
+      "x": 6752,
+      "y": 912.5,
+      "w": 60,
+      "h": 111.5,
+      "flipX": true
+    },
+    {
+      "kind": "aquarium_deco_coral",
+      "x": 6724,
+      "y": 975.5,
+      "w": 69,
+      "h": 48.5,
+      "flipX": true
+    },
+    {
+      "kind": "aquarium_deco_starfish",
+      "x": 6802,
+      "y": 995.65,
+      "w": 28.7,
+      "h": 28.349999999999998
     }
   ],
   "regions": [

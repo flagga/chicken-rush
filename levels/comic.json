@@ -77,13 +77,6 @@
       "look": "comic_ac_unit"
     },
     {
-      "x": 2848,
-      "y": 896,
-      "w": 96,
-      "h": 128,
-      "look": "comic_watertank"
-    },
-    {
       "x": 3040,
       "y": 928,
       "w": 96,
@@ -102,6 +95,13 @@
       "y": 768,
       "w": 256,
       "h": 384
+    },
+    {
+      "x": 2848,
+      "y": 896,
+      "w": 96,
+      "h": 128,
+      "look": "comic_watertank"
     },
     {
       "x": 3968,
@@ -547,73 +547,86 @@
   "zones": [],
   "decorations": [
     {
-      "kind": "comic_deco_super_chicken_statue",
-      "x": 160,
-      "y": 928,
-      "w": 76,
-      "h": 96
+      "kind": "comic_deco_antenna",
+      "x": 790,
+      "y": 906.5,
+      "w": 70.5,
+      "h": 53.5
     },
     {
       "kind": "comic_deco_searchlight",
-      "x": 320,
+      "x": 172.5,
       "y": 972,
       "w": 43.5,
       "h": 52
     },
     {
+      "kind": "comic_deco_super_chicken_statue",
+      "x": 224,
+      "y": 928,
+      "w": 76,
+      "h": 96
+    },
+    {
+      "kind": "comic_deco_comic_cloud",
+      "x": 1792,
+      "y": 656.5,
+      "w": 64.5,
+      "h": 47.5
+    },
+    {
+      "kind": "comic_deco_comic_cloud",
+      "x": 3200,
+      "y": 528.5,
+      "w": 64.5,
+      "h": 47.5
+    },
+    {
       "kind": "comic_deco_antenna",
-      "x": 864,
-      "y": 970.5,
+      "x": 2936,
+      "y": 906.5,
       "w": 70.5,
       "h": 53.5
     },
     {
+      "kind": "comic_deco_bam",
+      "x": 2368,
+      "y": 745.5,
+      "w": 82.5,
+      "h": 54.5
+    },
+    {
       "kind": "comic_deco_pow",
-      "x": 1824,
+      "x": 4512,
       "y": 776.5,
       "w": 84.5,
       "h": 55.5
     },
     {
-      "kind": "comic_deco_antenna",
-      "x": 3392,
-      "y": 714.5,
-      "w": 70.5,
-      "h": 53.5
-    },
-    {
-      "kind": "comic_deco_comic_cloud",
-      "x": 3200,
-      "y": 464.5,
-      "w": 64.5,
-      "h": 47.5
-    },
-    {
       "kind": "comic_deco_bam",
-      "x": 4416,
+      "x": 4800,
       "y": 713.5,
       "w": 82.5,
       "h": 54.5
     },
     {
       "kind": "comic_deco_searchlight",
-      "x": 6400,
+      "x": 6592,
       "y": 972,
       "w": 43.5,
-      "h": 52,
-      "flipX": true
+      "h": 52
     },
     {
-      "kind": "comic_deco_pow",
-      "x": 6592,
-      "y": 744.5,
-      "w": 84.5,
-      "h": 55.5
+      "kind": "comic_deco_comic_cloud",
+      "x": 6784,
+      "y": 656.5,
+      "w": 64.5,
+      "h": 47.5
     },
     {
       "kind": "comic_deco_antenna",
-      "x": 6784,
-      "y": 970.5,
+      "x": 6232,
+      "y": 906.5,
       "w": 70.5,
       "h": 53.5
     }

@@ -397,65 +397,79 @@
   "decorations": [
     {
       "kind": "weltall_deco_chicken_flag",
-      "x": 192,
+      "x": 128,
       "y": 956.5,
       "w": 51.5,
       "h": 67.5
     },
     {
-      "kind": "weltall_deco_ringed_planet",
-      "x": 448,
-      "y": 524,
-      "w": 137.5,
-      "h": 84
-    },
-    {
       "kind": "weltall_deco_satellite_dish",
-      "x": 1152,
-      "y": 950,
+      "x": 998.25,
+      "y": 886,
       "w": 59.5,
       "h": 74
     },
     {
+      "kind": "weltall_deco_ringed_planet",
+      "x": 448,
+      "y": 652,
+      "w": 137.5,
+      "h": 84
+    },
+    {
       "kind": "weltall_deco_comet",
       "x": 1856,
-      "y": 514.5,
+      "y": 642.5,
       "w": 88.5,
       "h": 61.5
     },
     {
+      "kind": "weltall_deco_chicken_flag",
+      "x": 2592,
+      "y": 956.5,
+      "w": 51.5,
+      "h": 67.5
+    },
+    {
       "kind": "weltall_deco_space_station",
-      "x": 4352,
-      "y": 665.5,
+      "x": 3328,
+      "y": 633.5,
       "w": 79.5,
       "h": 38.5
     },
     {
+      "kind": "weltall_deco_satellite_dish",
+      "x": 5062.25,
+      "y": 886,
+      "w": 59.5,
+      "h": 74
+    },
+    {
       "kind": "weltall_deco_star_cluster",
       "x": 4800,
-      "y": 504.5,
+      "y": 696.5,
       "w": 84,
       "h": 39.5
     },
     {
+      "kind": "weltall_deco_chicken_flag",
+      "x": 6144,
+      "y": 956.5,
+      "w": 51.5,
+      "h": 67.5
+    },
+    {
       "kind": "weltall_deco_comet",
       "x": 5696,
-      "y": 578.5,
+      "y": 706.5,
       "w": 88.5,
       "h": 61.5,
       "flipX": true
     },
     {
-      "kind": "weltall_deco_chicken_flag",
-      "x": 6528,
-      "y": 956.5,
-      "w": 51.5,
-      "h": 67.5
-    },
-    {
       "kind": "weltall_deco_ringed_planet",
       "x": 6656,
-      "y": 492,
+      "y": 652,
       "w": 137.5,
       "h": 84
     }

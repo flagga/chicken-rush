@@ -5,6 +5,7 @@
  * 140 tiles ≈ 4 500 px, starting after a 3-tile gap behind the comic city.
  */
 import type { LevelBuilder } from './builder.ts';
+import { cobweb, barnDoor, hay, ladder, lantern, nest, nestOn } from './scenery.ts';
 import { ROWS } from './stall.ts';
 
 const F = 32;
@@ -14,28 +15,30 @@ export function buildFinale(b: LevelBuilder, x0 = 0): number {
   const x = (t: number) => x0 + t;
   b.region('stall', x(0), FINALE_TILES, F);
 
-  // A — landing back in the stall: hay, a crate stack and the tines.
+  // A — landing back in the stall: a hay corner (bale, crate stack with a nest on top) and the tines.
   b.floor(x(3), 27, F)
-    .deco('stall_deco_hay_pile', x(5), F)
-    .deco('stall_deco_egg_nest', x(9), F)
     .object('stall_haybale', x(12), F)
     .object('stall_crate', x(16), F)
     .object('stall_haybale', x(16), F - 2)
     .spikes(x(21), F, 3)
-    .deco('stall_deco_barn_door', x(25), F)
     .checkpoint(x(27), F - 14, F, F);
+  nest(b, x(5), F);
+  hay(b, x(14), F);
+  nestOn(b, x(16), F - 4);
 
-  // B — planks over a tine bed up to the hayloft.
+  // B — perches over a tine bed up to the hayloft: a ladder against the high perch, a lantern under it, a cobweb in
+  // the corner, the loft with hay, a nest and the feed sack.
   b.floor(x(30), 15, F)
     .spikes(x(33), F, 9)
     .plank(x(33), F - 2, 4)
     .plank(x(39), F - 4, 4)
-    .deco('stall_deco_lantern', x(40), F - 4, { hang: true, dy: 10 })
     .floor(x(45), 12, F - 6)
-    .deco('stall_deco_chicken_ladder', x(43), F, { layer: 'back' })
-    .deco('stall_deco_hay_pile', x(47), F - 6)
-    .object('stall_feedsack', x(52), F - 6)
-    .deco('stall_deco_cobweb', x(45), F - 6, { hang: true, layer: 'front' });
+    .object('stall_feedsack', x(52), F - 6);
+  ladder(b, x(40), F, F - 4);
+  lantern(b, x(41.5), F - 4);
+  cobweb(b, x(43), F - 4, { flipX: true });
+  nest(b, x(46), F - 6);
+  hay(b, x(54), F - 6, { flipX: true });
 
   // C — down onto the egg conveyor running against you, hay bales on the belt, then the floor saw.
   b.floor(x(57), 4, F)
@@ -45,18 +48,17 @@ export function buildFinale(b: LevelBuilder, x0 = 0): number {
     .floor(x(77), 9, F)
     .saw(x(80), F - 1, { path: [{ x: 0, y: 0 }, { x: 0, y: -3 }], period: 2.4 })
     .checkpoint(x(84), F - 14, F, F);
+  hay(b, x(57), F);
 
   // D — the last feed trough across the pit.
-  b.moving(x(87), F - 1, { path: [{ x: 0, y: 0 }, { x: 6, y: 0 }], period: 3.4 })
-    .deco('stall_deco_lantern', x(92), F - 1, { hang: true, dy: 10 });
+  b.moving(x(87), F - 1, { path: [{ x: 0, y: 0 }, { x: 6, y: 0 }], period: 3.4 });
 
-  // E — the home straight: crowd, finish gate, a bit of run-out behind it.
-  b.floor(x(97), FINALE_TILES - 97, F)
-    .deco('stall_deco_egg_nest', x(100), F)
-    .deco('stall_deco_hay_pile', x(105), F)
-    .deco('finish_crowd', x(114), F)
-    .finish(x(128), F)
-    .deco('stall_deco_barn_door', x(134), F, { flipX: true });
+  // E — the home straight: through the barn door into the finish room, nests along the way, the crowd cheering in
+  // front of the finish gate, a bit of run-out behind it.
+  b.floor(x(97), FINALE_TILES - 97, F).finish(x(128), F).deco('finish_crowd', x(115), F);
+  barnDoor(b, x(100), F);
+  nest(b, x(108), F);
+  nest(b, x(133), F, { flipX: true });
 
   b.path([
     [x(3), F],
