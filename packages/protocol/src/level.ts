@@ -39,6 +39,10 @@ const Hazard = z.strictObject({
   ...rect,
   kind: z.enum(['spikes', 'saw', 'water', 'laser']).default('spikes'),
   motion: Motion.optional(),
+  /** Drawn as this art without spinning (e.g. "comic_wrecking_ball"); purely visual. */
+  look: z.string().regex(/^[a-z0-9_]+$/).optional(),
+  /** Fixed point a chain is drawn to from the hazard's centre (wrecking ball); purely visual. */
+  anchor: point.optional(),
 });
 
 const Checkpoint = z.strictObject({

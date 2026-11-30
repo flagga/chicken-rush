@@ -58,6 +58,10 @@ interface Mover {
   item: MovingPlatform | Hazard;
   view: Phaser.GameObjects.Image | Phaser.GameObjects.Container;
   spin: boolean;
+  /** Positioned by its centre (saws, wrecking balls) instead of the top-left corner. */
+  centred?: boolean;
+  /** Chain from a fixed anchor to the centre (wrecking ball). */
+  chain?: { sprite: Phaser.GameObjects.TileSprite; anchor: { x: number; y: number } };
 }
 
 export class LevelView {
@@ -249,9 +253,24 @@ export class LevelView {
 
   private buildHazard(hz: Hazard): void {
     const world = this.worldAt(hz.x + hz.w / 2);
+    if (hz.look) {
+      const folder = hz.look.split('_')[0]!;
+      if (this.has(folder, hz.look)) {
+        const img = this.scene.add.image(hz.x + hz.w / 2, hz.y + hz.h / 2, key(folder), hz.look).setDisplaySize(hz.w, hz.h).setDepth(DEPTH.dynamic);
+        const chain =
+          hz.anchor && this.has(folder, `${folder}_chain`)
+            ? {
+                sprite: this.scene.add.tileSprite(hz.anchor.x, hz.anchor.y, WORLD_PIECES.chain.w, 1, key(folder), `${folder}_chain`).setOrigin(0.5, 0).setTileScale(1 / ART_SCALE).setDepth(DEPTH.dynamic),
+                anchor: hz.anchor,
+              }
+            : undefined;
+        this.movers.push({ item: hz, view: img, spin: false, centred: true, chain });
+        return;
+      }
+    }
     if (hz.kind === 'saw' && world && this.has(world, `${world}_saw`)) {
       const img = this.scene.add.image(hz.x + hz.w / 2, hz.y + hz.h / 2, key(world), `${world}_saw`).setDisplaySize(hz.w, hz.h).setDepth(DEPTH.dynamic);
-      this.movers.push({ item: hz, view: img, spin: true });
+      this.movers.push({ item: hz, view: img, spin: true, centred: true });
       return;
     }
     if (hz.kind === 'spikes' && world && this.has(world, `${world}_spikes`)) {
@@ -362,8 +381,16 @@ export class LevelView {
   update(t: number): void {
     for (const m of this.movers) {
       const r = movedRect(m.item, m.item.motion, t);
-      if (m.spin) m.view.setPosition(r.x + r.w / 2, r.y + r.h / 2).setRotation(t * 6);
+      const cx = r.x + r.w / 2;
+      const cy = r.y + r.h / 2;
+      if (m.centred) m.view.setPosition(cx, cy);
       else m.view.setPosition(r.x, r.y);
+      if (m.spin) m.view.setRotation(t * 6);
+      if (m.chain) {
+        const { sprite, anchor } = m.chain;
+        sprite.height = Math.hypot(cx - anchor.x, cy - anchor.y);
+        sprite.setRotation(Math.atan2(cy - anchor.y, cx - anchor.x) - Math.PI / 2);
+      }
     }
     const g = this.placeholderDynamic.clear();
     for (const item of this.placeholderMovers) {

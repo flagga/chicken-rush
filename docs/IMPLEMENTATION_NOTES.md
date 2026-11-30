@@ -116,9 +116,22 @@ Dafür neu im Renderer: Laser als Einheit aus animiertem Strahl und zwei Sendern
 
 3 Checkpoints. Der Test der Gesamtstrecke hat eine unerreichbare Stufe vor dem Dachfirst gefunden (4 Kacheln ohne Tritt); sie ist behoben.
 
-**Gesamtstrecke** `levels/track.json` (`scripts/levels/track.ts`): Abschnitte hängen auf einer gemeinsamen Bodenreihe aneinander; noch fehlende Welten fehlen einfach. Derzeit Büro + Stall + Aquarium + Weltall + Freistadt mit Ziel und Zuschauer-Hühnern.
+**Superhelden-Comicstadt** (`scripts/levels/comic.ts`, 220 Kacheln ≈ 7 000 px), normale Schwerkraft, Dächer von Hochhäusern; wer zwischen zwei Häuser fällt, landet am Checkpoint:
+- Start-Dach mit Superhuhn-Statue, Scheinwerfer, Klimagerät, Reklametafel;
+- Dachhüpfen über 3-Kachel-Lücken auf wechselnden Höhen, grüne Kristalle;
+- schwingende Abrissbirne über einem langen Dach;
+- über ein Klimagerät auf den Wasserturm, die Feuerleiter hinauf aufs Hochhaus;
+- mit der Fensterputzer-Gondel hinunter und über die Straße;
+- Laser-Dach mit Wurfstern;
+- zweite Abrissbirne über einer Lücke mit Gondel-Lift;
+- Reklametafel-Dach;
+- letztes Dach (später Comic-Portal zurück in den Stall).
 
-**Zeiten des Route-Bots** (Standardhuhn, spielt nahezu optimal mit Sprint): Büro 12,5 s, Stall 23,6 s, Aquarium 24,1 s, Weltall 24,2 s, Freistadt 23,0 s, Strecke bisher 110,8 s. Hochgerechnet auf alle sieben Abschnitte ≈ 2,5 min für den Bot, für Menschen geschätzt 4–5 min. Passt zum Ziel von 3–5 min.
+Neu im Format: Gefahren können eine eigene Grafik ohne Drehung (`look`) und einen Kettenanker (`anchor`) haben. Die Abrissbirne pendelt als Polylinie entlang eines Bogens, die Kette wird zum Anker gezeichnet. Der Test hat zwei unerreichbare Wassertürme gefunden (4 Kacheln hoch, ohne Tritt); vor beiden steht jetzt ein Klimagerät.
+
+**Gesamtstrecke** `levels/track.json` (`scripts/levels/track.ts`): Abschnitte hängen auf einer gemeinsamen Bodenreihe aneinander; noch fehlende Welten fehlen einfach. Derzeit Büro + Stall + Aquarium + Weltall + Freistadt + Comicstadt mit Ziel und Zuschauer-Hühnern; es fehlt das Stall-Finale.
+
+**Zeiten des Route-Bots** (Standardhuhn, spielt nahezu optimal mit Sprint): Büro 12,5 s, Stall 23,6 s, Aquarium 24,1 s, Weltall 24,2 s, Freistadt 23,0 s, Comicstadt 25,8 s, Strecke bisher 138,4 s. Hochgerechnet auf alle sieben Abschnitte ≈ 2,5 min für den Bot, für Menschen geschätzt 4–5 min. Passt zum Ziel von 3–5 min.
 
 **Vorläufig:** Sprunghöhe für den oberen Weg, Förderbänder +100/−80/−90 px/s, Schleier 28 %. Lebendigere Hintergrundgrafik ist bei den Zeichnern angefragt.
 

@@ -7,6 +7,7 @@ import rawTrack from '../../../../levels/track.json';
 import rawAquarium from '../../../../levels/aquarium.json';
 import rawWeltall from '../../../../levels/weltall.json';
 import rawFreistadt from '../../../../levels/freistadt.json';
+import rawComic from '../../../../levels/comic.json';
 import { compileLevel } from '@chicken-rush/game-core';
 
 // Validated at load so a broken data file fails loudly in the browser too, not just in CI.
@@ -19,5 +20,6 @@ export const trackLevel = compileLevel(parseLevel(rawTrack));
 export const aquariumLevel = compileLevel(parseLevel(rawAquarium));
 export const weltallLevel = compileLevel(parseLevel(rawWeltall));
 export const freistadtLevel = compileLevel(parseLevel(rawFreistadt));
+export const comicLevel = compileLevel(parseLevel(rawComic));
 
-export const levels = new Map([trackLevel, bueroLevel, stallLevel, aquariumLevel, weltallLevel, freistadtLevel, testTrack].map((l) => [l.level.id, l]));
+export const levels = new Map([trackLevel, bueroLevel, stallLevel, aquariumLevel, weltallLevel, freistadtLevel, comicLevel, testTrack].map((l) => [l.level.id, l]));

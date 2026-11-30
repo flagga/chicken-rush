@@ -127,6 +127,31 @@ export class LevelBuilder {
     return this;
   }
 
+  /**
+   * Wrecking ball hanging from tile point (tx, row) on a chain of `length` tiles, swinging ±`swing` degrees. The arc
+   * is a polyline the physics follows back and forth; the chain is drawn to the anchor.
+   */
+  wreckingBall(tx: number, row: number, length: number, swing: number, period: number, phase = 0): this {
+    const s = WORLD_PIECES.wrecking_ball;
+    const pivot = { x: px(tx), y: px(row) };
+    const at = (deg: number) => ({ x: pivot.x + Math.sin((deg * Math.PI) / 180) * px(length), y: pivot.y + Math.cos((deg * Math.PI) / 180) * px(length) });
+    const steps = 10;
+    const points = Array.from({ length: steps + 1 }, (_, i) => at(-swing + (2 * swing * i) / steps));
+    const start = points[0]!;
+    this.level.hazards!.push({
+      id: this.id('wrecking'),
+      x: Math.round(start.x - s.w / 2),
+      y: Math.round(start.y - s.h / 2),
+      w: s.w,
+      h: s.h,
+      kind: 'saw',
+      look: 'comic_wrecking_ball',
+      anchor: pivot,
+      motion: { path: points.map((p) => ({ x: Math.round(p.x - start.x), y: Math.round(p.y - start.y) })), period, mode: 'pingpong', phase },
+    });
+    return this;
+  }
+
   water(tx: number, ty: number, tw: number, th: number): this {
     this.level.hazards!.push({ id: this.id('water'), x: px(tx), y: px(ty), w: px(tw), h: px(th), kind: 'water' });
     return this;

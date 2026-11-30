@@ -271,6 +271,26 @@
               "period"
             ],
             "additionalProperties": false
+          },
+          "look": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "anchor": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

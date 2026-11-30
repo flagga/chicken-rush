@@ -8,17 +8,19 @@ import { ROWS, STALL_TILES, buildStall } from './stall.ts';
 import { AQUARIUM_TILES, buildAquarium } from './aquarium.ts';
 import { WELTALL_TILES, buildWeltall } from './weltall.ts';
 import { FREISTADT_TILES, buildFreistadt } from './freistadt.ts';
+import { COMIC_TILES, buildComic } from './comic.ts';
 
 const F = 32;
 
 export function trackLevel() {
-  const width = BUERO_TILES + STALL_TILES + AQUARIUM_TILES + WELTALL_TILES + FREISTADT_TILES;
+  const width = BUERO_TILES + STALL_TILES + AQUARIUM_TILES + WELTALL_TILES + FREISTADT_TILES + COMIC_TILES;
   const b = new LevelBuilder({ id: 'track', name: 'Chicken Rush', kind: 'race', widthTiles: width, heightTiles: ROWS, spawn: { tx: 4, floor: F } });
   let x = buildBuero(b, 0);
   x = buildStall(b, x);
   x = buildAquarium(b, x);
   x = buildWeltall(b, x);
   x = buildFreistadt(b, x);
+  x = buildComic(b, x);
   b.finish(x - 8, F).deco('finish_crowd', x - 20, F);
   return b.build();
 }
@@ -51,6 +53,14 @@ export function weltallLevel() {
 export function freistadtLevel() {
   const b = new LevelBuilder({ id: 'freistadt', name: 'Freistadt', kind: 'race', widthTiles: FREISTADT_TILES + 12, heightTiles: ROWS, spawn: { tx: 6, floor: F } });
   const x = buildFreistadt(b, 0);
+  b.floor(x, 12, F).finish(x + 6, F).path([[x + 12, F]]);
+  return b.build();
+}
+
+/** Comic city on its own (with a short run-up), for testing. */
+export function comicLevel() {
+  const b = new LevelBuilder({ id: 'comic', name: 'Superhelden-Stadt', kind: 'race', widthTiles: COMIC_TILES + 12, heightTiles: ROWS, spawn: { tx: 6, floor: F } });
+  const x = buildComic(b, 0);
   b.floor(x, 12, F).finish(x + 6, F).path([[x + 12, F]]);
   return b.build();
 }
