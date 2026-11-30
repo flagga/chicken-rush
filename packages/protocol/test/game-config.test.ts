@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseGameConfig } from '../src/index.ts';
+import { parseGameConfig, trainingPrice } from '../src/index.ts';
 
 const raw = JSON.parse(readFileSync(new URL('../data/game-config.json', import.meta.url), 'utf8'));
 const config = parseGameConfig(raw);
@@ -20,19 +20,18 @@ describe('game config', () => {
     expect(config.quiz.rounds * config.quiz.questionsPerRound * config.quiz.targetsPerQuestion).toBe(30);
   });
 
-  it('has the training price ladder from GAME_BALANCING.md §3', () => {
+  it('has the training price ladder from GAME_BALANCING.md §3, scaled per attribute', () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(training)).toEqual([60, 150, 270, 430, 630, 880, 1180, 1540, 1970, 2470]);
     expect(config.training.levelPrices.length * config.training.bonusPerLevel).toBeCloseTo(0.3);
+    expect([1, 2, 3].map((l) => trainingPrice(config, 'speed', l))).toEqual([150, 230, 300]);
+    expect([1, 2, 3].map((l) => trainingPrice(config, 'jump', l))).toEqual([40, 50, 70]);
   });
 
-  // GAME_BALANCING.md §6 asks to verify the example build sums against the catalog.
+  // GAME_BALANCING.md §6 asks to verify the example build sums against the catalog (training with its price factor).
   it.each([
-    ['Minimal-Speed', price('turbo_shoes') + price('corn'), 1000],
-    ['Minimal-Sprung', price('mountain_boots') + price('corn'), 1000],
-    ['Vielseitig', price('turbo_shoes') + price('sport_tail') + price('racing_glasses') + price('corn') + training(1), 2060],
-    ['Parkour', price('mountain_boots') + price('rocket_tail') + price('lucky_glasses') + training(3) + price('angel_feather'), 2720],
-    ['Chaos', price('turbo_shoes') + price('eggshell_helmet') + 3 * price('egg') + 2 * price('banana') + 2 * price('cluck_bomb') + price('bubble'), 3450],
-    ['Speed-Max', price('turbo_shoes') + training(7) + price('sport_tail') + price('nitro') + price('corn'), 3130],
+    ['Tempo', price('turbo_shoes') + price('racing_glasses') + trainingPrice(config, 'speed', 1), 1550],
+    ['Gemischt', price('bunny_slippers') + price('sport_tail') + price('lucky_glasses') + trainingPrice(config, 'speed', 1) + trainingPrice(config, 'jump', 1) + trainingPrice(config, 'jump', 2), 1640],
+    ['Parkour', price('rocket_tail') + price('mountain_boots') + [1, 2, 3].reduce((a, l) => a + trainingPrice(config, 'jump', l), 0), 1560],
   ])('example build %s costs %i', (_name, total, expected) => {
     expect(total).toBe(expected);
   });

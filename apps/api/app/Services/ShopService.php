@@ -47,7 +47,7 @@ final class ShopService
             [$item, $isEquipment] = $this->item($itemId);
             $row = DB::table('inventory')->where('player_id', $player->id)->where('item_id', $itemId)->first();
             $owned = (int) ($row->quantity ?? 0);
-            $max = $isEquipment ? 1 : $this->config->data['maxSpecialItemQuantity'];
+            $max = $isEquipment ? 1 : ($item['maxQuantity'] ?? $this->config->data['maxSpecialItemQuantity']);
             if ($quantity < 1 || $owned + $quantity > $max) {
                 throw new GameConflict($isEquipment ? 'Dieses Teil besitzt du schon.' : "Höchstens {$max} Stück pro Item.");
             }
@@ -114,17 +114,25 @@ final class ShopService
     {
         $this->mutate($player, function (Player $player) use ($attribute, $key) {
             $row = $this->attributeRow($player, $attribute);
-            $prices = $this->config->data['training']['levelPrices'];
             $level = (int) $row->level;
-            if ($level >= count($prices)) {
+            if ($level >= count($this->config->data['training']['levelPrices'])) {
                 throw new GameConflict('Höchste Stufe erreicht.');
             }
-            $price = $prices[$level];
+            $price = $this->trainingPrice($attribute, $level + 1);
             $this->charge($player, $price, 'training_buy', "{$attribute}:".($level + 1), $key);
             $paid = json_decode($row->paid_prices, true);
             $paid[] = $price;
             DB::table('attribute_levels')->where('id', $row->id)->update(['level' => $level + 1, 'paid_prices' => json_encode($paid), 'updated_at' => now()]);
         });
+    }
+
+    /** Price of training level `$level` (1-based): base price × the attribute's factor, rounded to 10 (protocol `trainingPrice`). */
+    public function trainingPrice(string $attribute, int $level): int
+    {
+        $attr = collect($this->config->data['attributes']['list'])->firstWhere('id', $attribute);
+        $factor = $attr['trainingPriceFactor'] ?? 1;
+
+        return (int) (round($this->config->data['training']['levelPrices'][$level - 1] * $factor / 10) * 10);
     }
 
     /** Only the last bought level can be returned, for exactly what was paid for it. */

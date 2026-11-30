@@ -61,7 +61,6 @@ export function buildComic(b: LevelBuilder, x0 = 0): number {
     .floor(x(153), 3, F)
     .moving(x(157), F - 1, { path: [{ x: 0, y: 0 }, { x: 0, y: -4 }], period: 3 })
     .floor(x(163), 12, F - 2)
-    .checkpoint(x(164), F - 18, F - 2, F - 2)
     .object('comic_billboard', x(168), F - 2)
     .moving(x(177), F - 2, { path: [{ x: 0, y: 0 }, { x: 4, y: 0 }], period: 2.6 });
   soundWord(b, 'bam', x(150), F, 8);

@@ -39,7 +39,8 @@ export function buildWeltall(b: LevelBuilder, x0 = 0): number {
   b.floor(x(80), 10, F)
     .deco('weltall_deco_chicken_flag', x(81), F)
     .ground(x(93), F - 3, 8, 2, { kind: 'ice' })
-    .ground(x(104), F - 5, 8, 2, { kind: 'ice' })
+    .ground(x(104), F - 5, 11, 2, { kind: 'ice' })
+    .laser(x(113), F - 8, 3)
     .ground(x(115), F - 2, 10, 2, { kind: 'ice' })
     .laser(x(120), F - 5, 3)
     .floor(x(128), 6, F)
@@ -59,6 +60,7 @@ export function buildWeltall(b: LevelBuilder, x0 = 0): number {
   // E — the giant crater (20 tiles): a slow asteroid ferries everyone across; with the fan tail you glide over it.
   // On the far side a moon rock and the flag of the chickens who made it; the ringed planet rises over the landing.
   b.moving(x(170), F - 1, { path: [{ x: 0, y: 0 }, { x: 15, y: -1 }], period: 7 })
+    .moving(x(170), F + 1, { path: [{ x: 0, y: 0 }, { x: 15, y: 0 }], period: 7, phase: 3.5 })
     .floor(x(190), 30, F)
     .deco('weltall_deco_chicken_flag', x(192), F)
     .object('weltall_moonrock', x(196), F);

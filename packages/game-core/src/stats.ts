@@ -1,4 +1,4 @@
-import { ATTRIBUTE_IDS, type AttributeId, type EquipmentItem, type GameConfig } from '@chicken-rush/protocol';
+import { ATTRIBUTE_IDS, attributeCap, type AttributeId, type EquipmentItem, type GameConfig } from '@chicken-rush/protocol';
 
 /** Permanent build of a chicken: training levels per attribute and the equipped item ids. */
 export interface Loadout {
@@ -41,11 +41,10 @@ export function resolveEquipment(config: GameConfig, loadout: Loadout): Equipmen
   });
 }
 
-/** multiplier = 1 + min(cap, training_bonus + equipped_bonus), see GAME_BALANCING.md §2. */
+/** multiplier = 1 + min(cap, training_bonus + equipped_bonus), cap per attribute (GAME_BALANCING.md §2). */
 export function computeEffectiveStats(config: GameConfig, loadout: Loadout): EffectiveStats {
   const items = resolveEquipment(config, loadout);
   const maxLevel = config.training.levelPrices.length;
-  const cap = config.attributes.permanentCap;
 
   const bonuses = {} as Record<AttributeId, AttributeBonus>;
   const value = {} as Record<AttributeId, number>;
@@ -57,7 +56,7 @@ export function computeEffectiveStats(config: GameConfig, loadout: Loadout): Eff
     const training = level * config.training.bonusPerLevel;
     const equipment = items.reduce((sum, item) => sum + (item.attributeBonuses[attr] ?? 0), 0);
     const raw = round(training + equipment);
-    const effective = Math.min(cap, raw);
+    const effective = Math.min(attributeCap(config, attr), raw);
     bonuses[attr] = { training: round(training), equipment: round(equipment), raw, effective };
     const base = config.attributes.list.find((a) => a.id === attr)!.base;
     value[attr] = base * (1 + effective);

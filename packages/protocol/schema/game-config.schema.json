@@ -115,6 +115,16 @@
               "unit": {
                 "type": "string",
                 "minLength": 1
+              },
+              "cap": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "trainingPriceFactor": {
+                "default": 1,
+                "type": "number",
+                "exclusiveMinimum": 0
               }
             },
             "required": [
@@ -866,6 +876,11 @@
                 "additionalProperties": false
               }
             ]
+          },
+          "maxQuantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           }
         },
         "required": [

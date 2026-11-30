@@ -28,6 +28,10 @@ const AttributeDefinition = z.strictObject({
   label: z.string().min(1),
   base: positive,
   unit: z.string().min(1),
+  /** Own upper limit for this attribute's bonus (else `permanentCap`): speed is capped lower so it cannot dominate. */
+  cap: fraction.optional(),
+  /** Training of this attribute costs `levelPrices × factor` (rounded to 10 coins). */
+  trainingPriceFactor: positive.default(1),
 });
 
 const AttributeBonuses = z.partialRecord(AttributeId, fraction);
@@ -75,6 +79,8 @@ const SpecialItem = z.strictObject({
   category: z.enum(['offensive', 'defensive', 'mobility']),
   description: z.string().min(1),
   effect: SpecialEffect,
+  /** Own ownership limit (else `maxSpecialItemQuantity`), e.g. for items that would otherwise just stack up. */
+  maxQuantity: z.int().min(1).optional(),
 });
 
 const Cosmetics = z.strictObject({
@@ -196,6 +202,22 @@ export type GameConfig = z.output<typeof GameConfigSchema>;
 export type EquipmentItem = GameConfig['equipment'][number];
 export type SpecialItem = GameConfig['specialItems'][number];
 export type PhysicsConfig = GameConfig['physics'];
+
+/** Bonus limit of one attribute (its own `cap` or the shared `permanentCap`). */
+export function attributeCap(config: GameConfig, id: AttributeId): number {
+  return config.attributes.list.find((a) => a.id === id)?.cap ?? config.attributes.permanentCap;
+}
+
+/** Price of training level `level` (1-based) of an attribute; the API computes the same (ShopService::trainingPrice). */
+export function trainingPrice(config: GameConfig, id: AttributeId, level: number): number {
+  const factor = config.attributes.list.find((a) => a.id === id)?.trainingPriceFactor ?? 1;
+  return Math.round((config.training.levelPrices[level - 1]! * factor) / 10) * 10;
+}
+
+/** How many of a special item one player may own. */
+export function maxQuantity(config: GameConfig, item: SpecialItem): number {
+  return item.maxQuantity ?? config.maxSpecialItemQuantity;
+}
 
 export function parseGameConfig(data: unknown): GameConfig {
   return GameConfigSchema.parse(data);

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { EffectiveStats } from '@chicken-rush/game-core';
-import { ATTRIBUTE_IDS } from '@chicken-rush/protocol';
+import { ATTRIBUTE_IDS, attributeCap } from '@chicken-rush/protocol';
 import { gameConfig } from '../game/data';
 
 defineProps<{ stats: EffectiveStats }>();
@@ -20,7 +20,7 @@ const value = (s: EffectiveStats, id: string) =>
           {{ pct(stats.bonuses[id].effective) }}<template v-if="stats.bonuses[id].raw > stats.bonuses[id].effective"> (roh {{ pct(stats.bonuses[id].raw) }}, Grenze erreicht)</template>
         </span>
       </div>
-      <div class="h-2 rounded bg-stone-200"><div class="h-2 rounded bg-amber-500" :style="{ width: `${(stats.bonuses[id].effective / gameConfig.attributes.permanentCap) * 100}%` }" /></div>
+      <div class="h-2 rounded bg-stone-200"><div class="h-2 rounded bg-amber-500" :style="{ width: `${(stats.bonuses[id].effective / attributeCap(gameConfig, id)) * 100}%` }" /></div>
       <div class="text-xs text-stone-500">{{ value(stats, id) }}</div>
     </div>
     <div v-if="stats.airJumps" class="mt-2">🦸 Doppelsprung</div>

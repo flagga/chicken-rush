@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EQUIPMENT_SLOTS, type EquipmentItem, type EquipmentSlot } from '@chicken-rush/protocol';
+import { EQUIPMENT_SLOTS, maxQuantity, type EquipmentItem, type EquipmentSlot } from '@chicken-rush/protocol';
 import { computed, onMounted } from 'vue';
 import ChickenPreview from '../components/ChickenPreview.vue';
 import StatsPanel from '../components/StatsPanel.vue';
@@ -78,7 +78,7 @@ async function sellEquipment(item: EquipmentItem) {
           <span class="w-20 text-right tabular-nums"><img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ item.price }}</span>
           <button :disabled="!!s.locked || loadout.busy || !owned(item.id)" class="btn-ghost h-8 w-8 !p-0" @click="sell(item.id)">−</button>
           <span class="w-6 text-center tabular-nums">{{ owned(item.id) }}</span>
-          <button :disabled="!!s.locked || loadout.busy || s.coins < item.price" class="btn btn-sm h-8 w-8 !px-0" @click="buy(item.id)">+</button>
+          <button :disabled="!!s.locked || loadout.busy || s.coins < item.price || owned(item.id) >= maxQuantity(gameConfig, item)" class="btn btn-sm h-8 w-8 !px-0" @click="buy(item.id)">+</button>
         </div>
       </section>
     </div>

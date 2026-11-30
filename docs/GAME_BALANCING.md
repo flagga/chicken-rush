@@ -20,11 +20,11 @@ Reines gleichverteiltes Raten hat Erwartungswert 7,5 richtige Tipps und 1.750 Co
 
 ## 2. Attribute und Physik
 
-Drei Attribute, Werte relativ zum Standardhuhn, UI zeigt 100–135 %. Permanente Boni additiv, danach begrenzen: `multiplier = 1 + min(0.35, training_bonus + equipped_bonus)`. Keine negativen Boni. Temporäre Spezialeffekte sind separat begrenzte Zustände.
+Drei Attribute, Werte relativ zum Standardhuhn. Permanente Boni additiv, danach begrenzen: `multiplier = 1 + min(cap, training_bonus + equipped_bonus)`. **Grenze pro Attribut (QC-Balancing 2026-11-30): Geschwindigkeit +20 %, Sprungkraft und Ausdauer +35 %.** Der Bot-Test zeigte, dass Tempo pro Coin 3- bis 10-mal mehr Zeit brachte als alles andere; die niedrigere Tempo-Grenze lenkt den Rest des Budgets in andere Attribute. Keine negativen Boni. Temporäre Spezialeffekte sind separat begrenzte Zustände.
 
 | Attribut | Basiswert (Vorschlag) | Wirkung bei +35 % |
 |---|---:|---:|
-| Geschwindigkeit | 260 px/s | 351 px/s |
+| Geschwindigkeit | 260 px/s | 312 px/s (Grenze +20 %) |
 | Sprungkraft | 100 px maximale Sprunghöhe | 135 px |
 | Ausdauer | 100 Einheiten (3,3 s Sprint) | 135 Einheiten (4,5 s Sprint) |
 
@@ -32,7 +32,7 @@ Beschleunigung, Luftsteuerung und Regeneration sind feste Steuerwerte für alle 
 
 ## 3. Training
 
-Pro Attribut zehn Stufen, jeweils +3 Prozentpunkte. Training allein max. +30 %, Ausrüstung kann bis zur Gesamtgrenze ergänzen. Rückgabe nur der zuletzt gekauften Stufe, exakt zum gezahlten Preis; kein Verbrauch im Trainingsmodus.
+Pro Attribut zehn Stufen, jeweils +3 Prozentpunkte. Training allein max. +30 %, Ausrüstung kann bis zur Gesamtgrenze ergänzen. **Preis = Leiterpreis × Faktor des Attributs, auf 10 gerundet: Geschwindigkeit ×2,5, Sprungkraft ×0,6, Ausdauer ×0,8** (`trainingPriceFactor`, gleiche Rechnung in Spiel und API). Die Tabelle zeigt die Leiter (Faktor 1). Rückgabe nur der zuletzt gekauften Stufe, exakt zum gezahlten Preis; kein Verbrauch im Trainingsmodus.
 
 | Stufe | Bonus gesamt | Preis | Kumulierte Kosten |
 |---:|---:|---:|---:|
@@ -47,7 +47,7 @@ Pro Attribut zehn Stufen, jeweils +3 Prozentpunkte. Training allein max. +30 %, 
 | 9 | +27 % | 430 | 1.970 |
 | 10 | +30 % | 500 | 2.470 |
 
-Alle drei Attribute voll trainiert kosten 7.410 Coins, also deutlich mehr als das Maximalbudget: Spieler müssen sich entscheiden. UI zeigt Rohbonus, effektiven Bonus nach Cap, Grenznutzen und Rückerstattung. Kauf oberhalb der effektiven Grenze nicht verbieten, aber warnen.
+Mit den Faktoren kostet volles Training 6.180 (Tempo), 1.490 (Sprung) bzw. 1.980 (Ausdauer) Coins, also deutlich mehr als das Maximalbudget: Spieler müssen sich entscheiden. UI zeigt Rohbonus, effektiven Bonus nach Cap, Grenznutzen und Rückerstattung. Kauf oberhalb der effektiven Grenze nicht verbieten, aber warnen.
 
 ## 4. Permanente Ausrüstung
 
@@ -55,18 +55,18 @@ Pro Slot ein angelegtes Item. Mehrere Items desselben Slots dürfen besessen wer
 
 | ID | Name | Slot | Effekt | Coins |
 |---|---|---|---|---:|
-| eggshell_helmet | Eierschalenhelm | Kopf (Helm) | Absorbiert ersten gegnerischen Treffer im Rennen | 400 |
-| sport_helmet | Sporthelm | Kopf (Helm) | Ausdauer +15 % | 450 |
-| sport_tail | Sportschweif | Schwanzfedern | Ausdauer +20 % | 600 |
-| fan_tail | Fächerschweif | Schwanzfedern | Leertaste im Fall halten: langsam gleiten (Fähigkeit) | 700 |
+| eggshell_helmet | Eierschalenhelm | Kopf (Helm) | Absorbiert ersten gegnerischen Treffer im Rennen | 300 |
+| sport_helmet | Sporthelm | Kopf (Helm) | Ausdauer +15 % | 400 |
+| sport_tail | Sportschweif | Schwanzfedern | Ausdauer +20 % | 500 |
+| fan_tail | Fächerschweif | Schwanzfedern | Leertaste im Fall halten: langsam gleiten (Fähigkeit) | 450 |
 | rocket_tail | Raketenschweif | Schwanzfedern | Ein zusätzlicher Luftsprung je Bodenberührung | 900 |
-| turbo_shoes | Turbo-Treter | Beine | Geschwindigkeit +15 % | 800 |
-| mountain_boots | Bergsteiger-Stiefel | Beine | Sprunghöhe +15 % | 800 |
-| bunny_slippers | Hasen-Hausschuhe | Beine | Geschwindigkeit +8 %, Sprunghöhe +8 % | 600 |
-| suction_shoes | Saugnapf-Schuhe | Beine | Kein Rutschen auf Eis (Fähigkeit) | 450 |
-| racing_glasses | Rennbrille | Gesicht (Brille) | Geschwindigkeit +10 % | 400 |
-| sport_glasses | Sportbrille | Gesicht (Brille) | Ausdauer +10 % | 350 |
-| lucky_glasses | Glücksbrille | Gesicht (Brille) | Sprunghöhe +10 % | 450 |
+| turbo_shoes | Turbo-Treter | Beine | Geschwindigkeit +10 % | 900 |
+| mountain_boots | Bergsteiger-Stiefel | Beine | Sprunghöhe +15 % | 500 |
+| bunny_slippers | Hasen-Hausschuhe | Beine | Geschwindigkeit +5 %, Sprunghöhe +10 % | 650 |
+| suction_shoes | Saugnapf-Schuhe | Beine | Kein Rutschen auf Eis (Fähigkeit) | 200 |
+| racing_glasses | Rennbrille | Gesicht (Brille) | Geschwindigkeit +6 % | 500 |
+| sport_glasses | Sportbrille | Gesicht (Brille) | Ausdauer +10 % | 250 |
+| lucky_glasses | Glücksbrille | Gesicht (Brille) | Sprunghöhe +10 % | 250 |
 
 Schutzhelm wird nicht bei tödlichen Streckenfallen oder Abgrund ausgelöst (Vorschlag); verhindert Knockback beim ersten gegnerischen Treffer, damit Checkpoint-Regeln konsistent bleiben. Der Raketenschweif ist eine qualitative Fähigkeit und kein prozentuales Attribut; zusätzliche Luftsprünge nicht unbegrenzt stapeln. Alle Items vollständig rückerstattbar vor Rennstart. Vollständigen Katalog kaufen ist bei ausreichendem Geld erlaubt, aber nicht mit 4.000 Coins garantiert; nur vier Slots gleichzeitig aktiv.
 
@@ -76,8 +76,8 @@ Einmalige Verwendung im Finale, Trainingsmodus mit Kopie des Inventars. Beliebig
 
 | ID | Item | Effektvorschlag | Coins |
 |---|---|---|---:|
-| nitro | Hühner-Nitro | 3 s +30 % aktuelle Laufgeschwindigkeit, eigener temporärer Cap | 350 |
-| corn | Power-Mais | Ausdauer vollständig auffüllen | 200 |
+| nitro | Hühner-Nitro | 4 s +30 % aktuelle Laufgeschwindigkeit, eigener temporärer Cap | 250 |
+| corn | Power-Mais | Ausdauer vollständig auffüllen, höchstens 3 Stück | 250 |
 | bubble | Schutzblase | 5 s Schutz gegen gegnerische Treffer | 300 |
 | angel_feather | Engelsfeder | Ein zusätzlicher Luftsprung, max. ein reservierter Extra-Sprung | 300 |
 | parachute | Mini-Fallschirm | Bis 3 s reduzierte Fallgeschwindigkeit | 250 |
@@ -94,16 +94,16 @@ Vorläufige Werte: normaler Flügelschlag frei, 2 s Cooldown, 48 px Reichweite, 
 
 ## 6. Beispiel-Builds
 
-| Build | Käufe | Gesamtkosten | Charakter |
-|---|---|---:|---|
-| Minimal-Speed | Turbo-Treter + Power-Mais | 1.000 | +15 % Geschwindigkeit, einmal Ausdauer |
-| Minimal-Sprung | Bergsteiger-Stiefel + Power-Mais | 1.000 | +15 % Höhe, einmal Ausdauer |
-| Vielseitig | Turbo-Treter + Sporttrikot + Rennbrille + Power-Mais + Ausdauer Stufe 1 | 2.060 | +25 % Speed, +23 % Ausdauer |
-| Parkour | Bergsteiger-Stiefel + Superhelden-Cape + Glücksfeder + Sprungtraining Stufe 3 + Engelsfeder | 2.720 | +34 % Sprunghöhe, Doppelsprung, weiterer einmaliger Sprung |
-| Chaos | Turbo-Treter + Helm + 3 Eier + 2 Bananen + 2 Gackerbomben + Schutzblase | 3.450 | Moderate Geschwindigkeit, viele Angriffe |
-| Speed-Max | Turbo-Treter + Speedtraining Stufe 7 + Sporttrikot + Nitro + Power-Mais | 3.130 | +35 % Speed (roh 36 %), +20 % Ausdauer, Turbo |
+Bot-Zeiten (Route-Bot, Summe der sieben Abschnitte, Stand 2026-11-30 nach dem QC-Balancing):
 
-Diese Beispiele sind keine optimalen Builds. Spieler können jederzeit bis zum Ready-Status umschichten. Kontrolliere beim Implementieren automatisch die Summen aus dem Katalog.
+| Build | Käufe | Coins | Bot-Zeit |
+|---|---|---:|---:|
+| Ohne alles | – | 0 | 149,5 s |
+| Tempo | Turbo-Treter + Rennbrille + Tempo-Training 1 | 1.550 | 121,4 s (−19 %) |
+| Gemischt | Hasen-Hausschuhe + Sportschweif + Glücksbrille + Tempo 1 + Sprung 2 | 1.640 | 133,3 s (−11 %) |
+| Parkour | Raketenschweif + Bergsteiger-Stiefel + Sprung-Training 3 | 1.560 | 146,0 s (−2 %, Bot) |
+
+Tempo bleibt der stärkste Kauf pro Coin, ist aber bei +20 % gedeckelt (vorher −30 % bei gleichem Budget). Sprung-Builds gewinnen vor allem über Abkürzungen (Stall-Eiertunnel oben, Aquarium-Felsroute) und dadurch, dass Doppelsprung/Gleiten Fehler verzeihen – Letzteres zeigt der fehlerfreie Bot nicht; der QC-Balancer schätzt den Wert für Menschen 2–3× höher. Nachmessen mit echten Spielern (Playtest, §8).
 
 ## 7. Strecke und Balancing-Ziele
 

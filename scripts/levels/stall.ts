@@ -47,24 +47,23 @@ export function buildStall(b: LevelBuilder, x0 = 0): number {
     .spikes(x(72), F, 2);
   hay(b, x(62), F);
 
-  // D — fork. Below: egg conveyor against the running direction with hay bales on it. Above: a row of perches 4 tiles
-  // up with lanterns under every other one, a ladder at the start shows the way up. Reachable only with extra jump
-  // (training/boots) or the rocket tail; skips the conveyor and the second saw.
+  // D — fork, the egg tunnel. Below: the egg conveyor runs against you under a low hayloft ceiling, so you cannot hop
+  // along it. Above: the ceiling is the fast way, joined by perches on both ends and past the saw; reachable only with
+  // extra jump (training/boots) or the rocket tail, a ladder shows the way up.
   b.floor(x(76), 4, F)
-    .ground(x(80), F, 20, ROWS - F, { kind: 'conveyor', speed: -90 })
-    .object('stall_haybale', x(87), F)
-    .object('stall_haybale', x(94), F)
+    .ground(x(80), F, 20, ROWS - F, { kind: 'conveyor', speed: -170 })
+    .ground(x(81), F - 4, 18, 2)
     .floor(x(100), 14, F)
     .saw(x(107), F - 1, { path: [{ x: 0, y: 0 }, { x: 3, y: 0 }], period: 3.4, phase: 0.6 })
     .plank(x(77), F - 4, 4)
-    .plank(x(84), F - 4, 4)
-    .plank(x(91), F - 4, 4)
-    .plank(x(98), F - 4, 4)
-    .plank(x(105), F - 4, 4)
+    .plank(x(99), F - 4, 10)
     .checkpoint(x(113), F - 14, F, F);
   ladder(b, x(78), F, F - 4);
-  for (const t of [86, 100]) lantern(b, x(t), F - 4);
-  nest(b, x(109), F);
+  cobweb(b, x(81), F - 2);
+  hay(b, x(88), F - 4);
+  nest(b, x(94), F - 4);
+  lantern(b, x(104), F - 4);
+  nest(b, x(110), F);
 
   // E — feed troughs swing across a wide pit, with a hay-stack pillar to rest on; then the feed store behind the
   // second barn door: crate with a nest, feed sack, hay.

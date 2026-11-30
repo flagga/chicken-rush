@@ -98,21 +98,13 @@
       "w": 640,
       "h": 128,
       "surface": "conveyor",
-      "conveyorSpeed": -90
+      "conveyorSpeed": -170
     },
     {
-      "x": 2784,
-      "y": 960,
-      "w": 64,
-      "h": 64,
-      "look": "stall_haybale"
-    },
-    {
-      "x": 3008,
-      "y": 960,
-      "w": 64,
-      "h": 64,
-      "look": "stall_haybale"
+      "x": 2592,
+      "y": 896,
+      "w": 576,
+      "h": 64
     },
     {
       "x": 3200,
@@ -128,30 +120,9 @@
       "oneWay": true
     },
     {
-      "x": 2688,
+      "x": 3168,
       "y": 896,
-      "w": 128,
-      "h": 16,
-      "oneWay": true
-    },
-    {
-      "x": 2912,
-      "y": 896,
-      "w": 128,
-      "h": 16,
-      "oneWay": true
-    },
-    {
-      "x": 3136,
-      "y": 896,
-      "w": 128,
-      "h": 16,
-      "oneWay": true
-    },
-    {
-      "x": 3360,
-      "y": 896,
-      "w": 128,
+      "w": 320,
       "h": 16,
       "oneWay": true
     },
@@ -543,29 +514,51 @@
       "h": 136
     },
     {
-      "kind": "stall_deco_lantern",
-      "x": 2737,
-      "y": 906,
-      "w": 30,
-      "h": 54
+      "kind": "stall_deco_cobweb",
+      "x": 2592,
+      "y": 968,
+      "w": 43.5,
+      "h": 43.5,
+      "layer": "front"
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 2816,
+      "y": 869,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 3008,
+      "y": 869,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_egg_nest",
+      "x": 3019.25,
+      "y": 853,
+      "w": 40.5,
+      "h": 28
     },
     {
       "kind": "stall_deco_lantern",
-      "x": 3185,
+      "x": 3313,
       "y": 906,
       "w": 30,
       "h": 54
     },
     {
       "kind": "stall_deco_hay_pile",
-      "x": 3488,
+      "x": 3520,
       "y": 997,
       "w": 63,
       "h": 27
     },
     {
       "kind": "stall_deco_egg_nest",
-      "x": 3499.25,
+      "x": 3531.25,
       "y": 981,
       "w": 40.5,
       "h": 28

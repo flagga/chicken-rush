@@ -57,8 +57,16 @@ export function buildAquarium(b: LevelBuilder, x0 = 0): number {
   starfishOn(b, x(88), F - 3, 128);
   b.deco('aquarium_deco_coral', x(105), F, { flipX: true, dx: -20 });
 
-  // E — reef: urchin field with islands, a sinking-and-rising pufferfish guards the middle island; then the sand
-  // with a second chest and reef patches either side of it.
+  // E — reef: urchin field with islands, a sinking-and-rising pufferfish guards the middle island; then an urchin bed
+  // crossed on rising air bubbles. Above it all a ledge 6 tiles up (only with extra jump or the rocket tail) leads
+  // along coral shelves straight over islands, pufferfish and bubbles.
+  b.ground(x(121), F - 6, 3, 2)
+    .plank(x(127), F - 7, 4)
+    .plank(x(134), F - 8, 4)
+    .plank(x(141), F - 9, 4)
+    .plank(x(149), F - 10, 4)
+    .plank(x(157), F - 10, 4);
+  starfishOn(b, x(121), F - 6, 96);
   b.floor(x(120), 8, F)
     .floor(x(128), 6, F + 1)
     .spikes(x(128), F + 1, 6)
@@ -66,12 +74,17 @@ export function buildAquarium(b: LevelBuilder, x0 = 0): number {
     .saw(x(137), F - 6, { path: [{ x: 0, y: 0 }, { x: 0, y: 3 }], period: 2.4 })
     .floor(x(140), 6, F + 1)
     .spikes(x(140), F + 1, 6)
-    .floor(x(146), 26, F)
-    .object('aquarium_chest', x(156), F)
-    .checkpoint(x(166), F - 16, F, F);
-  reef(b, x(150), F);
-  bubbles(b, x(156), F - 2, 96, 2);
-  reef(b, x(161), F, { flipX: true, starfish: true });
+    .floor(x(146), 4, F)
+    .floor(x(150), 14, F + 1)
+    .spikes(x(150), F + 1, 14)
+    .moving(x(151), F - 2, { path: [{ x: 0, y: 0 }, { x: 0, y: -5 }], period: 3 })
+    .moving(x(157), F - 4, { path: [{ x: 0, y: 0 }, { x: 0, y: -5 }], period: 3, phase: 1.5 })
+    .floor(x(164), 8, F)
+    .object('aquarium_chest', x(168), F)
+    .checkpoint(x(163), F - 16, F, F);
+  reef(b, x(146), F);
+  bubbles(b, x(168), F - 2, 96, 2);
+  b.deco('aquarium_deco_fish_school', x(154), F - 9);
 
   // F — coral climb up to the diving helmet whose bubble column leads up into space.
   b.plank(x(172), F - 3, 4)

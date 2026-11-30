@@ -27,10 +27,11 @@ function apex(ctx: SimContext): number {
 }
 
 describe('stats', () => {
-  it('caps permanent bonuses at +35 % but reports the raw value', () => {
-    const s = computeEffectiveStats(config, { training: { speed: 10 }, equipped: ['turbo_shoes'] });
-    expect(s.bonuses.speed).toEqual({ training: 0.3, equipment: 0.15, raw: 0.45, effective: 0.35 });
-    expect(s.speed).toBeCloseTo(260 * 1.35);
+  it('caps permanent bonuses per attribute (speed +20 %, jump +35 %) but reports the raw value', () => {
+    const s = computeEffectiveStats(config, { training: { speed: 10, jump: 10 }, equipped: ['turbo_shoes', 'lucky_glasses'] });
+    expect(s.bonuses.speed).toEqual({ training: 0.3, equipment: 0.1, raw: 0.4, effective: 0.2 });
+    expect(s.speed).toBeCloseTo(260 * 1.2);
+    expect(s.bonuses.jump.effective).toBeCloseTo(0.35);
   });
 
   it('has exactly three attributes with ten levels each', () => {

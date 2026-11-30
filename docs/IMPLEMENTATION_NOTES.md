@@ -39,6 +39,8 @@ Arbeitsstand und vorläufige Annahmen, die beim Umsetzen getroffen wurden (IMPLE
 
 **Platzhalter:** `scripts/assets/make-placeholders.ts` erzeugt schlichte Formen, damit Größe, Drehpunkte und Ebenen testbar sind. Das ist **keine** finale Grafik. Das Skript überschreibt gelieferte PNGs nur mit `--force`.
 
+**QC-Runde 2026-11-30** (Agenten `.claude/agents/qc-*.md`, Berichte zusammengefasst im Chat): Band-Festkleben, Hintergrundkante, Spielflächengröße, Respawn-Punkte (jetzt vom Level-Builder geprüft), knappe Sprünge behoben; Effekte/HUD/UI mit der gelieferten Grafik, 2×-Rendering, Trainingsplatz, Gruben-Verlauf und Gefahren-Leuchten. Balancing: Tempo-Grenze +20 %, Trainings-Preisfaktoren, neue Itempreise (GAME_BALANCING.md), Stall-Eiertunnel, Aquarium-Felsroute und Seeigelfeld, zweiter Krater-Asteroid, Eis-Komet mit Laser, Freistadt +40 Kacheln Dächer, zwei Checkpoints weniger. Bot ohne Ausrüstung: 149,5 s (Summe der Abschnitte).
+
 **Vorläufig:** Darstellungsmaßstab 0,14 (Huhn ca. 56 px hoch bei einer Kollisionsbox von 28×36). Alle Drehpunkte und Animationswerte werden nach Lieferung der echten Grafik in der Vorschau nachgestellt.
 
 ## M7 – Strecke: Stall-Abschnitt und Level-Renderer (Stand 2026-11-29)

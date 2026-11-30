@@ -32,8 +32,8 @@ class ShopTest extends GameTestCase
 
     public function test_buying_costs_exactly_the_catalog_price_and_never_goes_negative(): void
     {
-        $this->giveCoins(1000);
-        $this->send('/api/shop/buy', ['itemId' => 'turbo_shoes', 'quantity' => 1])->assertOk()->assertJson(['coins' => 200]);
+        $this->giveCoins(1150);
+        $this->send('/api/shop/buy', ['itemId' => 'turbo_shoes', 'quantity' => 1])->assertOk()->assertJson(['coins' => 250]);
         $this->send('/api/shop/buy', ['itemId' => 'mountain_boots', 'quantity' => 1])->assertStatus(409);
         $this->send('/api/shop/buy', ['itemId' => 'corn', 'quantity' => 1])->assertOk()->assertJson(['coins' => 0]);
         $this->send('/api/shop/buy', ['itemId' => 'corn', 'quantity' => 1])->assertStatus(409);
@@ -43,7 +43,7 @@ class ShopTest extends GameTestCase
     public function test_client_cannot_choose_the_price_or_unknown_items(): void
     {
         $this->giveCoins(1000);
-        $this->send('/api/shop/buy', ['itemId' => 'turbo_shoes', 'quantity' => 1, 'price' => 1])->assertOk()->assertJson(['coins' => 200]);
+        $this->send('/api/shop/buy', ['itemId' => 'turbo_shoes', 'quantity' => 1, 'price' => 1])->assertOk()->assertJson(['coins' => 100]);
         $this->send('/api/shop/buy', ['itemId' => 'golden_egg', 'quantity' => 1])->assertStatus(422);
     }
 
@@ -53,6 +53,9 @@ class ShopTest extends GameTestCase
         $this->send('/api/shop/buy', ['itemId' => 'turbo_shoes', 'quantity' => 1])->assertOk();
         $this->send('/api/shop/buy', ['itemId' => 'turbo_shoes', 'quantity' => 1])->assertStatus(409);
         $this->send('/api/shop/buy', ['itemId' => 'egg', 'quantity' => 5])->assertOk()->assertJsonFragment(['itemId' => 'egg', 'quantity' => 5]);
+        // Power corn has its own limit of three.
+        $this->send('/api/shop/buy', ['itemId' => 'corn', 'quantity' => 3])->assertOk();
+        $this->send('/api/shop/buy', ['itemId' => 'corn', 'quantity' => 1])->assertStatus(409);
     }
 
     public function test_a_retried_request_with_the_same_key_is_charged_once(): void
@@ -89,17 +92,19 @@ class ShopTest extends GameTestCase
     public function test_training_follows_the_price_ladder_and_refunds_only_the_last_level(): void
     {
         $this->giveCoins(4000);
-        foreach ([60, 90, 120] as $i => $price) {
+        // Speed training costs 2.5× the ladder (60, 90, 120 → 150, 230, 300), rounded to 10 coins.
+        foreach ([150, 230, 300] as $i => $price) {
             $this->send('/api/training/speed/upgrade')->assertOk()->assertJson(['training' => ['speed' => $i + 1]]);
         }
-        $this->assertSame(4000 - 270, $this->player->refresh()->coins_cached);
-        $this->send('/api/training/speed/refund')->assertOk()->assertJson(['training' => ['speed' => 2], 'coins' => 4000 - 150]);
+        $this->assertSame(4000 - 680, $this->player->refresh()->coins_cached);
+        $this->send('/api/training/speed/refund')->assertOk()->assertJson(['training' => ['speed' => 2], 'coins' => 4000 - 380]);
         $this->send('/api/training/agility/upgrade')->assertStatus(422);
-        for ($i = 0; $i < 8; $i++) {
-            $this->send('/api/training/speed/upgrade')->assertOk();
+        // Jump training costs 0.6× the ladder: all ten levels for 1490.
+        for ($i = 0; $i < 10; $i++) {
+            $this->send('/api/training/jump/upgrade')->assertOk();
         }
-        $this->send('/api/training/speed/upgrade')->assertStatus(409);
-        $this->assertSame(4000 - 2470, $this->player->refresh()->coins_cached);
+        $this->send('/api/training/jump/upgrade')->assertStatus(409);
+        $this->assertSame(4000 - 380 - 1490, $this->player->refresh()->coins_cached);
     }
 
     public function test_build_is_locked_when_ready_paused_or_after_the_race_started(): void

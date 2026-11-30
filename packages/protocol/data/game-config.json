@@ -1,6 +1,6 @@
 {
   "$schema": "../schema/game-config.schema.json",
-  "version": "2026.11-draft.8",
+  "version": "2026.11-draft.9",
   "status": "draft",
   "economy": {
     "startingCoins": 0,
@@ -21,19 +21,23 @@
         "id": "speed",
         "label": "Geschwindigkeit",
         "base": 260,
-        "unit": "px/s"
+        "unit": "px/s",
+        "cap": 0.2,
+        "trainingPriceFactor": 2.5
       },
       {
         "id": "jump",
         "label": "Sprungkraft",
         "base": 100,
-        "unit": "px Sprunghöhe"
+        "unit": "px Sprunghöhe",
+        "trainingPriceFactor": 0.6
       },
       {
         "id": "stamina",
         "label": "Ausdauer",
         "base": 100,
-        "unit": "Einheiten"
+        "unit": "Einheiten",
+        "trainingPriceFactor": 0.8
       }
     ]
   },
@@ -101,7 +105,7 @@
       "id": "eggshell_helmet",
       "name": "Eierschalenhelm",
       "slot": "head",
-      "price": 400,
+      "price": 300,
       "description": "Absorbiert den ersten gegnerischen Treffer im Rennen",
       "absorbHits": 1
     },
@@ -109,7 +113,7 @@
       "id": "sport_helmet",
       "name": "Sporthelm",
       "slot": "head",
-      "price": 450,
+      "price": 400,
       "description": "Ausdauer +15 %",
       "attributeBonuses": {
         "stamina": 0.15
@@ -119,7 +123,7 @@
       "id": "sport_tail",
       "name": "Sportschweif",
       "slot": "tail",
-      "price": 600,
+      "price": 500,
       "description": "Ausdauer +20 %",
       "attributeBonuses": {
         "stamina": 0.2
@@ -129,7 +133,7 @@
       "id": "fan_tail",
       "name": "Fächerschweif",
       "slot": "tail",
-      "price": 700,
+      "price": 450,
       "description": "Leertaste im Fall halten: Schwanzfedern auffächern und langsam gleiten",
       "abilities": [
         "glide"
@@ -147,17 +151,17 @@
       "id": "turbo_shoes",
       "name": "Turbo-Treter",
       "slot": "legs",
-      "price": 800,
-      "description": "Geschwindigkeit +15 %",
+      "price": 900,
+      "description": "Geschwindigkeit +10 %",
       "attributeBonuses": {
-        "speed": 0.15
+        "speed": 0.1
       }
     },
     {
       "id": "mountain_boots",
       "name": "Bergsteiger-Stiefel",
       "slot": "legs",
-      "price": 800,
+      "price": 500,
       "description": "Sprunghöhe +15 %",
       "attributeBonuses": {
         "jump": 0.15
@@ -167,18 +171,18 @@
       "id": "bunny_slippers",
       "name": "Hasen-Hausschuhe",
       "slot": "legs",
-      "price": 600,
-      "description": "Geschwindigkeit +8 %, Sprunghöhe +8 %",
+      "price": 650,
+      "description": "Geschwindigkeit +5 %, Sprunghöhe +10 %",
       "attributeBonuses": {
-        "speed": 0.08,
-        "jump": 0.08
+        "speed": 0.05,
+        "jump": 0.1
       }
     },
     {
       "id": "suction_shoes",
       "name": "Saugnapf-Schuhe",
       "slot": "legs",
-      "price": 450,
+      "price": 200,
       "description": "Kein Rutschen auf Eis",
       "abilities": [
         "iceGrip"
@@ -188,17 +192,17 @@
       "id": "racing_glasses",
       "name": "Rennbrille",
       "slot": "glasses",
-      "price": 400,
-      "description": "Geschwindigkeit +10 %",
+      "price": 500,
+      "description": "Geschwindigkeit +6 %",
       "attributeBonuses": {
-        "speed": 0.1
+        "speed": 0.06
       }
     },
     {
       "id": "sport_glasses",
       "name": "Sportbrille",
       "slot": "glasses",
-      "price": 350,
+      "price": 250,
       "description": "Ausdauer +10 %",
       "attributeBonuses": {
         "stamina": 0.1
@@ -208,7 +212,7 @@
       "id": "lucky_glasses",
       "name": "Glücksbrille",
       "slot": "glasses",
-      "price": 450,
+      "price": 250,
       "description": "Sprunghöhe +10 %",
       "attributeBonuses": {
         "jump": 0.1
@@ -297,12 +301,12 @@
     {
       "id": "nitro",
       "name": "Hühner-Nitro",
-      "price": 350,
+      "price": 250,
       "category": "mobility",
-      "description": "3 s +30 % Laufgeschwindigkeit",
+      "description": "4 s +30 % Laufgeschwindigkeit",
       "effect": {
         "type": "speed_boost",
-        "duration": 3,
+        "duration": 4,
         "multiplier": 1.3,
         "maxTotalMultiplier": 1.75
       }
@@ -310,12 +314,13 @@
     {
       "id": "corn",
       "name": "Power-Mais",
-      "price": 200,
+      "price": 250,
       "category": "mobility",
-      "description": "Ausdauer vollständig auffüllen",
+      "description": "Ausdauer vollständig auffüllen (höchstens 3 Stück)",
       "effect": {
         "type": "refill_stamina"
-      }
+      },
+      "maxQuantity": 3
     },
     {
       "id": "bubble",
