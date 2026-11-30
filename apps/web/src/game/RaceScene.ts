@@ -92,7 +92,7 @@ export class RaceScene extends Phaser.Scene {
       const slots = this.itemSlots;
       this.conn.tick(this.keyboard.sample((i) => (slots[i] && (this.conn.inventory[slots[i]] ?? 0) > 0 ? slots[i] : null)));
     }
-    this.renderFrame(deltaMs / 1000);
+    this.renderFrame(deltaMs / 1000, this.accumulator / dtMs);
   }
 
   /** The Golden Chicken: first over the line on a level that ends in the Golden Nest. */
@@ -120,7 +120,8 @@ export class RaceScene extends Phaser.Scene {
     return this.nowTick() < start - countdownTicks;
   }
 
-  private renderFrame(dt: number): void {
+  /** `alpha` 0…1: how far this frame is between the last simulated tick and the next one. */
+  private renderFrame(dt: number, alpha: number): void {
     const conn = this.conn;
     const { width: cw, height: ch } = conn.ctx.config.physics.collider;
     const p = conn.predicted;
@@ -132,8 +133,10 @@ export class RaceScene extends Phaser.Scene {
       conn.renderOffset.x *= decay;
       conn.renderOffset.y *= decay;
       const c = conn.combat;
-      const feetX = p.x + conn.renderOffset.x + cw / 2;
-      const feetY = p.y + conn.renderOffset.y + ch;
+      // Drawn between the previous and the current tick (not across a respawn teleport), plus the decaying correction.
+      const prev = conn.prevPos && Math.abs(conn.prevPos.x - p.x) < 100 && Math.abs(conn.prevPos.y - p.y) < 100 ? conn.prevPos : { x: p.x, y: p.y };
+      const feetX = Phaser.Math.Linear(prev.x, p.x, alpha) + conn.renderOffset.x + cw / 2;
+      const feetY = Phaser.Math.Linear(prev.y, p.y, alpha) + conn.renderOffset.y + ch;
       this.me.update(
         { feetX, feetY, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished', golden: p.status === 'finished' && this.isGolden(conn.you!), shield: (c?.shield ?? 0) > 0, protected: (c?.protection ?? 0) > 0, knockback: (c?.knockback ?? 0) > 0, nitro: (c?.nitro ?? 0) > 0, slowed: (c?.slowed ?? 0) > 0 },
         dt,

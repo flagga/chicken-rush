@@ -68,6 +68,11 @@ export class RaceConnection {
   predictedTick = 0;
   /** Correction from the last reconciliation, decayed visually so jumps are smoothed. */
   renderOffset = { x: 0, y: 0 };
+  /**
+   * Own position before the last local tick: the scene draws between this and `predicted` by how far the frame is
+   * into the next tick, so the chicken moves smoothly at any display rate (60 Hz simulation, 60–120 Hz screens).
+   */
+  prevPos: { x: number; y: number } | null = null;
 
   private seq = 0;
   private pending: Array<{ seq: number; input: RaceInput }> = [];
@@ -140,6 +145,7 @@ export class RaceConnection {
     this.pending.push({ seq, input });
     if (this.pending.length > MAX_PENDING_INPUTS) this.pending.shift();
     this.room.send(MSG.input, encodeInput(seq, input));
+    this.prevPos = { x: this.predicted.x, y: this.predicted.y };
     this.predictStep(input);
   }
 
@@ -163,12 +169,15 @@ export class RaceConnection {
     if (before) {
       const dx = before.x - this.predicted.x;
       const dy = before.y - this.predicted.y;
-      // Small corrections are blended out; big ones (respawn, knockback) snap.
+      // Small corrections are blended out; big ones (respawn, knockback) snap. The previous position moves along with
+      // the correction, so the in-between drawing stays continuous.
       if (Math.hypot(dx, dy) < 80) {
         this.renderOffset.x += dx;
         this.renderOffset.y += dy;
+        if (this.prevPos) this.prevPos = { x: this.prevPos.x - dx, y: this.prevPos.y - dy };
       } else {
         this.renderOffset = { x: 0, y: 0 };
+        this.prevPos = null;
       }
     }
   }
