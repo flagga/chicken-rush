@@ -84,7 +84,7 @@ const fmt = (ms: number | null) => (ms === null ? '–' : `${Math.floor(ms / 600
         <p v-if="message" class="mt-2 text-sm text-red-600">{{ message }}</p>
         <p class="mt-2 text-sm text-stone-600">
           <template v-if="spectator">Du schaust zu.</template>
-          <template v-else>A/D ←/→ · Leertaste · Shift · F Flügelschlag · 1–9 Items · Tab Seite</template>
+          <template v-else>A/D ←/→ · Leertaste · F Flügelschlag · 1–5 Items</template>
         </p>
       </div>
       <aside v-if="results" class="w-full shrink-0 card p-3 text-sm lg:w-72">

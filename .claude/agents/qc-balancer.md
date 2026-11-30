@@ -10,9 +10,9 @@ Du bist der Balancer im QC-Team von **Chicken Rush**. Zwei Fragen: (1) Sind die 
 
 - `docs/GAME_BALANCING.md` (Budget 1.000–4.000 Coins, Erwartungswert ≈ 1.750; Training, Items, Spezialitems, Attributgrenze +35 %), `docs/GAME_DESIGN.md`.
 - Einzige Quelle aller Werte: `packages/protocol/data/game-config.json` (Preise, Effekte, Physik). Schemas in `packages/protocol/src/game-config.ts`.
-- Physik und Effekte: `packages/game-core/src/` (deterministisch). Route-Bot `searchRoute` (Beam-Suche, spielt nahezu optimal), Beispiele in `packages/game-core/test/sections.test.ts` und `test/helpers.ts` (`ctxFor({ equipped: [...], training: { speed, jump, stamina } }, level)`).
-- Strecke: `levels/track.json` und die Abschnitte einzeln (`levels/{buero,stall,aquarium,weltall,freistadt,comic,finale}.json`), gebaut aus `scripts/levels/*.ts`. Bot ohne Ausrüstung: ganze Strecke ≈ 153 s.
-- Spezialitems (Wurf-Ei, Bananenschale, Schild …) wirken im Mehrspieler-Rennen: `apps/game-server/src/` und Effekte in game-core.
+- Physik und Effekte: `packages/game-core/src/` (deterministisch). Route-Bot `searchRoute` (Beam-Suche, spielt nahezu optimal), Beispiele in `packages/game-core/test/sections.test.ts` und `test/helpers.ts` (`ctxFor({ equipped: [...], training: { speed, jump, wings } }, level)`).
+- Strecke: `levels/track.json` und die Abschnitte einzeln (`levels/{buero,stall,aquarium,weltall,freistadt,comic,finale}.json`), gebaut aus `scripts/levels/*.ts`. Bot ohne Ausrüstung: ganze Strecke ≈ 177 s (ohne Sprint, Stand 2026-11-30).
+- Spezialitems (drei Arten: Wurf-Ei/Frost-Ei zum Werfen, Schild, Nitro/Sprungfeder) wirken im Mehrspieler-Rennen: `apps/game-server/src/` und Effekte in game-core.
 
 ## Messen
 

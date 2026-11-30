@@ -17,7 +17,7 @@ export function trainingLevel() {
   b.region('stall', 0, TRAINING_TILES, F);
 
   // Start, a hay bale to jump on, first dummy for the wing flap (F) and items.
-  b.floor(0, 25, F).object('stall_haybale', 12, F).label('Leertaste = springen (halten = höher)', 5, F - 7).label('Dummy: F = Flügel, 1–9 = Items', 17, F - 4);
+  b.floor(0, 25, F).object('stall_haybale', 12, F).label('Leertaste = springen (halten = höher)', 5, F - 7).label('Dummy: F = Flügel, 1–5 = Items', 17, F - 4);
   barnDoor(b, 1, F);
   nestOn(b, 12, F - 2);
 

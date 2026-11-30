@@ -11,6 +11,7 @@ use App\Models\RaceResult;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -126,6 +127,9 @@ final class RaceService
             if (! $race || $race->status !== Race::SIGNUP) {
                 throw new GameConflict('Es ist kein Spaßrennen zum Starten offen.');
             }
+            if ($this->events->current()->refresh()->state === Event::RACING) {
+                throw new GameConflict('Während des Event-Rennens geht kein Spaßrennen.');
+            }
             $entries = $race->entries()->with('player')->get();
             if ($entries->isEmpty()) {
                 throw new GameConflict('Noch hat sich niemand angemeldet.');
@@ -155,6 +159,13 @@ final class RaceService
         $race->update(['status' => Race::ABORTED, 'abort_reason' => 'Vom Admin beendet', 'ended_at' => now()]);
     }
 
+    /** Whether the player takes part in a race that has not ended yet (then they must not be deleted or reset). */
+    public function inActiveRace(Player $player): bool
+    {
+        return RaceEntry::query()->where('player_id', $player->id)
+            ->whereIn('race_id', Race::query()->whereIn('status', [Race::SIGNUP, Race::PENDING, Race::RUNNING])->select('id'))->exists();
+    }
+
     /** @return array<string, mixed>|null fun race summary (public part: status, level, how many joined) */
     public function funInfo(?Player $player = null): ?array
     {
@@ -181,6 +192,12 @@ final class RaceService
             if ($event->state !== Event::LOBBY) {
                 throw new GameConflict('Das Rennen kann nur aus der Lobby gestartet werden.');
             }
+            // The event race has priority: an open fun-race sign-up closes, a running fun race must end first.
+            $fun = $this->funRace();
+            if ($fun && $fun->status !== Race::SIGNUP) {
+                throw new GameConflict('Erst das laufende Spaßrennen beenden.');
+            }
+            $fun?->update(['status' => Race::ABORTED, 'abort_reason' => 'Event-Rennen gestartet', 'ended_at' => now()]);
             $query = $event->players()->whereNotNull('claimed_at');
             if (! $includeNotReady) {
                 $query->whereNotNull('ready_at');
@@ -276,7 +293,10 @@ final class RaceService
             foreach ($standings as $s) {
                 $playerId = (int) ltrim((string) ($s['id'] ?? ''), 'p');
                 if (! in_array($playerId, $entries, true)) {
-                    throw new GameValidation("Unbekannter Teilnehmer {$s['id']}.");
+                    // Unknown (e.g. deleted meanwhile): skip, so one entry never blocks the whole result.
+                    Log::warning('race result for unknown participant skipped', ['race' => $race->id, 'id' => $s['id'] ?? null]);
+
+                    continue;
                 }
                 RaceResult::query()->insertOrIgnore([
                     'race_id' => $race->id,

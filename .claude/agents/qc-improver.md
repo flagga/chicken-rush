@@ -15,7 +15,7 @@ Du bist der Improver im QC-Team von **Chicken Rush** (2D-Hühner-Rennspiel im Ca
 
 ## Ansehen
 
-Browser: `scripts/qc/browser.mjs`. Screenshots/Skripte nur nach `qc-out/improver/` (gitignored). Sandbox `http://localhost:5173/dev/sandbox?level=track` (laufen, springen, sterben, Checkpoint, Ziel, mit Items wie Fächer-/Raketenschweif), Huhn-Vorschau `/dev/assets`, voller Ablauf `http://localhost:8080` (Admin-Passwort lokal `chicken`, nur erfundene Testnamen). Achte auf Momente ohne Rückmeldung: Landen, Sprung, Doppelsprung, Gleiten, Sprint, Ausdauer leer, Treffer, Tod/Respawn, Checkpoint, Zieleinlauf, Countdown, Platzierung, Kauf im Shop, Coins verdient.
+Browser: `scripts/qc/browser.mjs`. Screenshots/Skripte nur nach `qc-out/improver/` (gitignored). Sandbox `http://localhost:5173/dev/sandbox?level=track` (laufen, springen, sterben, Checkpoint, Ziel, mit Items wie Fächer-/Raketenschweif), Huhn-Vorschau `/dev/assets`, voller Ablauf `http://localhost:8080` (Admin-Passwort lokal `chicken`, nur erfundene Testnamen). Achte auf Momente ohne Rückmeldung: Landen, Sprung, Doppelsprung, Gleiten, Flügelschlag, Item-Einsatz, Treffer, Tod/Respawn, Checkpoint, Zieleinlauf, Countdown, Platzierung, Kauf im Shop, Coins verdient.
 
 ## Bericht (Deutsch, als letzte Nachricht)
 

@@ -7,6 +7,12 @@ import { gameConfig } from '../game/data';
 import { appearanceOf, buy, equip, loadout, owned, refreshLoadout, sell, statsOf } from '../loadout';
 
 const SLOT_LABEL: Record<EquipmentSlot, string> = { head: 'Helm', tail: 'Schwanzfedern', legs: 'Beine', glasses: 'Brille' };
+/** The three kinds of special items in their colours (same as in the game: attack orange, defense blue, utility green). */
+const KINDS = [
+  { id: 'attack', label: 'Angreifen – werfen', color: '#e8650f' },
+  { id: 'defense', label: 'Verteidigen', color: '#1e96d6' },
+  { id: 'utility', label: 'Schneller & höher', color: '#4a9d4e' },
+] as const;
 onMounted(refreshLoadout);
 
 const s = computed(() => loadout.state);
@@ -68,18 +74,21 @@ async function sellEquipment(item: EquipmentItem) {
 
       <section class="card p-3">
         <h2 class="mb-1 font-semibold">Spezialitems</h2>
-        <p class="mb-2 text-sm text-stone-600">Einmal im Rennen benutzbar (Tasten 1–9), beliebig viele kaufbar. Im Training testest du sie mit einer Kopie.</p>
-        <div v-for="item in gameConfig.specialItems" :key="item.id" class="flex flex-wrap items-center gap-3 border-t border-amber-100 py-2 first:border-0">
-          <img :src="`/art/icons/icon_${item.id}.png`" :alt="item.name" class="item-icon" />
-          <div class="min-w-0 flex-1">
-            <div class="font-semibold">{{ item.name }}</div>
-            <div class="text-sm text-stone-600">{{ item.description }}</div>
+        <p class="mb-2 text-sm text-stone-600">Im Rennen mit den Tasten 1–5, jedes Stück einmal. Im Training testest du sie mit einer Kopie.</p>
+        <template v-for="kind in KINDS" :key="kind.id">
+          <h3 class="mt-3 mb-1 text-sm font-semibold uppercase tracking-wide" :style="{ color: kind.color }">{{ kind.label }}</h3>
+          <div v-for="item in gameConfig.specialItems.filter((i) => i.category === kind.id)" :key="item.id" class="flex flex-wrap items-center gap-3 rounded-lg border-l-4 py-2 pl-2" :style="{ borderColor: kind.color }">
+            <img :src="`/art/icons/icon_${item.id}.png`" :alt="item.name" class="item-icon" />
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold">{{ item.name }}</div>
+              <div class="text-sm text-stone-600">{{ item.description }}</div>
+            </div>
+            <span class="w-20 text-right tabular-nums"><img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ item.price }}</span>
+            <button :disabled="!!s.locked || loadout.busy || !owned(item.id)" class="btn-ghost h-8 w-8 !p-0" @click="sell(item.id)">−</button>
+            <span class="w-6 text-center tabular-nums">{{ owned(item.id) }}</span>
+            <button :disabled="!!s.locked || loadout.busy || s.coins < item.price || owned(item.id) >= maxQuantity(gameConfig, item)" class="btn btn-sm h-8 w-8 !px-0" @click="buy(item.id)">+</button>
           </div>
-          <span class="w-20 text-right tabular-nums"><img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ item.price }}</span>
-          <button :disabled="!!s.locked || loadout.busy || !owned(item.id)" class="btn-ghost h-8 w-8 !p-0" @click="sell(item.id)">−</button>
-          <span class="w-6 text-center tabular-nums">{{ owned(item.id) }}</span>
-          <button :disabled="!!s.locked || loadout.busy || s.coins < item.price || owned(item.id) >= maxQuantity(gameConfig, item)" class="btn btn-sm h-8 w-8 !px-0" @click="buy(item.id)">+</button>
-        </div>
+        </template>
       </section>
     </div>
     <aside class="space-y-4">

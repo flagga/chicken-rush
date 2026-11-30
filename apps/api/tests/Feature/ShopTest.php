@@ -32,11 +32,11 @@ class ShopTest extends GameTestCase
 
     public function test_buying_costs_exactly_the_catalog_price_and_never_goes_negative(): void
     {
-        $this->giveCoins(1150);
-        $this->send('/api/shop/buy', ['itemId' => 'turbo_shoes', 'quantity' => 1])->assertOk()->assertJson(['coins' => 250]);
+        $this->giveCoins(1100);
+        $this->send('/api/shop/buy', ['itemId' => 'turbo_shoes', 'quantity' => 1])->assertOk()->assertJson(['coins' => 200]);
         $this->send('/api/shop/buy', ['itemId' => 'mountain_boots', 'quantity' => 1])->assertStatus(409);
-        $this->send('/api/shop/buy', ['itemId' => 'corn', 'quantity' => 1])->assertOk()->assertJson(['coins' => 0]);
-        $this->send('/api/shop/buy', ['itemId' => 'corn', 'quantity' => 1])->assertStatus(409);
+        $this->send('/api/shop/buy', ['itemId' => 'egg', 'quantity' => 2])->assertOk()->assertJson(['coins' => 0]);
+        $this->send('/api/shop/buy', ['itemId' => 'egg', 'quantity' => 1])->assertStatus(409);
         $this->assertSame(0, $this->player->refresh()->coins_cached);
     }
 
@@ -53,17 +53,18 @@ class ShopTest extends GameTestCase
         $this->send('/api/shop/buy', ['itemId' => 'turbo_shoes', 'quantity' => 1])->assertOk();
         $this->send('/api/shop/buy', ['itemId' => 'turbo_shoes', 'quantity' => 1])->assertStatus(409);
         $this->send('/api/shop/buy', ['itemId' => 'egg', 'quantity' => 5])->assertOk()->assertJsonFragment(['itemId' => 'egg', 'quantity' => 5]);
-        // Power corn has its own limit of three.
-        $this->send('/api/shop/buy', ['itemId' => 'corn', 'quantity' => 3])->assertOk();
-        $this->send('/api/shop/buy', ['itemId' => 'corn', 'quantity' => 1])->assertStatus(409);
+        $this->send('/api/shop/buy', ['itemId' => 'egg', 'quantity' => 1])->assertStatus(409); // at most 5 of a kind
+        // The jump feather has its own limit of three.
+        $this->send('/api/shop/buy', ['itemId' => 'angel_feather', 'quantity' => 3])->assertOk();
+        $this->send('/api/shop/buy', ['itemId' => 'angel_feather', 'quantity' => 1])->assertStatus(409);
     }
 
     public function test_a_retried_request_with_the_same_key_is_charged_once(): void
     {
         $this->giveCoins(1000);
         $key = (string) Str::uuid();
-        $this->as($this->token)->postJson('/api/shop/buy', ['itemId' => 'egg', 'quantity' => 1, 'key' => $key])->assertOk()->assertJson(['coins' => 750]);
-        $this->as($this->token)->postJson('/api/shop/buy', ['itemId' => 'egg', 'quantity' => 1, 'key' => $key])->assertOk()->assertJson(['coins' => 750]);
+        $this->as($this->token)->postJson('/api/shop/buy', ['itemId' => 'egg', 'quantity' => 1, 'key' => $key])->assertOk()->assertJson(['coins' => 900]);
+        $this->as($this->token)->postJson('/api/shop/buy', ['itemId' => 'egg', 'quantity' => 1, 'key' => $key])->assertOk()->assertJson(['coins' => 900]);
         $this->as($this->token)->getJson('/api/loadout')->assertJsonFragment(['itemId' => 'egg', 'quantity' => 1]);
     }
 
@@ -111,7 +112,7 @@ class ShopTest extends GameTestCase
     {
         $this->giveCoins(1000);
         $this->player->update(['ready_at' => now()]);
-        $this->send('/api/shop/buy', ['itemId' => 'corn', 'quantity' => 1])->assertStatus(409);
+        $this->send('/api/shop/buy', ['itemId' => 'egg', 'quantity' => 1])->assertStatus(409);
         $this->player->update(['ready_at' => null]);
         $this->event()->update(['paused_at' => now()]);
         $this->send('/api/training/jump/upgrade')->assertStatus(409);

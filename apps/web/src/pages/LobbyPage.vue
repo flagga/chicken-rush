@@ -63,7 +63,7 @@ async function setReady(ready: boolean) {
           <li><kbd>A</kbd>/<kbd>D</kbd> oder <kbd>←</kbd>/<kbd>→</kbd> laufen</li>
           <li><kbd>Leertaste</kbd> springen (halten = höher, Fächerschweif: im Fall halten)</li>
           <li><kbd>F</kbd> Flügelschlag – schubst das Huhn vor dir</li>
-          <li><kbd>1</kbd>–<kbd>9</kbd> Items, <kbd>Tab</kbd> nächste Item-Seite</li>
+          <li><kbd>1</kbd>–<kbd>5</kbd> Items</li>
           <li>Absturz: zurück zum letzten Checkpoint, die Uhr läuft weiter</li>
         </ul>
         <RouterLink to="/training" class="mt-2 inline-block text-sm underline">Vorher noch im Training üben</RouterLink>

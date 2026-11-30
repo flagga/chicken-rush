@@ -1,5 +1,5 @@
 import type { GameConfig, Solid } from '@chicken-rush/protocol';
-import { approach, movedRect, overlaps, type Rect } from './geometry.ts';
+import { approach, circleOverlapsRect, movedRect, overlaps, type Rect } from './geometry.ts';
 import { projectProgress, type CompiledLevel } from './level-runtime.ts';
 import type { EffectiveStats } from './stats.ts';
 
@@ -11,6 +11,9 @@ export interface InputFrame {
 }
 
 export const NO_INPUT: InputFrame = Object.freeze({ left: false, right: false, jump: false });
+
+/** Round hazards hit within this share of their half size (a little forgiving at the rim). */
+const ROUND_HAZARD_RADIUS = 0.9;
 
 export type PlayerStatus = 'alive' | 'dead' | 'finished';
 export type AnimationState = 'idle' | 'run' | 'jump' | 'fall';
@@ -49,11 +52,9 @@ export interface PlayerModifiers {
   speedMultiplier: number;
   /** Multiplies acceleration/braking, e.g. low during knockback so the push is not cancelled instantly. */
   controlMultiplier: number;
-  /** Optional fall speed limit (parachute). */
-  maxFallSpeed: number | null;
 }
 
-export const NO_MODIFIERS: PlayerModifiers = Object.freeze({ speedMultiplier: 1, controlMultiplier: 1, maxFallSpeed: null });
+export const NO_MODIFIERS: PlayerModifiers = Object.freeze({ speedMultiplier: 1, controlMultiplier: 1 });
 
 export interface SimContext {
   config: GameConfig;
@@ -134,7 +135,9 @@ export function stepPlayer(p: PlayerState, input: InputFrame, ctx: SimContext, t
   if (dir !== 0) p.facing = dir > 0 ? 1 : -1;
 
   // --- horizontal control: speed is the limit; fixed snappy acceleration, slippery ice unless ice grip
-  const targetVx = dir * stats.speed * mods.speedMultiplier;
+  // Ice grip turns ice into a booster.
+  const iceBoost = p.grounded && p.groundSurface === 'ice' && stats.iceGrip ? phys.iceGripSpeedMultiplier : 1;
+  const targetVx = dir * stats.speed * mods.speedMultiplier * iceBoost;
   // Braking (stop, turn, slow down after a boost) is stronger than speeding up, which makes turns feel tight.
   const braking = Math.abs(targetVx) < Math.abs(p.vx) || (p.vx !== 0 && Math.sign(targetVx) !== Math.sign(p.vx));
   let control: number;
@@ -161,7 +164,7 @@ export function stepPlayer(p: PlayerState, input: InputFrame, ctx: SimContext, t
   const falling = p.vy > 0;
   p.gliding = falling && stats.glide && input.jump && !p.grounded;
   const gravity = phys.gravity * (falling ? phys.fallGravityMultiplier : 1) * zone.gravityScale;
-  const maxFall = Math.min(p.gliding ? phys.glideFallSpeed : phys.maxFallSpeed, mods.maxFallSpeed ?? Infinity) * zone.fallSpeedScale;
+  const maxFall = (p.gliding ? phys.glideFallSpeed : phys.maxFallSpeed) * zone.fallSpeedScale;
   p.vy = Math.min(p.vy + gravity * dt, maxFall);
 
   // --- displacement: own velocity + conveyor + moving platform carry
@@ -221,7 +224,10 @@ export function stepPlayer(p: PlayerState, input: InputFrame, ctx: SimContext, t
   if (p.y > level.bounds.height) return die(p, ctx);
   const body = colliderRect(p, ctx);
   for (const hz of level.hazards) {
-    if (overlaps(body, movedRect(hz, hz.motion, t1))) return die(p, ctx);
+    const r = movedRect(hz, hz.motion, t1);
+    // Saws (fan, mill wheel, pufferfish, wrecking ball) are round: hit by their circle, not their box.
+    const hit = hz.kind === 'saw' ? circleOverlapsRect(r.x + r.w / 2, r.y + r.h / 2, (Math.min(r.w, r.h) / 2) * ROUND_HAZARD_RADIUS, body) : overlaps(body, r);
+    if (hit) return die(p, ctx);
   }
 
   // --- checkpoints must be crossed in order; finish only counts after the last one

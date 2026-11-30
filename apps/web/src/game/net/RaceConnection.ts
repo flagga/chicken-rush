@@ -217,15 +217,12 @@ export class RaceConnection {
       });
   }
 
-  projectiles(): Array<{ id: number; x: number; y: number }> {
-    const last = this.snapshots.at(-1);
-    return last ? last.msg.pr.map(([id, x, y]) => ({ id, x: x / 10, y: y / 10 })) : [];
+  /** Thrown items in flight with their item id (egg, frost egg). */
+  projectiles(): Array<{ id: number; x: number; y: number; item: string }> {
+    const last = this.snapshots[this.snapshots.length - 1];
+    return last ? last.msg.pr.map(([id, x, y, item]) => ({ id, x: x / 10, y: y / 10, item })) : [];
   }
 
-  traps(): Array<{ id: number; x: number; y: number }> {
-    const last = this.snapshots.at(-1);
-    return last ? (last.msg.tr ?? []).map(([id, x, y]) => ({ id, x: x / 10, y: y / 10 })) : [];
-  }
 
   appearanceOf(id: string): RosterEntry['appearance'] {
     return this.roster.find((r) => r.id === id)?.appearance ?? null;

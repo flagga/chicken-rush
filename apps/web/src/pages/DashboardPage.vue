@@ -23,7 +23,7 @@ function toggleSound() {
 
 const TILES = [
   { to: '/shop', title: '🛒 Shop', text: 'Ausrüstung und Spezialitems' },
-  { to: '/fitness', title: '🏋️ Fitnessstudio', text: 'Tempo, Sprungkraft, Ausdauer' },
+  { to: '/fitness', title: '🏋️ Fitnessstudio', text: 'Tempo, Sprungkraft, Flügelstärke' },
   { to: '/huhn', title: '🎨 Huhn gestalten', text: 'Name, Farbe, Frisur – gratis' },
   { to: '/training', title: '🏃 Training', text: 'Build ausprobieren' },
 ];

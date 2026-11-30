@@ -50,7 +50,8 @@ describe('race world', () => {
     startRace(w);
     run(w, 1, (id) => inp({ flap: id === 'a' }));
     const b = player(w, 'b');
-    expect(b.state.vx).toBeGreaterThan(100);
+    // Thrown back against its own facing (right): a hit always costs ground.
+    expect(b.state.vx).toBeLessThan(-100);
     expect(b.combat.hitsTaken).toBe(1);
     expect(w.events.some((e) => e.type === 'hit' && e.by === 'a' && e.target === 'b')).toBe(true);
     // released and pressed again immediately: on cooldown
@@ -67,11 +68,11 @@ describe('race world', () => {
     expect(player(w, 'far').combat.hitsTaken).toBe(0);
   });
 
-  it('wing power reaches further, the flap event says how far, power corn removes the cooldown', () => {
+  it('wing power reaches further and the flap event says how far', () => {
     // b's body starts 56 px in front of a's: out of the base reach (48 px), inside it with full wing power (×1.35 ≈ 65 px).
     const reach = (equipped: string[], training: Record<string, number>) => {
       const w = createWorld(config, flatLevel());
-      addPlayer(w, { id: 'a', name: 'a', loadout: { training, equipped }, inventory: { corn: 1 } }).state.x = 200;
+      addPlayer(w, { id: 'a', name: 'a', loadout: { training, equipped }, inventory: {} }).state.x = 200;
       addPlayer(w, { id: 'b', name: 'b', loadout: { training: {}, equipped: [] }, inventory: {} }).state.x = 200 + config.physics.collider.width + 56;
       startRace(w);
       run(w, 1, (id) => inp({ flap: id === 'a' }));
@@ -84,13 +85,6 @@ describe('race world', () => {
     const strong = reach(['sport_tail', 'sport_helmet'], { wings: 10 });
     expect(strong.range).toBeCloseTo(config.combat.flap.range * 1.35);
     expect(strong.hit).toBe(1);
-    // Corn: flap again right away although the cooldown would still run.
-    const w = strong.w;
-    run(w, 1, (id) => inp({ item: id === 'a' ? 'corn' : null }));
-    expect(player(w, 'a').combat.flapCooldown).toBe(0);
-    w.events = [];
-    run(w, 1, (id) => inp({ flap: id === 'a' }));
-    expect(w.events.filter((e) => e.type === 'flap')).toHaveLength(1);
   });
 
   it('cannot flap backwards', () => {
@@ -120,16 +114,32 @@ describe('race world', () => {
     expect(w2.events.some((e) => e.type === 'blocked' && e.with === 'helmet')).toBe(true);
   });
 
-  it('bubble blocks hits; items without inventory or during cooldown are not used', () => {
-    const w = world([{ id: 'a', x: 200 }, { id: 'b', x: 250, inventory: { bubble: 1, corn: 2 } }]);
+  it('the shield blocks the next hit and pops; items without inventory or during cooldown are not used', () => {
+    const w = world([{ id: 'a', x: 200 }, { id: 'b', x: 250, inventory: { shield: 1, nitro: 2 } }]);
     startRace(w);
-    run(w, 1, (id) => inp({ item: id === 'b' ? 'bubble' : null }));
+    run(w, 1, (id) => inp({ item: id === 'b' ? 'shield' : null }));
     run(w, 1, (id) => inp({ flap: id === 'a' }));
     expect(player(w, 'b').combat.hitsTaken).toBe(0);
+    expect(player(w, 'b').combat.shield).toBe(0);
+    expect(w.events.some((e) => e.type === 'blocked' && e.with === 'shield')).toBe(true);
     run(w, 1, (id) => inp({ item: id === 'a' ? 'egg' : null }));
     expect(w.projectiles).toHaveLength(0);
-    run(w, 1, (id) => inp({ item: id === 'b' ? 'corn' : null }));
-    expect(player(w, 'b').inventory.corn).toBe(2); // still on the 0.75 s item cooldown
+    run(w, 1, (id) => inp({ item: id === 'b' ? 'nitro' : null }));
+    expect(player(w, 'b').inventory.nitro).toBe(2); // still on the 0.75 s item cooldown
+  });
+
+  it('a hit from behind throws the running victim back, not ahead', () => {
+    const w = world([{ id: 'a', x: 200, inventory: { egg: 1 } }, { id: 'b', x: 300 }]);
+    startRace(w);
+    run(w, 10, (id) => inp({ right: id === 'b' }));
+    run(w, 1, (id) => inp({ right: id === 'b', item: id === 'a' ? 'egg' : null }));
+    let vx = 0;
+    for (let t = 0; t < TICK && player(w, 'b').combat.hitsTaken === 0; t++) {
+      run(w, 1, (id) => inp({ right: id === 'b' }));
+      vx = player(w, 'b').state.vx;
+    }
+    expect(player(w, 'b').combat.hitsTaken).toBe(1);
+    expect(vx).toBeLessThan(0);
   });
 
   it('nitro makes a chicken faster for its duration, capped relative to the base chicken', () => {
@@ -196,99 +206,35 @@ describe('race world', () => {
   describe('special items', () => {
     const at = (w: RaceWorld, id: string) => player(w, id);
 
-    it('angel feather keeps one extra air jump for later', () => {
+    it('the jump feather jumps right away, also in mid-air', () => {
       const w = world([{ id: 'a', x: 400, inventory: { angel_feather: 2 } }]);
       startRace(w);
+      run(w, 10);
       run(w, 1, () => inp({ item: 'angel_feather' }));
-      expect(at(w, 'a').combat.reservedAirJumps).toBe(1);
-      run(w, TICK, () => inp({ item: 'angel_feather' }));
-      expect(at(w, 'a').inventory.angel_feather).toBe(1); // max one reserved: the second is not consumed
-      // jump, release, press again in the air
-      let minY = Infinity;
-      for (let t = 0; t < 2 * TICK; t++) {
-        run(w, 1, () => inp({ jump: t < 20 || (t > 26 && t < 50) }));
-        minY = Math.min(minY, at(w, 'a').state.y);
-      }
-      expect(at(w, 'a').combat.reservedAirJumps).toBe(0);
-      expect(1000 - 36 - minY).toBeGreaterThan(140);
+      expect(at(w, 'a').state.vy).toBeLessThan(-300);
+      expect(at(w, 'a').inventory.angel_feather).toBe(1);
+
+      // Over a pit: a normal jump, then the feather while already falling lifts the chicken again.
+      const w2 = world([{ id: 'a', x: 400, inventory: { angel_feather: 1 } }]);
+      startRace(w2);
+      run(w2, 10);
+      run(w2, 30, () => inp({ jump: true }));
+      expect(at(w2, 'a').state.vy).toBeGreaterThan(0);
+      const y = at(w2, 'a').state.y;
+      run(w2, 1, () => inp({ item: 'angel_feather' }));
+      run(w2, 10);
+      expect(at(w2, 'a').state.y).toBeLessThan(y);
     });
 
-    it('parachute slows the fall', () => {
-      const tower = flatLevel({ spawn: { x: 100, y: 200 }, solids: [{ x: 0, y: 200, w: 300, h: 20 }, { x: 0, y: 1900, w: 20000, h: 100 }] });
-      const w = world([{ id: 'a', inventory: { parachute: 1 } }, { id: 'b' }], tower);
-      startRace(w);
-      run(w, 1, (id) => inp({ right: true, item: id === 'a' ? 'parachute' : null }));
-      run(w, TICK, () => inp({ right: true }));
-      expect(at(w, 'a').state.vy).toBeLessThanOrEqual(150);
-      expect(at(w, 'b').state.vy).toBeGreaterThan(2 * at(w, 'a').state.vy);
-    });
-
-    it('a banana behind you makes the first opponent slip, not yourself', () => {
-      const w = world([{ id: 'a', x: 600, inventory: { banana: 1 } }, { id: 'b', x: 400 }]);
-      startRace(w);
-      run(w, 1, (id) => inp({ item: id === 'a' ? 'banana' : null }));
-      expect(w.traps).toHaveLength(1);
-      expect(w.traps[0]!.x).toBeLessThan(600 + 14);
-      run(w, TICK, (id) => inp({ right: id === 'b' }));
-      expect(at(w, 'b').combat.hitsTaken).toBe(1);
-      expect(at(w, 'a').combat.hitsTaken).toBe(0);
-      expect(w.traps).toHaveLength(0);
-    });
-
-    it('no banana near the spawn', () => {
-      const w = world([{ id: 'a', inventory: { banana: 1 } }]);
-      startRace(w);
-      run(w, 1, () => inp({ item: 'banana' }));
-      expect(w.traps).toHaveLength(0);
-      expect(at(w, 'a').inventory.banana).toBe(1);
-    });
-
-    it('cluck bomb knocks back everyone around, away from the user', () => {
-      const w = world([{ id: 'a', x: 500, inventory: { cluck_bomb: 1 } }, { id: 'left', x: 440 }, { id: 'right', x: 560 }, { id: 'far', x: 900 }]);
-      startRace(w);
-      run(w, 1, (id) => inp({ item: id === 'a' ? 'cluck_bomb' : null }));
-      expect(at(w, 'left').state.vx).toBeLessThan(0);
-      expect(at(w, 'right').state.vx).toBeGreaterThan(0);
-      expect(at(w, 'far').combat.hitsTaken).toBe(0);
-    });
-
-    it('freeze slows the nearest chicken in front', () => {
+    it('the frost egg flies like the egg and slows the first chicken it hits', () => {
       const w = world([{ id: 'a', x: 400, inventory: { freeze: 1 } }, { id: 'near', x: 550 }, { id: 'far', x: 650 }, { id: 'behind', x: 300 }]);
       startRace(w);
       run(w, 1, (id) => inp({ item: id === 'a' ? 'freeze' : null }));
+      expect(w.projectiles[0]!.vx).toBe(config.combat.projectile.speed);
       run(w, TICK, (id) => inp({ right: id !== 'a' }));
-      expect(at(w, 'near').state.vx).toBeCloseTo(260 * 0.7);
-      expect(at(w, 'far').state.vx).toBeCloseTo(260);
+      expect(at(w, 'near').state.vx).toBeCloseTo(260 * 0.65);
+      expect(at(w, 'far').combat.hitsTaken).toBe(0);
       expect(at(w, 'behind').combat.hitsTaken).toBe(0);
-    });
-
-    it('feather storm hits the vision of chickens in range', () => {
-      const w = world([{ id: 'a', x: 400, inventory: { feather_storm: 1 } }, { id: 'b', x: 700 }, { id: 'c', x: 1200 }]);
-      startRace(w);
-      run(w, 1, (id) => inp({ item: id === 'a' ? 'feather_storm' : null }));
-      expect(at(w, 'b').combat.vision).toBeGreaterThan(1);
-      expect(at(w, 'c').combat.vision).toBe(0);
-    });
-
-    it('power flap hits harder and ignores the flap cooldown', () => {
-      const w = world([{ id: 'a', x: 400, inventory: { power_flap: 1 } }, { id: 'b', x: 440 }]);
-      startRace(w);
-      run(w, 1, (id) => inp({ flap: id === 'a' }));
-      const normal = at(w, 'b').state.vx;
-      expect(normal).toBeGreaterThan(200);
-      run(w, TICK + 5); // protection over, flap still on cooldown
-      at(w, 'b').state.x = 440;
-      run(w, 1, (id) => inp({ item: id === 'a' ? 'power_flap' : null }));
-      expect(at(w, 'b').state.vx).toBeGreaterThan(normal * 1.6);
-    });
-
-    it('rubber rope pulls the next chicken in front back towards you', () => {
-      const w = world([{ id: 'a', x: 400, inventory: { rubber_rope: 1 } }, { id: 'b', x: 800 }]);
-      startRace(w);
-      run(w, 1, (id) => inp({ item: id === 'a' ? 'rubber_rope' : null }));
-      const x0 = at(w, 'b').state.x;
-      run(w, 10, (id) => inp({ right: id === 'b' }));
-      expect(at(w, 'b').state.x).toBeLessThan(x0);
     });
 
     it('effects end with a respawn, used items stay used', () => {

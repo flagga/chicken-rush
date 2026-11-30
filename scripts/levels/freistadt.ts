@@ -47,11 +47,14 @@ export function buildFreistadt(b: LevelBuilder, x0 = 0): number {
   clothesline(b, x(73), x(78), F - 6);
   clothesline(b, x(82), x(87), F - 6);
 
-  // D — through the Linzertor (lanterns either side of the gate), then the second market stall.
-  b.floor(x(110), 40, F)
+  // D — through the Linzertor (lanterns either side of the gate), then the frozen market square (ice: a booster with
+  // suction shoes) and the second market stall.
+  b.floor(x(110), 16, F)
+    .ground(x(126), F, 14, 4, { kind: 'ice' })
+    .floor(x(140), 10, F)
     .checkpoint(x(112), F - 16, F, F)
     .object('freistadt_market_stall', x(128), F)
-    .spikes(x(139), F, 3)
+    .spikes(x(143), F, 2)
     .object('freistadt_barrel', x(145), F);
   tower(b, 'freistadt_deco_town_tower', x(118), F);
 

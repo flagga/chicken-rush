@@ -37,12 +37,10 @@ export const PLAYER_FLAGS = {
   disconnected: 32,
   gliding: 64,
   protected: 128,
-  bubble: 256,
   shield: 512,
   knockback: 1024,
   nitro: 2048,
   slowed: 4096,
-  parachute: 8192,
 } as const;
 
 /** Dev-only ticket request (ALLOW_DEV_TICKETS=1): lets testers join without Laravel until M6. */

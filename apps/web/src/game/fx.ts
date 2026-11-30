@@ -5,7 +5,7 @@ import { outlined } from './view';
  * Effect and UI art (delivered PNGs at 2×, ASSET_SPEC §6.5/6.6) and the particle bursts built from it. All effects are
  * fire-and-forget: they clean themselves up.
  */
-const FX = ['banana_peel', 'bubble', 'dust', 'egg', 'egg_splat', 'explosion', 'feather', 'freeze', 'nitro_flame', 'parachute', 'rope', 'shield', 'sparkle', 'speedlines', 'star'];
+const FX = ['bubble', 'dust', 'egg', 'egg_splat', 'feather', 'freeze', 'nitro_flame', 'sparkle', 'speedlines', 'star'];
 const UI = ['coin', 'countdown_1', 'countdown_2', 'countdown_3', 'countdown_go', 'panel', 'place_badge'];
 
 export const fxKey = (name: string) => `fx:${name}`;
@@ -93,16 +93,6 @@ export function confetti(scene: Phaser.Scene, x: number, y: number): void {
       tint: CONFETTI,
     }, 8);
   }
-}
-
-/** Cartoon explosion (cluck bomb): flash of the explosion art plus feathers; `shake` for the camera when close. */
-export function explosion(scene: Phaser.Scene, x: number, y: number, shake: boolean): void {
-  if (ready(scene, 'explosion')) {
-    const img = scene.add.image(x, y, fxKey('explosion')).setDepth(DEPTH + 1).setScale(ART * 0.2);
-    scene.tweens.chain({ targets: img, tweens: [{ scale: ART * 1.1, duration: 120, ease: 'Back.Out' }, { alpha: 0, scale: ART * 1.3, duration: 350 }], onComplete: () => img.destroy() });
-  }
-  feathers(scene, x, y, 10);
-  if (shake) scene.cameras.main.shake(160, 0.006);
 }
 
 /** Egg splat on the ground where an egg hit or a chicken became scrambled egg. */

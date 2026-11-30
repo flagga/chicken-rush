@@ -37,10 +37,12 @@ export function buildComic(b: LevelBuilder, x0 = 0): number {
   // fire escape.
   b.wreckingBall(x(80), F - 13, 12, 45, 3.2)
     .floor(x(84), 10, F)
+    .checkpoint(x(84), F - 18, F, F)
     .object('comic_ac_unit', x(87), F)
     .plank(x(95), F - 3, 3)
     .plank(x(99), F - 6, 3)
     .floor(x(103), 8, F - 8)
+    .checkpoint(x(104), F - 26, F - 8, F - 8)
     .deco('comic_deco_comic_cloud', x(100), F - 14);
   watertank(b, x(89), F);
   soundWord(b, 'bam', x(74), F, 7);
@@ -59,7 +61,7 @@ export function buildComic(b: LevelBuilder, x0 = 0): number {
   // E — second wrecking ball over a gap (BAM!), two gondolas, a billboard roof.
   b.wreckingBall(x(156), F - 14, 9, 40, 3.6, 1.1)
     .floor(x(153), 3, F)
-    .moving(x(157), F - 1, { path: [{ x: 0, y: 0 }, { x: 0, y: -4 }], period: 3 })
+    .moving(x(157), F - 1, { path: [{ x: 0, y: 0 }, { x: 0, y: -4 }], period: 3.6 })
     .floor(x(163), 12, F - 2)
     .object('comic_billboard', x(168), F - 2)
     .moving(x(177), F - 2, { path: [{ x: 0, y: 0 }, { x: 4, y: 0 }], period: 2.6 });

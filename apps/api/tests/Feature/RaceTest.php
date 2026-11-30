@@ -56,12 +56,12 @@ class RaceTest extends GameTestCase
         $this->as($this->tokens[0])->putJson('/api/lobby/ready', ['ready' => true])->assertStatus(409); // lobby not open yet
         $this->openLobbyAndReady([0]);
         $this->as($this->tokens[0])->getJson('/api/lobby')->assertJson(['ready' => true, 'readyCount' => 1]);
-        $this->as($this->tokens[0])->postJson('/api/shop/buy', ['itemId' => 'corn', 'quantity' => 1, 'key' => (string) Str::uuid()])->assertStatus(409);
+        $this->as($this->tokens[0])->postJson('/api/shop/buy', ['itemId' => 'egg', 'quantity' => 1, 'key' => (string) Str::uuid()])->assertStatus(409);
         $q = $this->as($this->tokens[0])->getJson('/api/quiz')->json('rounds.0.questions.0');
         $guesses = array_map(fn ($t) => ['assignmentId' => $t['assignmentId'], 'optionId' => $q['options'][0]['id']], $q['targets']);
         $this->as($this->tokens[0])->postJson("/api/quiz/questions/{$q['id']}/submit", ['guesses' => $guesses])->assertStatus(409);
         $this->as($this->tokens[0])->putJson('/api/lobby/ready', ['ready' => false])->assertOk();
-        $this->as($this->tokens[0])->postJson('/api/shop/buy', ['itemId' => 'corn', 'quantity' => 1, 'key' => (string) Str::uuid()])->assertOk();
+        $this->as($this->tokens[0])->postJson('/api/shop/buy', ['itemId' => 'egg', 'quantity' => 1, 'key' => (string) Str::uuid()])->assertOk();
     }
 
     public function test_start_freezes_builds_into_a_snapshot_and_hands_it_to_the_game_server(): void
@@ -149,15 +149,17 @@ class RaceTest extends GameTestCase
         $this->assertSame([[1, 'finished', 61235], [2, 'dnf', null]], array_map(fn ($r) => [$r['rank'], $r['status'], $r['finishMs']], $results));
     }
 
-    public function test_unknown_participants_in_results_are_rejected(): void
+    /** An unknown id (e.g. deleted meanwhile) is skipped; it must not keep the whole result from arriving. */
+    public function test_unknown_participants_in_results_are_skipped(): void
     {
         $this->openLobbyAndReady([0]);
         $this->fakeGameServer();
         $this->admin('POST', '/api/admin/race/start');
         $this->withHeader('Authorization', 'Bearer test-secret')->postJson('/api/internal/races/race-1/results', ['standings' => [
             ['id' => 'p999', 'rank' => 1, 'status' => 'finished', 'finishMs' => 1, 'checkpoint' => 4, 'progress' => 1, 'deaths' => 0, 'hitsDealt' => 0, 'hitsTaken' => 0],
-        ]])->assertStatus(422);
+        ]])->assertOk();
         $this->assertSame(0, RaceResult::query()->count());
+        $this->assertSame(Event::FINISHED, $this->event()->state);
     }
 
     public function test_abort_then_restart_with_the_same_snapshot_or_back_to_the_lobby(): void

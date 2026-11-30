@@ -32,10 +32,8 @@ export interface SnapshotMessage {
   ph: RacePhase;
   st: number | null;
   p: SnapshotEntry[];
-  /** Projectiles: [id, x*10, y*10]. */
-  pr: Array<[number, number, number]>;
-  /** Banana peels: [id, x*10, y*10]. */
-  tr: Array<[number, number, number]>;
+  /** Thrown items: [id, x*10, y*10, item id]. */
+  pr: Array<[number, number, number, string]>;
   /** Player ids in current race order. */
   rk: string[];
   ev?: RaceEvent[];
@@ -91,12 +89,10 @@ export function playerFlags(p: RacePlayer): number {
   if (!p.connected) f |= PLAYER_FLAGS.disconnected;
   if (s.gliding) f |= PLAYER_FLAGS.gliding;
   if (c.protection > 0) f |= PLAYER_FLAGS.protected;
-  if (c.bubble > 0) f |= PLAYER_FLAGS.bubble;
   if (c.shield > 0) f |= PLAYER_FLAGS.shield;
   if (c.knockback > 0) f |= PLAYER_FLAGS.knockback;
   if (c.nitro > 0) f |= PLAYER_FLAGS.nitro;
   if (c.slowed > 0) f |= PLAYER_FLAGS.slowed;
-  if (c.parachute > 0) f |= PLAYER_FLAGS.parachute;
   return f;
 }
 
@@ -108,8 +104,7 @@ export function buildSnapshot(world: RaceWorld, rankOrder: string[]): SnapshotMe
     ph: world.phase,
     st: world.startTick,
     p: world.players.map((p) => [p.id, q(p.state.x), q(p.state.y), q(p.state.vx), q(p.state.vy), playerFlags(p), p.state.checkpoint]),
-    pr: world.projectiles.map((pr) => [pr.id, q(pr.x), q(pr.y)]),
-    tr: world.traps.map((t) => [t.id, q(t.x), q(t.y)]),
+    pr: world.projectiles.map((pr) => [pr.id, q(pr.x), q(pr.y), pr.item]),
     rk: rankOrder,
   };
   if (world.events.length > 0) msg.ev = [...world.events];

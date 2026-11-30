@@ -41,7 +41,12 @@ const itemName = (id: string) => [...gameConfig.equipment, ...gameConfig.special
 
 async function openEditor(id: number) {
   if (editing.value?.id === id) return void (editing.value = null);
-  editing.value = await api<PlayerDetail>(`/admin/players/${id}`);
+  try {
+    editing.value = await api<PlayerDetail>(`/admin/players/${id}`);
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : String(e);
+    return;
+  }
   edit.name = editing.value.name;
   edit.coins = editing.value.coins;
 }
@@ -50,7 +55,11 @@ async function openEditor(id: number) {
 async function saveEditor() {
   if (!editing.value) return;
   const id = editing.value.id;
-  await run(put(`/admin/players/${id}`, { name: edit.name, coins: edit.coins }), 'Spieler gespeichert.');
+  // Only what was changed: the shown balance may be stale (the player may have bought something meanwhile).
+  const body: { name?: string; coins?: number } = {};
+  if (edit.name !== editing.value.name) body.name = edit.name;
+  if (edit.coins !== editing.value.coins) body.coins = edit.coins;
+  await run(put(`/admin/players/${id}`, body), 'Spieler gespeichert.');
   editing.value = await api<PlayerDetail>(`/admin/players/${id}`);
 }
 

@@ -104,6 +104,21 @@ describe('movement physics', () => {
     expect(stopTicks).toBeLessThan(startTicks);
   });
 
+  it('round hazards hit with their circle, not with the empty corners of their box', () => {
+    // A 64 px saw whose box corner overlaps the chicken's head by 1 px (the comic wrecking ball case).
+    const saw = (x: number, dy: number) => flatLevel({ hazards: [{ id: 'saw', kind: 'saw', x, y: 1000 - 36 - 64 + dy, w: 64, h: 64 }] });
+    expect(run(ctxFor({}, saw(100 + 14 - 1, 1)), 5, NO_INPUT).status).toBe('alive');
+    expect(run(ctxFor({}, saw(100 - 32, 20)), 5, NO_INPUT).status).toBe('dead');
+  });
+
+  it('suction shoes: no sliding on ice and ice becomes a booster', () => {
+    const ice = flatLevel({ solids: [{ x: 0, y: 1000, w: 20000, h: 200, surface: 'ice' }] });
+    const plain = run(ctxFor({}, ice), 2 * TICK, input({ right: true }));
+    const grip = run(ctxFor({ equipped: ['suction_shoes'] }, ice), 2 * TICK, input({ right: true }));
+    expect(grip.vx).toBeCloseTo(260 * config.physics.iceGripSpeedMultiplier);
+    expect(plain.vx).toBeCloseTo(260);
+  });
+
   it('wing power (Flügelstärke) is a flap multiplier from training and equipment', () => {
     expect(ctxFor().stats.wingPower).toBeCloseTo(1);
     expect(ctxFor({ equipped: ['sport_tail'], training: { wings: 2 } }).stats.wingPower).toBeCloseTo(1.26);

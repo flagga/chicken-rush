@@ -11,21 +11,10 @@ import { CombatView } from './CombatView';
 import { confetti, preloadFx, stars } from './fx';
 import { Hud } from './Hud';
 import { finishSound, preloadSfx } from '../audio';
-import { setupCamera, VIEW } from './view';
+import { CameraLook, setupCamera } from './view';
+import { feedText } from './feed';
 
 const has = (flags: number, f: number) => (flags & f) !== 0;
-const BLOCKED_BY: Record<string, string> = { bubble: 'Schutzblase', shield: 'Schild', helmet: 'Eierschalenhelm', protection: 'Schutzphase' };
-const HIT_TEXT: Record<string, (by: string, target: string) => string> = {
-  egg: (b, t) => `🥚 ${b} trifft ${t} mit einem Ei!`,
-  flap: (b, t) => `🐔 ${b} haut ${t} um!`,
-  power_flap: (b, t) => `👊 ${b} verpasst ${t} die Hühnerfaust!`,
-  bomb: (b, t) => `💥 ${b}s Gackerbombe erwischt ${t}!`,
-  banana: (_b, t) => `🍌 ${t} rutscht auf einer Banane aus!`,
-  freeze: (b, t) => `🧊 ${b} friert ${t} ein!`,
-  feathers: (b, t) => `🪶 ${b} lässt Federn auf ${t} regnen!`,
-  rope: (b, t) => `🪢 ${b} zieht ${t} am Gummiseil zurück!`,
-};
-const SLOTS_PER_PAGE = 9;
 
 /** Multiplayer race view: predicted own chicken, interpolated opponents, intro fly-over, HUD, commentary, spectating. */
 export class RaceScene extends Phaser.Scene {
@@ -38,12 +27,9 @@ export class RaceScene extends Phaser.Scene {
   private camTarget!: Phaser.GameObjects.Zone;
   private levelView!: LevelView;
   private hud!: Hud;
-  private feathers!: Phaser.GameObjects.Graphics;
   private celebrated = false;
   private feedLines: Array<{ text: string; until: number }> = [];
-  private lookAhead = 0;
-  private slots: string[] | null = null;
-  private page = 0;
+  private readonly camLook = new CameraLook();
 
   constructor() {
     super('race');
@@ -75,32 +61,18 @@ export class RaceScene extends Phaser.Scene {
       const dev = !this.conn.appearanceOf(you);
       this.me = new ChickenView(this, chickenColor(you), this.conn.ctx.stats.speed, 'Du', dev ? undefined : this.look(you), { local: true });
     }
-    this.combat = new CombatView(this, (id) => (id === this.conn.you ? (this.me ?? undefined) : this.others.get(id)));
+    this.combat = new CombatView(this, this.conn.ctx.config, (id) => (id === this.conn.you ? (this.me ?? undefined) : this.others.get(id)));
     this.camTarget = this.add.zone(level.level.spawn.x, level.level.spawn.y, 1, 1);
     this.cameras.main.startFollow(this.camTarget, true, 0.15, 0.12);
 
-    this.feathers = this.add.graphics();
     preloadSfx();
     this.hud = new Hud(this, { place: !this.conn.spectator, items: !this.conn.spectator });
-    // Feather storm sits in the HUD layer (screen coordinates), below the HUD texts.
-    this.hud.layer.addAt(this.feathers, 0);
     this.keyboard = new KeyboardInput(this);
-    this.keyboard.onKey('TAB', () => {
-      const pages = Math.max(1, Math.ceil(this.itemSlots().length / SLOTS_PER_PAGE));
-      this.page = (this.page + 1) % pages;
-    });
   }
 
-  /** Items in catalogue order, fixed for the whole race so numbers never shift; Tab flips pages of nine. */
-  itemSlots(): string[] {
-    if (!this.slots && this.conn.combat) {
-      this.slots = this.conn.ctx.config.specialItems.map((s) => s.id).filter((id) => (this.conn.inventory[id] ?? 0) > 0);
-    }
-    return this.slots ?? [];
-  }
-
-  private pageSlots(): string[] {
-    return this.itemSlots().slice(this.page * SLOTS_PER_PAGE, (this.page + 1) * SLOTS_PER_PAGE);
+  /** Every special item has a fixed key (1–5, catalogue order), also when the player owns none of it. */
+  private get itemSlots(): string[] {
+    return this.conn.ctx.config.specialItems.map((s) => s.id);
   }
 
   override update(_time: number, deltaMs: number): void {
@@ -108,7 +80,7 @@ export class RaceScene extends Phaser.Scene {
     this.accumulator += Math.min(deltaMs, 250);
     while (this.accumulator >= dtMs) {
       this.accumulator -= dtMs;
-      const slots = this.pageSlots();
+      const slots = this.itemSlots;
       this.conn.tick(this.keyboard.sample((i) => (slots[i] && (this.conn.inventory[slots[i]] ?? 0) > 0 ? slots[i] : null)));
     }
     this.renderFrame(deltaMs / 1000);
@@ -145,7 +117,7 @@ export class RaceScene extends Phaser.Scene {
       const feetX = p.x + conn.renderOffset.x + cw / 2;
       const feetY = p.y + conn.renderOffset.y + ch;
       this.me.update(
-        { feetX, feetY, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished', bubble: (c?.bubble ?? 0) > 0, shield: (c?.shield ?? 0) > 0, knockback: (c?.knockback ?? 0) > 0, nitro: (c?.nitro ?? 0) > 0, slowed: (c?.slowed ?? 0) > 0, parachute: (c?.parachute ?? 0) > 0 },
+        { feetX, feetY, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished', shield: (c?.shield ?? 0) > 0, protected: (c?.protection ?? 0) > 0, knockback: (c?.knockback ?? 0) > 0, nitro: (c?.nitro ?? 0) > 0, slowed: (c?.slowed ?? 0) > 0 },
         dt,
       );
       this.levelView.setCheckpoints(p.checkpoint);
@@ -155,10 +127,10 @@ export class RaceScene extends Phaser.Scene {
         finishSound();
       }
       if (p.status !== 'finished') {
-        const ratio = Math.min(1.6, Math.abs(p.vx) / conn.ctx.stats.speed);
-        this.lookAhead = Phaser.Math.Linear(this.lookAhead, p.facing * 140 * Math.min(1, ratio + 0.3), Math.min(1, dt * 2.5));
-        followX = feetX + this.lookAhead;
-        followY = feetY - 40;
+        const o = this.camLook.update(p, conn.ctx.stats.speed, dt);
+        followX = feetX + o.x;
+        followY = feetY + o.y;
+        this.camLook.respawn(this.cameras.main, p.status === 'dead', { x: followX, y: followY });
       }
     }
 
@@ -180,14 +152,13 @@ export class RaceScene extends Phaser.Scene {
           vy: r.vy,
           facing: has(r.flags, PLAYER_FLAGS.facingLeft) ? -1 : 1,
           grounded: has(r.flags, PLAYER_FLAGS.grounded),
-          gliding: has(r.flags, PLAYER_FLAGS.gliding) || has(r.flags, PLAYER_FLAGS.parachute),
+          gliding: has(r.flags, PLAYER_FLAGS.gliding),
           dead: has(r.flags, PLAYER_FLAGS.dead),
           faded: has(r.flags, PLAYER_FLAGS.disconnected),
           slowed: has(r.flags, PLAYER_FLAGS.slowed),
           nitro: has(r.flags, PLAYER_FLAGS.nitro),
-          parachute: has(r.flags, PLAYER_FLAGS.parachute),
           celebrating: has(r.flags, PLAYER_FLAGS.finished),
-          bubble: has(r.flags, PLAYER_FLAGS.bubble),
+          protected: has(r.flags, PLAYER_FLAGS.protected),
           shield: has(r.flags, PLAYER_FLAGS.shield),
           knockback: has(r.flags, PLAYER_FLAGS.knockback),
         },
@@ -224,29 +195,10 @@ export class RaceScene extends Phaser.Scene {
     }
     if (followX !== null && followY !== null) this.camTarget.setPosition(followX, followY);
 
-    this.combat.sync(conn.projectiles(), conn.traps());
+    this.combat.sync(conn.projectiles());
 
-    this.levelView.update(this.nowTick() / this.rate);
-    this.drawFeathers();
+    this.levelView.update(this.nowTick() / this.rate, { music: !this.inIntro() });
     this.drawHud();
-  }
-
-  /** Feather storm: feathers along the screen edges only; the own chicken stays visible. */
-  private drawFeathers(): void {
-    const g = this.feathers.clear();
-    const v = this.conn.combat?.vision ?? 0;
-    if (v <= 0) return;
-    const { width, height } = VIEW;
-    const t = this.time.now / 300;
-    g.fillStyle(0xffffff, Math.min(0.85, v));
-    for (let i = 0; i < 40; i++) {
-      const edge = i % 4;
-      const along = ((i * 97 + t * 40) % 1000) / 1000;
-      const depth = 20 + ((i * 37) % 90);
-      const x = edge === 0 ? depth : edge === 1 ? width - depth : along * width;
-      const y = edge === 2 ? depth : edge === 3 ? height - depth : along * height;
-      g.fillEllipse(x, y, 26, 10);
-    }
   }
 
   private drawHud(): void {
@@ -263,15 +215,12 @@ export class RaceScene extends Phaser.Scene {
     } else {
       const c = conn.combat;
       const place = conn.rankOrder.indexOf(conn.you!) + 1;
-      const all = this.itemSlots();
-      hud.place(place, total);
+      hud.place(place);
       hud.info(`Platz ${place || '–'} von ${total} · Checkpoint ${p?.checkpoint ?? 0}/${conn.ctx.level.level.checkpoints.length}`);
       hud.items(
-        this.pageSlots().map((id, i) => ({ id, key: String(i + 1), count: conn.inventory[id] ?? 0 })),
-        { page: this.page, pages: Math.max(1, Math.ceil(all.length / SLOTS_PER_PAGE)) },
+        this.itemSlots.map((id, i) => ({ id, key: String(i + 1), count: conn.inventory[id] ?? 0 })),
         { cooldown: c?.flapCooldown ?? 0, max: conn.ctx.config.combat.flap.cooldown / conn.ctx.stats.wingPower },
       );
-      hud.chips([(c?.reservedAirJumps ?? 0) > 0 ? 'Extra-Sprung bereit' : '', (c?.slowed ?? 0) > 0 ? 'Eingefroren!' : ''].filter(Boolean).join('  ·  '));
     }
     hud.corner(`Ping ${conn.pingMs} ms`);
 
@@ -293,20 +242,13 @@ export class RaceScene extends Phaser.Scene {
   }
 
   private onRaceEvents(events: RaceEvent[]): void {
-    const name = (id: string) => (id === this.conn.you ? 'Du' : this.conn.labelOf(id));
     for (const e of events) {
       this.combat.onEvent(e);
-      let text = '';
-      if (e.type === 'hit') text = (HIT_TEXT[e.source] ?? HIT_TEXT.flap!)(name(e.by), name(e.target));
-      else if (e.type === 'blocked') text = `🛡 ${name(e.target)} blockt (${BLOCKED_BY[e.with]})`;
-      else if (e.type === 'death') text = `🍳 ${name(e.id)} wurde zu Rührei!`;
-      else if (e.type === 'finish') {
-        text = `🏁 ${name(e.id)} ist im Ziel (${(e.ms / 1000).toFixed(2)} s)`;
+      const text = feedText(e, this.conn.you, (id) => this.conn.labelOf(id));
+      if (e.type === 'finish') {
         const view = this.others.get(e.id);
         if (view) stars(this, view.feet.x, view.feet.y - 40, 4);
-      }
-      else if (e.type === 'item' && e.item === 'nitro') text = `🚀 ${name(e.id)} zündet Nitro!`;
-      if (e.type === 'item' && e.id === this.conn.you) this.hud.used(this.pageSlots().indexOf(e.item));
+      } else if (e.type === 'item' && e.id === this.conn.you) this.hud.used(this.itemSlots.indexOf(e.item));
       else if (e.type === 'flap') (e.id === this.conn.you ? this.me : this.others.get(e.id))?.flapAttack(e.range);
       if (text) this.feedLines.push({ text, until: this.time.now + 5000 });
     }

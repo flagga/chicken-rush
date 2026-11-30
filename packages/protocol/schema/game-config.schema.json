@@ -207,6 +207,10 @@
           "type": "number",
           "exclusiveMinimum": 0
         },
+        "iceGripSpeedMultiplier": {
+          "type": "number",
+          "minimum": 1
+        },
         "coyoteTime": {
           "type": "number",
           "minimum": 0
@@ -253,6 +257,7 @@
         "groundDeceleration",
         "airAcceleration",
         "iceAcceleration",
+        "iceGripSpeedMultiplier",
         "coyoteTime",
         "jumpBuffer",
         "jumpCutMultiplier",
@@ -267,6 +272,24 @@
         "itemCooldown": {
           "type": "number",
           "minimum": 0
+        },
+        "projectile": {
+          "type": "object",
+          "properties": {
+            "speed": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "range": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "speed",
+            "range"
+          ],
+          "additionalProperties": false
         },
         "knockbackProtection": {
           "type": "number",
@@ -313,6 +336,7 @@
       },
       "required": [
         "itemCooldown",
+        "projectile",
         "knockbackProtection",
         "respawnProtection",
         "flap"
@@ -527,9 +551,9 @@
           "category": {
             "type": "string",
             "enum": [
-              "offensive",
-              "defensive",
-              "mobility"
+              "attack",
+              "defense",
+              "utility"
             ]
           },
           "description": {
@@ -538,6 +562,89 @@
           },
           "effect": {
             "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "throw"
+                  },
+                  "onHit": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "knockback"
+                          },
+                          "x": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "y": {
+                            "type": "number",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "x",
+                          "y"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "slow"
+                          },
+                          "duration": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "multiplier": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "duration",
+                          "multiplier"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "onHit"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "shield"
+                  },
+                  "duration": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "type",
+                  "duration"
+                ],
+                "additionalProperties": false
+              },
               {
                 "type": "object",
                 "properties": {
@@ -571,281 +678,11 @@
                 "properties": {
                   "type": {
                     "type": "string",
-                    "const": "flap_frenzy"
-                  },
-                  "duration": {
-                    "type": "number",
-                    "minimum": 0
+                    "const": "air_jump"
                   }
                 },
                 "required": [
-                  "type",
-                  "duration"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "protection_bubble"
-                  },
-                  "duration": {
-                    "type": "number",
-                    "minimum": 0
-                  }
-                },
-                "required": [
-                  "type",
-                  "duration"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "extra_air_jump"
-                  },
-                  "maxReserved": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 9007199254740991
-                  }
-                },
-                "required": [
-                  "type",
-                  "maxReserved"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "parachute"
-                  },
-                  "duration": {
-                    "type": "number",
-                    "minimum": 0
-                  },
-                  "maxFallSpeed": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  }
-                },
-                "required": [
-                  "type",
-                  "duration",
-                  "maxFallSpeed"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "projectile"
-                  },
-                  "speed": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  },
-                  "range": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  },
-                  "knockbackX": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  },
-                  "knockbackY": {
-                    "type": "number",
-                    "minimum": 0
-                  }
-                },
-                "required": [
-                  "type",
-                  "speed",
-                  "range",
-                  "knockbackX",
-                  "knockbackY"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "trap"
-                  },
-                  "lifetime": {
-                    "type": "number",
-                    "minimum": 0
-                  },
-                  "slipDuration": {
-                    "type": "number",
-                    "minimum": 0
-                  }
-                },
-                "required": [
-                  "type",
-                  "lifetime",
-                  "slipDuration"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "area_knockback"
-                  },
-                  "radius": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  },
-                  "knockbackX": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  },
-                  "knockbackY": {
-                    "type": "number",
-                    "minimum": 0
-                  }
-                },
-                "required": [
-                  "type",
-                  "radius",
-                  "knockbackX",
-                  "knockbackY"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "slow"
-                  },
-                  "duration": {
-                    "type": "number",
-                    "minimum": 0
-                  },
-                  "speedMultiplier": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1
-                  },
-                  "range": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  }
-                },
-                "required": [
-                  "type",
-                  "duration",
-                  "speedMultiplier",
-                  "range"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "vision"
-                  },
-                  "duration": {
-                    "type": "number",
-                    "minimum": 0
-                  },
-                  "range": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  }
-                },
-                "required": [
-                  "type",
-                  "duration",
-                  "range"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "power_flap"
-                  },
-                  "knockbackX": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  },
-                  "knockbackY": {
-                    "type": "number",
-                    "minimum": 0
-                  }
-                },
-                "required": [
-                  "type",
-                  "knockbackX",
-                  "knockbackY"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "shield"
-                  },
-                  "duration": {
-                    "type": "number",
-                    "minimum": 0
-                  }
-                },
-                "required": [
-                  "type",
-                  "duration"
-                ],
-                "additionalProperties": false
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "type": {
-                    "type": "string",
-                    "const": "pull"
-                  },
-                  "range": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  },
-                  "pullSpeed": {
-                    "type": "number",
-                    "exclusiveMinimum": 0
-                  },
-                  "duration": {
-                    "type": "number",
-                    "minimum": 0
-                  }
-                },
-                "required": [
-                  "type",
-                  "range",
-                  "pullSpeed",
-                  "duration"
+                  "type"
                 ],
                 "additionalProperties": false
               }

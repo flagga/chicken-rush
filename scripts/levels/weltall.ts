@@ -37,6 +37,7 @@ export function buildWeltall(b: LevelBuilder, x0 = 0): number {
   // C — ice comets: a flag on the ledge after the asteroid field, slippery floating islands, a laser barrier to hop
   // over on the last one; a satellite drifts by.
   b.floor(x(80), 10, F)
+    .checkpoint(x(81), F - 18, F, F)
     .deco('weltall_deco_chicken_flag', x(81), F)
     .ground(x(93), F - 3, 8, 2, { kind: 'ice' })
     .ground(x(104), F - 5, 11, 2, { kind: 'ice' })
@@ -50,6 +51,7 @@ export function buildWeltall(b: LevelBuilder, x0 = 0): number {
   // D — space station deck: laser barriers rise and sink, run under or jump over; the station's satellite and a
   // supply crate with its dish as cover.
   b.floor(x(134), 34, F)
+    .checkpoint(x(138), F - 18, F, F)
     .laser(x(142), F - 4, 4, { path: [{ x: 0, y: 0 }, { x: 0, y: -4 }], period: 2.6 })
     .object('weltall_satellite', x(147), F)
     .laser(x(154), F - 4, 4, { path: [{ x: 0, y: 0 }, { x: 0, y: -4 }], period: 2.6, phase: 1.3 })

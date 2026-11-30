@@ -14,9 +14,9 @@ import { RaceScene } from '../game/RaceScene';
 
 const PRESETS: Record<string, { label: string; training: Record<string, number>; equipped: string[]; inventory: Record<string, number> }> = {
   standard: { label: 'Standardhuhn (nichts gekauft)', training: {}, equipped: [], inventory: {} },
-  speed: { label: 'Speed (Turbo-Treter, Speed 7, Sportschweif, Nitro, Mais)', training: { speed: 7 }, equipped: ['turbo_shoes', 'sport_tail'], inventory: { nitro: 1, corn: 1 } },
-  jump: { label: 'Parkour (Stiefel, Raketenschweif, Glücksbrille, Sprung 3)', training: { jump: 3 }, equipped: ['mountain_boots', 'rocket_tail', 'lucky_glasses'], inventory: {} },
-  chaos: { label: 'Chaos (Turbo, Helm, 3 Eier, Schutzblase, Schild)', training: {}, equipped: ['turbo_shoes', 'eggshell_helmet'], inventory: { egg: 3, bubble: 1, shield: 1 } },
+  speed: { label: 'Speed (Turbo-Treter, Speed 3, Sportschweif, 2 Nitro)', training: { speed: 3 }, equipped: ['turbo_shoes', 'sport_tail'], inventory: { nitro: 2 } },
+  jump: { label: 'Parkour (Stiefel, Raketenschweif, Glücksbrille, Sprung 3, Sprungfeder)', training: { jump: 3 }, equipped: ['mountain_boots', 'rocket_tail', 'lucky_glasses'], inventory: { angel_feather: 2 } },
+  chaos: { label: 'Chaos (Turbo, Helm, alle Items)', training: {}, equipped: ['turbo_shoes', 'eggshell_helmet'], inventory: { egg: 3, freeze: 3, shield: 2, nitro: 1, angel_feather: 1 } },
 };
 
 const form = reactive({ name: '', preset: 'standard', admin: false });
@@ -148,7 +148,7 @@ onUnmounted(() => {
     <section v-else class="flex flex-col gap-4 lg:flex-row">
       <div class="min-w-0 flex-1">
         <div ref="host" class="aspect-video max-h-[calc(100vh-8rem)] w-full overflow-hidden rounded border border-amber-300 bg-sky-100" />
-        <p class="mt-2 text-sm text-stone-600">A/D ←/→ laufen · Leertaste springen · F Flügelschlag · 1–9 Items</p>
+        <p class="mt-2 text-sm text-stone-600">A/D ←/→ laufen · Leertaste springen · F Flügelschlag · 1–5 Items</p>
         <p v-if="status === 'reconnecting'" class="text-sm text-amber-700">Verbindung verloren – verbinde neu …</p>
         <p v-if="error" class="text-sm text-red-600">{{ error }}</p>
       </div>

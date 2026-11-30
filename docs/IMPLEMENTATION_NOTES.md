@@ -111,7 +111,7 @@ Dafür neu im Renderer: Laser als Einheit aus animiertem Strahl und zwei Sendern
 **Freistadt** (`scripts/levels/freistadt.ts`, 220 Kacheln ≈ 7 000 px), normale Schwerkraft:
 - Marktgasse mit Wirtshausschild, Fässern und begehbarem Marktstand-Dach;
 - über einen Fassstapel auf die Stadtmauer (Zaunspitzen oben);
-- Abzweigung: oben Dachbalken mit 5 Kacheln Abstand (schneller, Sprint hilft), unten die Gasse mit rollendem Mühlrad-Stern, Brunnen und Zaunspitzen;
+- Abzweigung: oben Dachbalken mit 5 Kacheln Abstand (schneller), unten die Gasse mit rollendem Mühlrad-Stern, Brunnen und Zaunspitzen;
 - durch das Linzertor;
 - über die Feldaist im Lastenkorb mit einem Pfeiler in der Mitte;
 - über eine Fassstufe auf den Dachfirst und hinunter.
@@ -285,15 +285,12 @@ Budget pro Tick sind 16,7 ms; der Server nutzt etwa ein Zehntel davon. Speicher 
 | Collider | 28 × 36 px, Sprite 40 × 44 px unabhängig davon | `physics.collider` |
 | Max. Fallgeschwindigkeit | 900 px/s | `physics.maxFallSpeed` |
 | Variable Sprunghöhe | Loslassen halbiert Aufwärtsgeschwindigkeit (1 = aus) | `physics.jumpCutMultiplier` |
-| Sprint nach Erschöpfung | erst wieder ab 15 % Ausdauer | `physics.sprintRestartFraction` |
 | Steuerung | Boden 2.600, Bremsen 3.400, Luft 1.600, Eis 350 px/s² (feste Werte) | `physics.*Acceleration` |
 | Fallen | Schwerkraft ×1,6 beim Fallen, Gleiten max. 110 px/s | `physics.fallGravityMultiplier`, `glideFallSpeed` |
-| Ausdauer-Regeneration | 25 % des Maximums pro Sekunde | `physics.staminaRegenFraction` |
 | Respawn-Verzögerung | 0,4 s (Lesbarkeit, keine Strafzeit) | `physics.respawnDelay` |
-| Ausdauer bei Respawn | wird aufgefüllt | `physics.refillStaminaOnRespawn` |
 | Flügelschlag vertikal | 120 px/s | `combat.flap.knockbackY` |
 | Nitro temporärer Cap | Gesamtmultiplikator max. 1,75 | `specialItems.nitro` |
-| Ei/Bombe/Hühnerfaust Rückstoß, Banane Rutschdauer, Gummiseil-Zug, Froster-/Federsturm-Reichweite | siehe `game-config.json` | `specialItems` |
+| Wurfbahn (alle Würfe gleich), Ei-Rückstoß, Frost-Verlangsamung, Schild, Nitro, Sprungfeder | siehe `game-config.json` | `combat.projectile`, `specialItems` |
 | Sprunghöhe | Impuls `sqrt(2gh) + g·dt/2`, damit der diskrete Scheitel die Zielhöhe trifft | `game-core/player.ts` |
 | Spawnpunkte | markieren die Füße (Mitte unten) | Level-Schema |
 | Checkpoints | alle verpflichtend, in Reihenfolge; Ziel zählt erst nach dem letzten | Level-Schema |
@@ -310,7 +307,6 @@ Abgrund, Sprungstufe, Förderband gegen die Laufrichtung (Standardroute), Eis, h
 
 ## Bekannte Einschränkungen / offen
 
-- Sprint verbraucht Ausdauer auch, wenn das Huhn gegen eine Wand läuft.
 - Die Teststrecke hat noch keine Passage, die Gleiten belohnt; das kommt mit der finalen Strecke (M7).
 - Die Sandbox ist ein Entwicklerwerkzeug, nicht der Trainings-Screen aus GAME_DESIGN §6 (kommt in M5).
 - Dev-Tickets erlauben jedem mit der URL den Beitritt; für das echte Event `ALLOW_DEV_TICKETS=0` (Tickets kommen ab M6 von Laravel).

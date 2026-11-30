@@ -72,25 +72,19 @@ Schutzhelm wird nicht bei tödlichen Streckenfallen oder Abgrund ausgelöst (Vor
 
 ## 5. Spezialgegenstände
 
-Einmalige Verwendung im Finale, Trainingsmodus mit Kopie des Inventars. Beliebige Anzahl kaufbar, nur durch Geld begrenzt. Gleiche Items stapeln; 1–9 aktivieren Slots, Seitenwechsel für weitere Typen. Keine Strecken-Pickups. Treffer und Verbrauch ausschließlich serverseitig. Allgemeiner Item-Cooldown zunächst 0,75 s; gleichartige Dauereffekte erneuern statt multiplizieren. Effekte bei Respawn zurücksetzen, verbrauchte Items nicht erstatten (Vorschlag). Schutz nach erlittenem Knockback zunächst 1 s gegen weitere Angriffe, 2 s nach Respawn; kein vollständiger Schutz vor Streckenfallen. Ziel: Chaos, aber kein dauerhaftes Festhalten eines einzelnen Spielers.
+**Nur drei Arten (Entscheidung 2026-11-30, nach QC-Runde 2: zu viele Items verwirrten Erstspieler).** Jede Art hat eine feste Farbe im Spiel und im Shop: Angreifen orange, Verteidigen blau, Nützlich grün. Feste Tasten 1–5 in Katalogreihenfolge, keine Inventarseiten. Höchstens 5 Stück je Item (Sprungfeder 3). Treffer und Verbrauch ausschließlich serverseitig, Item-Cooldown 0,75 s, gleichartige Dauereffekte erneuern statt stapeln, Effekte enden mit dem Respawn.
 
-| ID | Item | Effektvorschlag | Coins |
-|---|---|---|---:|
-| nitro | Hühner-Nitro | 4 s +30 % aktuelle Laufgeschwindigkeit, eigener temporärer Cap | 250 |
-| corn | Power-Mais | Flügelschlag sofort bereit und 4 s ohne Abklingzeit, höchstens 3 Stück | 250 |
-| bubble | Schutzblase | 5 s Schutz gegen gegnerische Treffer | 300 |
-| angel_feather | Engelsfeder | Ein zusätzlicher Luftsprung, max. ein reservierter Extra-Sprung | 300 |
-| parachute | Mini-Fallschirm | Bis 3 s reduzierte Fallgeschwindigkeit | 250 |
-| egg | Eiergranate | Vorwärts geworfenes Ei, Rückstoß bei Treffer | 250 |
-| banana | Bananenschale | Platzieren hinter Huhn, erstes Opfer rutscht aus | 200 |
-| cluck_bomb | Gackerbombe | Rückstoß im Nahbereich | 400 |
-| freeze | Schockfroster | Getroffenes Huhn 2 s auf 70 % Bewegungsgeschwindigkeit | 350 |
-| feather_storm | Federsturm | 1,5 s peripherer Sicht-Effekt, Spielfigur bleibt sichtbar | 300 |
-| power_flap | Hühnerfaust | Verstärkter Flügelschlag | 250 |
-| shield | Anti-Gacker-Schild | Absorbiert nächsten Angriff, max. 8 s aktiv | 300 |
-| rubber_rope | Gummiseil | Nächstes sichtbares Huhn vor Spieler kurz zurückziehen | 400 |
+| ID | Art | Item | Wirkung | Coins |
+|---|---|---|---|---:|
+| egg | Angreifen | Wurf-Ei | Wurf geradeaus; Treffer: 260 px/s zurück **gegen die Laufrichtung des Opfers**, 160 px/s hoch | 100 |
+| freeze | Angreifen | Frost-Ei | gleicher Wurf; Treffer: 2,5 s auf 65 % Tempo | 100 |
+| shield | Verteidigen | Schild | blockt den nächsten Treffer (Ei, Flügelschlag), hält bis 10 s, danach 1 s Schutz | 100 |
+| nitro | Nützlich | Hühner-Nitro | 4 s +30 % Tempo, eigene Grenze 1,75× | 100 |
+| angel_feather | Nützlich | Sprungfeder | sofort ein voller Sprung, auch in der Luft (Rettung über dem Abgrund) | 150 |
 
-Vorläufige Werte: normaler Flügelschlag frei, 2 s Cooldown, 48 px Reichweite, trifft nur das nächste Huhn (Entscheidung 2026-11-29 nach Lasttest, verhindert Knockback-Ketten im Pulk), horizontaler Impuls 220 px/s + kleiner vertikaler Impuls; verstärkt 380 px/s. Ei Reichweite max. 320 px, Projektilgeschwindigkeit 420 px/s; Bombe Radius 100 px. Banane despawnt nach 12 s oder Treffer, nicht direkt im Spawn/Zielbereich. Keine Offensivnutzung durch Zuschauer oder vor Countdown. Keine Teammechanik. Defensive Effekte haben klaren Vorrang vor gegnerischem Treffer; bei gleichzeitigem Treffer serverseitig deterministisch auflösen. Federsturm ohne Blitze oder komplett verdeckte Sicht. Alle Zahlen tunen.
+Alle Würfe fliegen gleich (`combat.projectile`): 600 px/s geradeaus in Blickrichtung, 400 px weit, stoppen an Wänden, treffen das erste fremde Huhn. Rückstoß wirkt immer gegen die Laufrichtung des Opfers (bei Stillstand gegen die Blickrichtung) – auch beim Flügelschlag; vorher schob ein Treffer von hinten das Opfer nach vorn. Gestrichen und beim Update zum Kaufpreis erstattet: Power-Mais, Schutzblase, Mini-Fallschirm, Bananenschale, Gackerbombe, Federsturm, Hühnerfaust, Gummiseil (Migration `000009`).
+
+Flügelschlag: frei, 2 s Abklingzeit, 48 px Reichweite, trifft nur das nächste Huhn, Rückstoß 220 px/s + 120 px/s hoch; Flügelstärke multipliziert Reichweite und Rückstoß und teilt die Abklingzeit (bis ×1,35). Saugnapf-Schuhe: auf Eis kein Rutschen und ×1,3 Tempo (`physics.iceGripSpeedMultiplier`).
 
 ## 6. Beispiel-Builds
 
@@ -120,7 +114,7 @@ Schnelle Route braucht Speed, hohe Route Sprunghöhe, technische Route Fähigkei
 | Standardhuhn ohne Items | Alle Pflichtpassagen machbar, kein Softlock |
 | 1.000-Coin-Huhn | Kann mit guter Steuerung einen 4.000-Coin-Build schlagen |
 | 4.000-Coin-Huhn | Vorteil spürbar, kein automatischer Sieg |
-| Speed / Jump / Stamina / Chaos | Jede Strategie hat mindestens einen nützlichen Streckenabschnitt |
+| Tempo / Sprung / Flügel / Chaos | Jede Strategie hat mindestens einen nützlichen Streckenabschnitt |
 | 25 Spieler am Start | Kein dauerhafter Block, kein unentrinnbares Knockback-Kettenproblem |
 | Viele gleiche Items | Cooldown und Schutzfenster begrenzen Spam, Budget korrekt |
 | Absturz + Disconnect | Kein doppelter Itemverbrauch, korrekter Checkpoint |

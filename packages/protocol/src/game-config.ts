@@ -56,21 +56,22 @@ const EquipmentItem = z.strictObject({
   abilities: z.array(AbilityId).default([]),
 });
 
+/**
+ * Special items come in three kinds only (decision 2026-11-30): attack = a thrown projectile (all share
+ * `combat.projectile`, they differ only in what a hit does), defense = shield, utility = speed or jump boost.
+ */
+const ThrowHit = z.discriminatedUnion('kind', [
+  /** Pushed back against the victim's running direction. */
+  z.strictObject({ kind: z.literal('knockback'), x: positive, y: z.number().nonnegative() }),
+  /** Slower for a while. */
+  z.strictObject({ kind: z.literal('slow'), duration: seconds, multiplier: fraction }),
+]);
 const SpecialEffect = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal('speed_boost'), duration: seconds, multiplier: positive, maxTotalMultiplier: positive }),
-  /** Flap ready at once and without cooldown for `duration` seconds. */
-  z.strictObject({ type: z.literal('flap_frenzy'), duration: seconds }),
-  z.strictObject({ type: z.literal('protection_bubble'), duration: seconds }),
-  z.strictObject({ type: z.literal('extra_air_jump'), maxReserved: z.int().min(1) }),
-  z.strictObject({ type: z.literal('parachute'), duration: seconds, maxFallSpeed: positive }),
-  z.strictObject({ type: z.literal('projectile'), speed: positive, range: positive, knockbackX: positive, knockbackY: z.number().nonnegative() }),
-  z.strictObject({ type: z.literal('trap'), lifetime: seconds, slipDuration: seconds }),
-  z.strictObject({ type: z.literal('area_knockback'), radius: positive, knockbackX: positive, knockbackY: z.number().nonnegative() }),
-  z.strictObject({ type: z.literal('slow'), duration: seconds, speedMultiplier: fraction, range: positive }),
-  z.strictObject({ type: z.literal('vision'), duration: seconds, range: positive }),
-  z.strictObject({ type: z.literal('power_flap'), knockbackX: positive, knockbackY: z.number().nonnegative() }),
+  z.strictObject({ type: z.literal('throw'), onHit: ThrowHit }),
   z.strictObject({ type: z.literal('shield'), duration: seconds }),
-  z.strictObject({ type: z.literal('pull'), range: positive, pullSpeed: positive, duration: seconds }),
+  z.strictObject({ type: z.literal('speed_boost'), duration: seconds, multiplier: positive, maxTotalMultiplier: positive }),
+  /** A full jump right away, also in mid-air (rescue over a pit). */
+  z.strictObject({ type: z.literal('air_jump') }),
 ]);
 export type SpecialEffect = z.infer<typeof SpecialEffect>;
 
@@ -78,7 +79,8 @@ const SpecialItem = z.strictObject({
   id,
   name: z.string().min(1),
   price: coins,
-  category: z.enum(['offensive', 'defensive', 'mobility']),
+  /** Colour and HUD slot group: attack orange, defense blue, utility green. */
+  category: z.enum(['attack', 'defense', 'utility']),
   description: z.string().min(1),
   effect: SpecialEffect,
   /** Own ownership limit (else `maxSpecialItemQuantity`), e.g. for items that would otherwise just stack up. */
@@ -104,6 +106,8 @@ const Physics = z.strictObject({
   airAcceleration: positive,
   /** Ground acceleration/braking on ice unless the chicken has ice grip. */
   iceAcceleration: positive,
+  /** With ice grip (Saugnapf-Schuhe) ice is a booster: running speed × this while on ice. */
+  iceGripSpeedMultiplier: z.number().min(1),
   coyoteTime: seconds,
   jumpBuffer: seconds,
   /** Upward velocity multiplier when jump is released early; 1 disables variable jump height. */
@@ -114,6 +118,8 @@ const Physics = z.strictObject({
 
 const Combat = z.strictObject({
   itemCooldown: seconds,
+  /** Flight of every thrown item: straight ahead in the facing direction, stops at walls, hits the first opponent. */
+  projectile: z.strictObject({ speed: positive, range: positive }),
   knockbackProtection: seconds,
   respawnProtection: seconds,
   flap: z.strictObject({

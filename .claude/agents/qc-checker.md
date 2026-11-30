@@ -26,7 +26,7 @@ Der Auftraggeber sieht „bei den Hintergründen manchmal einen Bug“. Das hat 
 ## Werkzeuge
 
 - Browser: `scripts/qc/browser.mjs` (Kopfzeile erklärt `open`, `teleport`, `hold`, `scene`, `shot`; `open` sammelt Konsolenfehler in `errors`). Eigene Skripte und Screenshots nur nach `qc-out/checker/` (gitignored). Kamera/Szene im Dev-Build über `window.__game`.
-- Sandbox: `http://localhost:5173/dev/sandbox?level=track` (Kachel-x: Büro 0, Stall 125, Aquarium 349, Weltall 569, Freistadt 789, Comic 1009, Finale 1229; Boden-Zeile 32).
+- Sandbox: `http://localhost:5173/dev/sandbox?level=track` (Weltgrenzen: `regions` in `levels/track.json`, x in px / 32 = Kachel; Boden-Zeile 32).
 - Voller Ablauf auf `http://localhost:8080` (Admin-Passwort lokal `chicken`); nur erfundene Testnamen.
 
 ## Bericht (Deutsch, als letzte Nachricht)

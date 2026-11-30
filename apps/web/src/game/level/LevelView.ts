@@ -78,6 +78,8 @@ interface Mover {
 
 const DANGER = 'level:danger-glow';
 const DEPTH_PIT = -10;
+/** Backgrounds reach this far beyond the view on every side (camera shake). */
+const BG_MARGIN = 24;
 
 export class LevelView {
   private readonly level;
@@ -92,6 +94,11 @@ export class LevelView {
   private readonly backgrounds: Array<{ x: number; w: number; horizon: number; haze: Phaser.GameObjects.Rectangle; layers: Array<{ sprite: Phaser.GameObjects.TileSprite; layer: string }> }> = [];
   private readonly transitions: Array<{ boundary: number; image: Phaser.GameObjects.Image }> = [];
   private reached = -1;
+  private musicCandidate: Music | null = null;
+  private musicSince = 0;
+  private musicPlaying: Music | null = null;
+  /** Off during the race intro fly-over (see update). */
+  private musicAllowed = true;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -148,13 +155,15 @@ export class LevelView {
   // ---- static parts
 
   private buildBackgrounds(): void {
-    const { width, height } = VIEW;
+    // A margin around the view, so a camera shake never shows the empty canvas behind the backgrounds.
+    const width = VIEW.width + 2 * BG_MARGIN;
+    const height = VIEW.height + 2 * BG_MARGIN;
     // Screen-fixed backgrounds in design coordinates; sorted by depth inside the layer (far < mid < near < transition < haze).
     const bgLayer = screenLayer(this.scene, DEPTH.bgFar);
     for (const r of this.level.regions) {
       const layers = BACKGROUND_LAYERS.filter((l) => this.scene.textures.exists(bgKey(r.world, l))).map((layer) => {
         const depth = layer === 'far' ? DEPTH.bgFar : layer === 'mid' ? DEPTH.bgMid : DEPTH.bgNear;
-        const sprite = this.scene.add.tileSprite(0, 0, width, height, bgKey(r.world, layer)).setOrigin(0, 0).setDepth(depth);
+        const sprite = this.scene.add.tileSprite(-BG_MARGIN, -BG_MARGIN, width, height, bgKey(r.world, layer)).setOrigin(0, 0).setDepth(depth);
         bgLayer.add(sprite);
         // Scale from the source image: the tile sprite renders through its own canvas of the sprite's size.
         const src = this.scene.textures.get(bgKey(r.world, layer)).getSourceImage();
@@ -163,7 +172,7 @@ export class LevelView {
       });
       if (!layers.length) continue;
       const h = HAZE[r.world] ?? HAZE.default!;
-      const haze = this.scene.add.rectangle(0, 0, width, height, h.color, h.alpha).setOrigin(0, 0).setDepth(DEPTH.haze);
+      const haze = this.scene.add.rectangle(-BG_MARGIN, -BG_MARGIN, width, height, h.color, h.alpha).setOrigin(0, 0).setDepth(DEPTH.haze);
       bgLayer.add(haze);
       this.backgrounds.push({ x: r.x, w: r.w, horizon: r.horizon ?? this.level.bounds.height, haze, layers });
     }
@@ -174,7 +183,7 @@ export class LevelView {
       const b = regions[i + 1]!;
       const name = `transition_${a.world}_${b.world}`;
       if (a.world === b.world || !this.scene.textures.exists(transitionKey(name))) continue;
-      const image = this.scene.add.image(0, 0, transitionKey(name)).setOrigin(0.5, 0).setDepth(DEPTH.transition);
+      const image = this.scene.add.image(0, -BG_MARGIN, transitionKey(name)).setOrigin(0.5, 0).setDepth(DEPTH.transition);
       image.setDisplaySize((image.width / image.height) * height, height);
       bgLayer.add(image);
       this.transitions.push({ boundary: (a.x + a.w + b.x) / 2, image });
@@ -195,10 +204,11 @@ export class LevelView {
       if (to - from < 8) return;
       // Start a little above the lower of the two edges, so the drop darkens right where the ground ends.
       const edges = floors.filter((f) => Math.abs(f.x + f.w - from) < 1 || Math.abs(f.x - to) < 1).map((f) => f.y);
-      const top = (edges.length ? Math.max(...edges) : height - 4 * TILE) - TILE;
-      const mid = top + 2 * TILE;
-      g.fillGradientStyle(0x1a0f24, 0x1a0f24, 0x1a0f24, 0x1a0f24, 0, 0, 0.75, 0.75).fillRect(from, top, to - from, mid - top);
-      g.fillStyle(0x1a0f24, 0.75).fillRect(from, mid, to - from, height - mid);
+      // From the lower ground edge down: dark quickly, so the background's horizon does not show as ground.
+      const top = edges.length ? Math.max(...edges) : height - 4 * TILE;
+      const mid = top + TILE;
+      g.fillGradientStyle(0x1a0f24, 0x1a0f24, 0x1a0f24, 0x1a0f24, 0.15, 0.15, 0.9, 0.9).fillRect(from, top, to - from, mid - top);
+      g.fillStyle(0x1a0f24, 0.9).fillRect(from, mid, to - from, height - mid);
       g.fillGradientStyle(0x1a0f24, 0x1a0f24, 0x000000, 0x000000, 0.75, 0.75, 0.95, 0.95).fillRect(from, height - 2 * TILE, to - from, 2 * TILE);
     };
     for (const f of floors) {
@@ -208,14 +218,25 @@ export class LevelView {
     if (x < width) pit(x, width);
   }
 
-  /** Music of the world under the camera; the last region of a multi-world track (the stall finale) has its own. */
-  private updateMusic(cx: number): void {
+  /**
+   * Music of the world under the camera; the last region of a multi-world track (the stall finale) has its own.
+   * A new world must stay under the camera for a second before its music starts (no flicker at a boundary, after a
+   * respawn or during the intro fly-over, which pauses music changes altogether).
+   */
+  private updateMusic(cx: number, allowed: boolean): void {
     const regions = this.level.regions;
-    if (!regions.length) return music('finale');
     const i = regions.findIndex((r) => cx >= r.x && cx < r.x + r.w);
-    if (i < 0) return;
-    const world = regions.length > 2 && i === regions.length - 1 ? 'finale' : regions[i]!.world;
-    music(world as Music);
+    if (regions.length && i < 0) return;
+    const world = (!regions.length ? 'finale' : regions.length > 2 && i === regions.length - 1 ? 'finale' : regions[i]!.world) as Music;
+    const now = this.scene.time.now;
+    if (world !== this.musicCandidate) {
+      this.musicCandidate = world;
+      this.musicSince = now;
+    }
+    if (allowed && (this.musicPlaying === null || now - this.musicSince >= 1000) && world !== this.musicPlaying) {
+      this.musicPlaying = world;
+      music(world);
+    }
   }
 
   /** Soft red radial glow (code-drawn), placed behind spikes and saws so they read as dangerous in every world. */
@@ -496,7 +517,9 @@ export class LevelView {
   }
 
   /** Moving parts at race time `t` (the simulation's function of time) and the parallax backgrounds. */
-  update(t: number): void {
+  /** `music: false` keeps the current music (race intro fly-over across all worlds). */
+  update(t: number, opts: { music?: boolean } = {}): void {
+    this.musicAllowed = opts.music ?? true;
     for (const m of this.movers) {
       const r = movedRect(m.item, m.item.motion, t);
       const cx = r.x + r.w / 2;
@@ -545,7 +568,7 @@ export class LevelView {
       const alpha = Phaser.Math.Clamp((slack - Math.abs(offset)) / fade, 0, 1);
       t.image.setVisible(alpha > 0).setAlpha(alpha).setX(VIEW.width / 2 + offset);
     }
-    this.updateMusic(cx);
+    this.updateMusic(cx, this.musicAllowed);
     if (!this.backgrounds.length) return;
     const weights = this.backgrounds.map((b) => {
       const dist = cx < b.x ? b.x - cx : cx > b.x + b.w ? cx - b.x - b.w : 0;
@@ -563,7 +586,7 @@ export class LevelView {
         sprite.tilePositionX = (view.left * p.x) / sprite.tileScaleX;
         // The art's bottom edge follows the floor line (horizon) on screen, damped per layer; the far sky stays put.
         // Never above the screen's bottom edge, or the layer's lower border shows as a stripe in pits.
-        sprite.y = Math.max(0, p.y * (b.horizon - view.bottom));
+        sprite.y = Math.max(0, p.y * (b.horizon - view.bottom)) - BG_MARGIN;
       }
     });
   }

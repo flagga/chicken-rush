@@ -247,7 +247,10 @@ export class LevelBuilder {
       const { x, y } = cp.spawn;
       const inside = this.solids.some((s) => !s.oneWay && x + COLLIDER.w > s.x && x < s.x + s.w && y - COLLIDER.h < s.y + s.h && y > s.y);
       const ground = this.solids.filter((s) => !s.oneWay && s.y === y && x + COLLIDER.w > s.x && x < s.x + s.w);
-      const ahead = Math.max(0, ...ground.map((s) => s.x + s.w)) - (x + COLLIDER.w);
+      // Ground ahead continues across directly adjoining blocks at the same height (e.g. floor → conveyor).
+      let end = Math.max(0, ...ground.map((s) => s.x + s.w));
+      for (let next = this.solids.find((s) => !s.oneWay && s.y === y && s.x === end); next; next = this.solids.find((s) => !s.oneWay && s.y === y && s.x === end)) end = next.x + next.w;
+      const ahead = end - (x + COLLIDER.w);
       if (inside || !ground.length || ahead < RESPAWN_RUNWAY) bad.push(`${cp.id} at tile ${(x / TILE).toFixed(1)}: ${inside ? 'inside an object' : !ground.length ? 'no ground' : `only ${Math.round(ahead)} px of ground ahead`}`);
     }
     if (bad.length) throw new Error(`${this.level.id}: bad respawn points\n  ${bad.join('\n  ')}`);

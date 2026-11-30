@@ -60,3 +60,10 @@ export function movedRect(base: Rect, motion: Motion | undefined, t: number): Re
 function mod(a: number, n: number): number {
   return ((a % n) + n) % n;
 }
+
+/** Circle (centre, radius) against a rectangle: for round hazards, whose empty image corners must not hit. */
+export function circleOverlapsRect(cx: number, cy: number, r: number, b: Rect): boolean {
+  const nx = Math.max(b.x, Math.min(cx, b.x + b.w));
+  const ny = Math.max(b.y, Math.min(cy, b.y + b.h));
+  return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r;
+}

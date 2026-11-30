@@ -33,12 +33,12 @@ export function buildAquarium(b: LevelBuilder, x0 = 0): number {
     .ground(x(37), F - 3, 4, 3)
     .spikes(x(41), F, 3)
     .ground(x(44), F - 6, 4, 6)
-    .spikes(x(48), F, 3);
+    .spikes(x(48), F, 2);
   starfishOn(b, x(37), F - 3, 128);
   divingHelmet(b, x(45), F - 6, 2);
 
   // C — deep trench: air bubbles rise and sink, ride them across; fish swim over the trench, a reef on the far side.
-  b.moving(x(54), F - 2, { path: [{ x: 0, y: 0 }, { x: 0, y: -6 }], period: 3.2 })
+  b.moving(x(54), F - 2, { path: [{ x: 0, y: 0 }, { x: 0, y: -5 }], period: 3.2 })
     .moving(x(61), F - 4, { path: [{ x: 0, y: 0 }, { x: 0, y: -6 }], period: 3.2, phase: 1.6 })
     .moving(x(68), F - 2, { path: [{ x: 0, y: 0 }, { x: 0, y: -6 }], period: 3.2 })
     .deco('aquarium_deco_fish_school', x(59), F - 9)

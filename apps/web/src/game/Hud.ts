@@ -12,7 +12,8 @@ export interface HudSlot {
 
 const SLOT = 44;
 const GAP = 6;
-const MAX_SLOTS = 9;
+/** One slot per special item (1–5). */
+const MAX_SLOTS = 5;
 
 interface SlotView {
   box: Phaser.GameObjects.Container;
@@ -33,7 +34,6 @@ export class Hud {
   readonly layer: Phaser.GameObjects.Container;
   private readonly timeText: Phaser.GameObjects.Text;
   private readonly infoText: Phaser.GameObjects.Text;
-  private readonly chipText: Phaser.GameObjects.Text;
   private readonly cornerText: Phaser.GameObjects.Text;
   private readonly feedText: Phaser.GameObjects.Text;
   private readonly bannerText: Phaser.GameObjects.Text;
@@ -42,10 +42,11 @@ export class Hud {
   private readonly badgeText: Phaser.GameObjects.Text | null;
   private readonly slots: SlotView[] = [];
   private readonly flapSlot: SlotView;
-  private readonly pageText: Phaser.GameObjects.Text;
   private lastBanner = '';
   private lastCountdown: string | null = null;
   private lastPlace = 0;
+  private pendingPlace = 0;
+  private pendingSince = 0;
   private readonly left: number;
 
   constructor(
@@ -65,16 +66,13 @@ export class Hud {
     this.left = this.badge ? 16 + 66 : 16;
     this.timeText = scene.add.text(this.left, 8, '', outlined(26));
     this.infoText = scene.add.text(this.left, 42, '', outlined(13));
-    this.chipText = scene.add.text(16, 64, '', outlined(13, { color: '#ffe082' }));
     this.cornerText = scene.add.text(16, VIEW.height - 10, '', outlined(11, { color: '#e0e0e0' })).setOrigin(0, 1);
     this.feedText = scene.add.text(VIEW.width - 14, 12, '', outlined(13, { align: 'right', lineSpacing: 4 })).setOrigin(1, 0);
     this.bannerText = scene.add.text(VIEW.width / 2, 128, '', outlined(34, { align: 'center' })).setOrigin(0.5).setVisible(false);
     this.countdownImg = has(uiKey('countdown_3')) ? scene.add.image(VIEW.width / 2, 200, uiKey('countdown_3')).setVisible(false) : null;
-    layer.add([this.timeText, this.infoText, this.chipText, this.cornerText, this.feedText, this.bannerText]);
+    layer.add([this.timeText, this.infoText, this.cornerText, this.feedText, this.bannerText]);
     if (this.countdownImg) layer.add(this.countdownImg);
 
-    this.pageText = scene.add.text(0, VIEW.height - 34, '', outlined(12)).setOrigin(0, 0.5);
-    layer.add(this.pageText);
     this.flapSlot = this.makeSlot(fxKey('feather'), 'F');
     if (opts.items) for (let i = 0; i < MAX_SLOTS; i++) this.slots.push(this.makeSlot(null, String(i + 1)));
     else this.flapSlot.box.setVisible(false);
@@ -108,17 +106,20 @@ export class Hud {
     if (this.infoText.text !== text) this.infoText.setText(text);
   }
 
-  chips(text: string): void {
-    if (this.chipText.text !== text) this.chipText.setText(text);
-  }
-
   corner(text: string): void {
     if (this.cornerText.text !== text) this.cornerText.setText(text);
   }
 
   /** Place in the race; the badge pops when it changes. */
-  place(place: number, total: number): void {
+  place(place: number): void {
     if (!this.badge || !this.badgeText) return;
+    // A new place only counts once it held for half a second (two chickens side by side swap ranks back and forth).
+    const now = this.scene.time.now;
+    if (place !== this.pendingPlace) {
+      this.pendingPlace = place;
+      this.pendingSince = now;
+    }
+    if (now - this.pendingSince < 500 && this.lastPlace) return;
     const text = place > 0 ? String(place) : '–';
     if (this.badgeText.text !== text) {
       this.badgeText.setText(text);
@@ -130,11 +131,10 @@ export class Hud {
       }
       this.lastPlace = place;
     }
-    void total;
   }
 
   /** Item slots (icons, key, count; empty ones greyed) and the flap cooldown; centred at the bottom. */
-  items(slots: HudSlot[], page: { page: number; pages: number }, flap: { cooldown: number; max: number } | null): void {
+  items(slots: HudSlot[], flap: { cooldown: number; max: number } | null): void {
     const shown = this.slots.slice(0, slots.length);
     const count = shown.length + (flap ? 1 : 0);
     let x = VIEW.width / 2 - ((count - 1) * (SLOT + GAP)) / 2;
@@ -158,8 +158,6 @@ export class Hud {
       v.count.setText(`×${slot.count}`);
       v.box.setAlpha(slot.count > 0 ? 1 : 0.4);
     });
-    const last = x + (shown.length - 1) * (SLOT + GAP);
-    this.pageText.setText(page.pages > 1 ? `Tab ▸ ${page.page + 1}/${page.pages}` : '').setX(last + SLOT / 2 + 10);
   }
 
   /** Pop on the slot of an item that was just used. */

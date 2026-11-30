@@ -7,7 +7,7 @@ import { KeyboardInput } from './keyboard';
 import { confetti, preloadFx } from './fx';
 import { Hud } from './Hud';
 import { finishSound, preloadSfx } from '../audio';
-import { setupCamera } from './view';
+import { CameraLook, setupCamera } from './view';
 
 /**
  * Solo renderer for the shared simulation (sandbox / later training). Phaser only draws and samples the keyboard;
@@ -22,7 +22,7 @@ export class TrackScene extends Phaser.Scene {
   private showCollider = false;
   /** The run (clock, moving obstacles) starts with the first key press. */
   private started = false;
-  private lookAhead = 0;
+  private readonly look = new CameraLook();
 
   private keyboard!: KeyboardInput;
   private levelView!: LevelView;
@@ -70,8 +70,8 @@ export class TrackScene extends Phaser.Scene {
       this.colliderBox.setVisible(this.showCollider);
     });
 
-    this.resetRun();
     this.cameras.main.startFollow(this.chicken.container, true, 0.15, 0.12, 0, 40);
+    this.resetRun();
   }
 
   override update(_time: number, deltaMs: number): void {
@@ -115,10 +115,10 @@ export class TrackScene extends Phaser.Scene {
     );
     this.colliderBox.setPosition(x, y).setSize(cw, ch);
 
-    // Camera looks ahead in the running direction so the player sees what comes next.
-    const speedRatio = Math.min(1.6, Math.abs(p.vx) / this.ctx.stats.speed);
-    this.lookAhead = Phaser.Math.Linear(this.lookAhead, p.facing * 140 * Math.min(1, speedRatio + 0.3), Math.min(1, frameSeconds * 2.5));
-    this.cameras.main.setFollowOffset(-this.lookAhead, 40);
+    // Camera looks ahead in the running direction and down while falling; cuts to the checkpoint after a respawn.
+    const o = this.look.update(p, this.ctx.stats.speed, frameSeconds);
+    this.cameras.main.setFollowOffset(-o.x, -o.y);
+    this.look.respawn(this.cameras.main, p.status === 'dead', { x: x + cw / 2 + o.x, y: y + ch + o.y });
 
     this.levelView.update((this.tick - 1 + alpha) / this.ctx.config.physics.tickRate);
     this.levelView.setCheckpoints(p.checkpoint);

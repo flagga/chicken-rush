@@ -33,12 +33,9 @@ export const NO_RACE_INPUT: RaceInput = Object.freeze({ ...NO_INPUT, flap: false
 
 export interface CombatState {
   flapCooldown: number;
-  /** Power corn: flaps without cooldown while this runs. */
-  flapFrenzy: number;
   itemCooldown: number;
   /** Immune to opponent hits (after a knockback or a respawn). */
   protection: number;
-  bubble: number;
   shield: number;
   helmetCharges: number;
   /** Reduced control so a knockback / slip / pull is not cancelled instantly by acceleration. */
@@ -47,14 +44,8 @@ export interface CombatState {
   nitro: number;
   nitroMultiplier: number;
   nitroMaxTotal: number;
-  parachute: number;
-  parachuteFallSpeed: number;
   slowed: number;
   slowMultiplier: number;
-  /** Feather storm on the screen edge (client-side visual only). */
-  vision: number;
-  /** Angel feather: one extra air jump kept for later (max one). */
-  reservedAirJumps: number;
   hitsDealt: number;
   hitsTaken: number;
 }
@@ -71,31 +62,25 @@ export interface RacePlayer {
   prevFlap: boolean;
 }
 
+type ThrowHit = Extract<SpecialEffect, { type: 'throw' }>['onHit'];
+
+/** A thrown item in flight; every kind flies the same (combat.projectile), only `onHit` differs. */
 export interface Projectile {
   id: number;
   owner: string;
+  /** Item id, so clients draw the right projectile. */
+  item: string;
   x: number;
   y: number;
   vx: number;
   traveled: number;
   range: number;
-  knockbackX: number;
-  knockbackY: number;
-}
-
-/** Banana peel on the ground; the first opponent touching it slips. */
-export interface Trap {
-  id: number;
-  owner: string;
-  x: number;
-  y: number;
-  ttl: number;
-  slipDuration: number;
+  onHit: ThrowHit;
 }
 
 export type RacePhase = 'lobby' | 'countdown' | 'running' | 'finished';
 
-export type BlockReason = 'protection' | 'bubble' | 'shield' | 'helmet';
+export type BlockReason = 'protection' | 'shield' | 'helmet';
 
 export type RaceEvent =
   | { type: 'hit'; by: string; target: string; source: string }
@@ -119,7 +104,6 @@ export interface RaceWorld {
   /** Sorted by id so iteration (and therefore the simulation) is deterministic. */
   players: RacePlayer[];
   projectiles: Projectile[];
-  traps: Trap[];
   nextEntityId: number;
   /** Accumulated since the consumer last cleared it (snapshot / commentary feed). */
   events: RaceEvent[];
@@ -132,33 +116,23 @@ export interface PlayerEntry {
   inventory: Record<string, number>;
 }
 
-type HitEffect =
-  | { kind: 'knockback'; vx: number; vy: number; control: number; duration: number }
-  | { kind: 'slow'; duration: number; multiplier: number }
-  | { kind: 'vision'; duration: number };
+type HitEffect = { kind: 'knockback'; vx: number; vy: number; control: number; duration: number } | { kind: 'slow'; duration: number; multiplier: number };
 
 const KNOCKBACK_CONTROL = 0.15;
 const KNOCKBACK_SECONDS = 0.35;
 /** Max px per tick two overlapping chickens are pushed apart: you can squeeze past, but not instantly. */
 const MAX_SEPARATION_PUSH = 1.5;
 const PROJECTILE_SIZE = 12;
-const TRAP_SIZE = { w: 24, h: 10 };
-/** Bananas may not be dropped this close to the spawn or the finish. */
-const TRAP_FORBIDDEN_RADIUS = 160;
-/** Vertical tolerance for "in front of me" targeting (freeze, rope). */
-const AIM_BAND = 60;
 
 export function createWorld(config: GameConfig, level: CompiledLevel): RaceWorld {
-  return { config, level, tick: 0, phase: 'lobby', startTick: null, endTick: null, players: [], projectiles: [], traps: [], nextEntityId: 1, events: [] };
+  return { config, level, tick: 0, phase: 'lobby', startTick: null, endTick: null, players: [], projectiles: [], nextEntityId: 1, events: [] };
 }
 
 function freshCombat(helmetCharges: number): CombatState {
   return {
     flapCooldown: 0,
-    flapFrenzy: 0,
     itemCooldown: 0,
     protection: 0,
-    bubble: 0,
     shield: 0,
     helmetCharges,
     knockback: 0,
@@ -167,12 +141,8 @@ function freshCombat(helmetCharges: number): CombatState {
     nitroMultiplier: 1,
     // Only read while the effect is active; finite values so the state survives msgpack/JSON to the client.
     nitroMaxTotal: 1,
-    parachute: 0,
-    parachuteFallSpeed: 0,
     slowed: 0,
     slowMultiplier: 1,
-    vision: 0,
-    reservedAirJumps: 0,
     hitsDealt: 0,
     hitsTaken: 0,
   };
@@ -228,9 +198,8 @@ export function stepWorld(world: RaceWorld, inputs: ReadonlyMap<string, RaceInpu
     const flapPressed = input.flap && !p.prevFlap;
     p.prevFlap = input.flap;
     if (running && p.state.status === 'alive') {
-      if (flapPressed) flap(world, p, world.config.combat.flap.knockbackX, world.config.combat.flap.knockbackY, true, 'flap');
+      if (flapPressed) flap(world, p);
       if (input.item) useItem(world, p, input.item);
-      useReservedAirJump(p, input);
     }
 
     const before = p.state.status;
@@ -246,21 +215,20 @@ export function stepWorld(world: RaceWorld, inputs: ReadonlyMap<string, RaceInpu
 
   if (running && raceElapsedMs(world, t + 1) >= world.config.race.startGhostSeconds * 1000) separateChickens(world);
   updateProjectiles(world, dt);
-  updateTraps(world, dt);
 
   if (running) checkRaceEnd(world, t + 1);
   world.tick = t + 1;
 }
 
 function decayTimers(c: CombatState, dt: number): void {
-  for (const key of ['flapCooldown', 'flapFrenzy', 'itemCooldown', 'protection', 'bubble', 'shield', 'knockback', 'nitro', 'parachute', 'slowed', 'vision'] as const) {
+  for (const key of ['flapCooldown', 'itemCooldown', 'protection', 'shield', 'knockback', 'nitro', 'slowed'] as const) {
     c[key] = Math.max(0, c[key] - dt);
   }
 }
 
 export function modifiers(p: RacePlayer): PlayerModifiers {
   const c = p.combat;
-  if (c.nitro === 0 && c.knockback === 0 && c.parachute === 0 && c.slowed === 0) return NO_MODIFIERS;
+  if (c.nitro === 0 && c.knockback === 0 && c.slowed === 0) return NO_MODIFIERS;
   const base = p.ctx.config.attributes.list.find((a) => a.id === 'speed')!.base;
   // Nitro has its own temporary cap relative to the base chicken, independent of the permanent +35 %.
   let speedMultiplier = c.nitro > 0 ? Math.min(c.nitroMultiplier, (c.nitroMaxTotal * base) / p.ctx.stats.speed) : 1;
@@ -268,7 +236,6 @@ export function modifiers(p: RacePlayer): PlayerModifiers {
   return {
     speedMultiplier,
     controlMultiplier: c.knockback > 0 ? c.knockbackControl : 1,
-    maxFallSpeed: c.parachute > 0 ? c.parachuteFallSpeed : null,
   };
 }
 
@@ -287,26 +254,14 @@ function center(p: RacePlayer): { x: number; y: number } {
   return { x: p.state.x + width / 2, y: p.state.y + height / 2 };
 }
 
-/** Nearest opponent in front of `p` within `range` (horizontal), roughly at the same height. */
-function nearestInFront(world: RaceWorld, p: RacePlayer, range: number): RacePlayer | undefined {
-  const from = center(p);
-  return world.players
-    .filter((t) => t !== p && isTargetable(t))
-    .map((t) => ({ t, dx: (center(t).x - from.x) * p.state.facing, dy: Math.abs(center(t).y - from.y) }))
-    .filter(({ dx, dy }) => dx > 0 && dx <= range && dy <= AIM_BAND)
-    .sort((a, b) => a.dx - b.dx || (a.t.id < b.t.id ? -1 : 1))[0]?.t;
-}
-
-function flap(world: RaceWorld, attacker: RacePlayer, kbX: number, kbY: number, usesCooldown: boolean, source: string): void {
+function flap(world: RaceWorld, attacker: RacePlayer): void {
   const c = attacker.combat;
   const cfg = world.config.combat.flap;
   // Wing power (Flügelstärke): further, harder, and ready again sooner.
   const power = attacker.ctx.stats.wingPower;
   const range = cfg.range * power;
-  if (usesCooldown) {
-    if (c.flapCooldown > 0 && c.flapFrenzy <= 0) return;
-    c.flapCooldown = c.flapFrenzy > 0 ? 0 : cfg.cooldown / power;
-  }
+  if (c.flapCooldown > 0) return;
+  c.flapCooldown = cfg.cooldown / power;
   world.events.push({ type: 'flap', id: attacker.id, range });
   const body = colliderRect(attacker.state, attacker.ctx);
   const facing = attacker.state.facing;
@@ -321,32 +276,51 @@ function flap(world: RaceWorld, attacker: RacePlayer, kbX: number, kbY: number, 
     .filter((t) => t !== attacker && isTargetable(t) && overlaps(reach, colliderRect(t.state, t.ctx)))
     .sort((a, b) => Math.abs(center(a).x - from) - Math.abs(center(b).x - from) || (a.id < b.id ? -1 : 1))
     .slice(0, cfg.maxTargets);
-  for (const target of targets) applyHit(world, attacker, target, knockback(facing * kbX * power, kbY * power), source);
+  for (const target of targets) applyHit(world, attacker, target, knockback(target, cfg.knockbackX * power, cfg.knockbackY * power), 'flap');
 }
 
-function knockback(vx: number, vy: number, control = KNOCKBACK_CONTROL, duration = KNOCKBACK_SECONDS): HitEffect {
-  return { kind: 'knockback', vx, vy, control, duration };
+/**
+ * A hit always throws the victim back against its own running direction (facing when standing), whichever side the
+ * attack came from: a hit from behind must cost time, not push the victim ahead.
+ */
+function knockback(target: RacePlayer, x: number, y: number): HitEffect {
+  const dir = -(Math.sign(target.state.vx) || target.state.facing);
+  return { kind: 'knockback', vx: dir * x, vy: y, control: KNOCKBACK_CONTROL, duration: KNOCKBACK_SECONDS };
 }
 
 function useItem(world: RaceWorld, p: RacePlayer, itemId: string): void {
   const c = p.combat;
   const item = world.config.specialItems.find((s) => s.id === itemId);
   if (!item || (p.inventory[itemId] ?? 0) <= 0 || c.itemCooldown > 0) return;
-  if (!applyItemEffect(world, p, item.effect)) return;
+  if (!applyItemEffect(world, p, itemId, item.effect)) return;
   p.inventory[itemId] = p.inventory[itemId]! - 1;
   c.itemCooldown = world.config.combat.itemCooldown;
   world.events.push({ type: 'item', id: p.id, item: itemId });
 }
 
 /** Returns false if the item cannot be used right now (it is then not consumed). */
-function applyItemEffect(world: RaceWorld, p: RacePlayer, effect: SpecialEffect): boolean {
+function applyItemEffect(world: RaceWorld, p: RacePlayer, itemId: string, effect: SpecialEffect): boolean {
   const c = p.combat;
-  const ctr = center(p);
-  const facing = p.state.facing;
   switch (effect.type) {
-    case 'flap_frenzy':
-      p.combat.flapFrenzy = effect.duration;
-      p.combat.flapCooldown = 0;
+    case 'throw': {
+      const ctr = center(p);
+      const facing = p.state.facing;
+      const { speed, range } = world.config.combat.projectile;
+      world.projectiles.push({
+        id: world.nextEntityId++,
+        owner: p.id,
+        item: itemId,
+        x: ctr.x + facing * (p.ctx.config.physics.collider.width / 2 + 2),
+        y: ctr.y - 4,
+        vx: facing * speed,
+        traveled: 0,
+        range,
+        onHit: effect.onHit,
+      });
+      return true;
+    }
+    case 'shield':
+      c.shield = effect.duration;
       return true;
     case 'speed_boost':
       // Same-kind effects refresh instead of stacking.
@@ -354,90 +328,18 @@ function applyItemEffect(world: RaceWorld, p: RacePlayer, effect: SpecialEffect)
       c.nitroMultiplier = effect.multiplier;
       c.nitroMaxTotal = effect.maxTotalMultiplier;
       return true;
-    case 'protection_bubble':
-      c.bubble = effect.duration;
-      return true;
-    case 'shield':
-      c.shield = effect.duration;
-      return true;
-    case 'extra_air_jump':
-      if (c.reservedAirJumps >= effect.maxReserved) return false;
-      c.reservedAirJumps++;
-      return true;
-    case 'parachute':
-      c.parachute = effect.duration;
-      c.parachuteFallSpeed = effect.maxFallSpeed;
-      return true;
-    case 'projectile':
-      world.projectiles.push({
-        id: world.nextEntityId++,
-        owner: p.id,
-        x: ctr.x + facing * (p.ctx.config.physics.collider.width / 2 + 2),
-        y: ctr.y - 4,
-        vx: facing * effect.speed,
-        traveled: 0,
-        range: effect.range,
-        knockbackX: effect.knockbackX,
-        knockbackY: effect.knockbackY,
-      });
-      return true;
-    case 'trap': {
-      if (!p.state.grounded) return false;
-      const x = ctr.x - facing * 30;
-      const y = p.state.y + p.ctx.config.physics.collider.height - TRAP_SIZE.h;
-      const lvl = world.level.level;
-      const nearSpawn = Math.hypot(x - lvl.spawn.x, y - lvl.spawn.y) < TRAP_FORBIDDEN_RADIUS;
-      const f = lvl.finish;
-      const nearFinish = x > f.x - TRAP_FORBIDDEN_RADIUS && x < f.x + f.w + TRAP_FORBIDDEN_RADIUS;
-      if (nearSpawn || nearFinish) return false;
-      world.traps.push({ id: world.nextEntityId++, owner: p.id, x, y, ttl: effect.lifetime, slipDuration: effect.slipDuration });
-      return true;
-    }
-    case 'area_knockback':
-      for (const t of world.players) {
-        if (t === p || !isTargetable(t)) continue;
-        const dx = center(t).x - ctr.x;
-        if (Math.hypot(dx, center(t).y - ctr.y) > effect.radius) continue;
-        applyHit(world, p, t, knockback((Math.sign(dx) || facing) * effect.knockbackX, effect.knockbackY), 'bomb');
-      }
-      return true;
-    case 'slow': {
-      const t = nearestInFront(world, p, effect.range);
-      if (t) applyHit(world, p, t, { kind: 'slow', duration: effect.duration, multiplier: effect.speedMultiplier }, 'freeze');
-      return true;
-    }
-    case 'vision':
-      for (const t of world.players) {
-        if (t !== p && isTargetable(t) && Math.hypot(center(t).x - ctr.x, center(t).y - ctr.y) <= effect.range) {
-          applyHit(world, p, t, { kind: 'vision', duration: effect.duration }, 'feathers');
-        }
-      }
-      return true;
-    case 'power_flap':
-      flap(world, p, effect.knockbackX, effect.knockbackY, false, 'power_flap');
-      return true;
-    case 'pull': {
-      const t = nearestInFront(world, p, effect.range);
-      // Pulled back towards the user for a moment, barely able to steer.
-      if (t) applyHit(world, p, t, knockback(-facing * effect.pullSpeed, 60, 0.1, effect.duration), 'rope');
+    case 'air_jump': {
+      // A full jump right now, from the ground or in mid-air. Not cut short when the jump key is not held.
+      const s = p.state;
+      const phys = p.ctx.config.physics;
+      s.vy = -jumpVelocity(phys.gravity, p.ctx.stats.jumpHeight, 1 / phys.tickRate);
+      s.grounded = false;
+      s.groundPlatform = null;
+      s.coyoteTimer = 0;
+      s.jumpRising = false;
       return true;
     }
   }
-}
-
-/** Angel feather: a fresh jump press in the air spends the reserved extra jump once the normal ones are used. */
-function useReservedAirJump(p: RacePlayer, input: RaceInput): void {
-  const s = p.state;
-  const c = p.combat;
-  const pressed = input.jump && !s.jumpHeld;
-  if (!pressed || c.reservedAirJumps === 0 || s.grounded || s.coyoteTimer > 0 || s.airJumpsUsed < p.ctx.stats.airJumps) return;
-  const phys = p.ctx.config.physics;
-  s.vy = -jumpVelocity(phys.gravity, p.ctx.stats.jumpHeight, 1 / phys.tickRate);
-  s.jumpRising = true;
-  s.jumpBufferTimer = 0;
-  // Mark the press as consumed so stepPlayer does not treat it as another jump edge.
-  s.jumpHeld = true;
-  c.reservedAirJumps--;
 }
 
 /** Resolves an opponent hit. Defensive effects always win over the attack. */
@@ -447,7 +349,6 @@ function applyHit(world: RaceWorld, attacker: RacePlayer, target: RacePlayer, ef
     world.events.push({ type: 'blocked', by: attacker.id, target: target.id, source, with: w });
     return false;
   };
-  if (c.bubble > 0) return blocked('bubble');
   if (c.protection > 0) return blocked('protection');
   if (c.shield > 0) {
     c.shield = 0;
@@ -469,11 +370,9 @@ function applyHit(world: RaceWorld, attacker: RacePlayer, target: RacePlayer, ef
     c.knockback = effect.duration;
     c.knockbackControl = effect.control;
     c.protection = world.config.combat.knockbackProtection;
-  } else if (effect.kind === 'slow') {
+  } else {
     c.slowed = effect.duration;
     c.slowMultiplier = effect.multiplier;
-  } else {
-    c.vision = effect.duration;
   }
   c.hitsTaken++;
   attacker.combat.hitsDealt++;
@@ -512,26 +411,8 @@ function updateProjectiles(world: RaceWorld, dt: number): void {
     for (const target of world.players) {
       if (target.id === pr.owner || !isTargetable(target)) continue;
       if (overlaps(box, colliderRect(target.state, target.ctx))) {
-        applyHit(world, owner, target, knockback(Math.sign(pr.vx) * pr.knockbackX, pr.knockbackY), 'egg');
-        return false;
-      }
-    }
-    return true;
-  });
-}
-
-function updateTraps(world: RaceWorld, dt: number): void {
-  world.traps = world.traps.filter((trap) => {
-    trap.ttl -= dt;
-    if (trap.ttl <= 0) return false;
-    const box: Rect = { x: trap.x - TRAP_SIZE.w / 2, y: trap.y, w: TRAP_SIZE.w, h: TRAP_SIZE.h };
-    const owner = world.players.find((p) => p.id === trap.owner)!;
-    for (const victim of world.players) {
-      if (victim.id === trap.owner || !isTargetable(victim) || !victim.state.grounded) continue;
-      if (overlaps(box, colliderRect(victim.state, victim.ctx))) {
-        // Slides on in its running direction, almost without control.
-        const dir = Math.sign(victim.state.vx) || victim.state.facing;
-        applyHit(world, owner, victim, knockback(dir * Math.max(220, Math.abs(victim.state.vx)), 80, 0.05, trap.slipDuration), 'banana');
+        const hit = pr.onHit;
+        applyHit(world, owner, target, hit.kind === 'knockback' ? knockback(target, hit.x, hit.y) : { kind: 'slow', duration: hit.duration, multiplier: hit.multiplier }, pr.item);
         return false;
       }
     }

@@ -20,7 +20,7 @@ export function buildFinale(b: LevelBuilder, x0 = 0): number {
     .object('stall_haybale', x(12), F)
     .object('stall_crate', x(16), F)
     .object('stall_haybale', x(16), F - 2)
-    .spikes(x(21), F, 2)
+    .spikes(x(22), F, 2)
     .checkpoint(x(24), F - 14, F, F);
   nest(b, x(5), F);
   hay(b, x(14), F);

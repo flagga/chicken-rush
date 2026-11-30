@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Event;
+use App\Models\Player;
 use App\Models\Race;
 use App\Models\RaceResult;
 use App\Services\CoinLedger;
@@ -61,12 +62,46 @@ class AdminExtrasTest extends GameTestCase
         $this->as($this->tokens[0])->putJson('/api/equipment/legs', ['itemId' => 'turbo_shoes'])->assertOk();
         $this->as($this->tokens[0])->postJson('/api/shop/buy', ['itemId' => 'egg', 'quantity' => 2, 'key' => (string) Str::uuid()])->assertOk();
         $this->as($this->tokens[0])->postJson('/api/training/jump/upgrade', ['key' => (string) Str::uuid()])->assertOk();
-        $this->assertSame(2000 - 900 - 500 - 40, $p->refresh()->coins_cached);
+        $this->assertSame(2000 - 900 - 200 - 40, $p->refresh()->coins_cached);
 
         $this->admin('GET', "/api/admin/players/{$p->id}")->assertOk()->assertJsonPath('training.jump', 1)->assertJsonPath('equipment.legs', 'turbo_shoes');
         $this->admin('POST', "/api/admin/players/{$p->id}/reset-build")->assertOk();
         $this->assertSame(2000, $p->refresh()->coins_cached);
         $this->admin('GET', "/api/admin/players/{$p->id}")->assertJsonPath('training.jump', 0)->assertJsonPath('inventory', []);
+    }
+
+    public function test_players_in_a_race_cannot_be_deleted_and_unknown_results_do_not_block(): void
+    {
+        $guest = Player::create(['event_id' => $this->event()->id, 'name' => 'Gast', 'normalized_name' => 'gast']);
+        $this->admin('POST', '/api/admin/fun-race/open')->assertOk();
+        $this->as($this->loginAs($guest))->postJson('/api/fun-race', ['join' => true])->assertOk();
+        $this->as($this->tokens[0])->postJson('/api/fun-race', ['join' => true])->assertOk();
+        $this->admin('DELETE', "/api/admin/players/{$guest->id}")->assertStatus(409);
+        $this->admin('POST', "/api/admin/players/{$guest->id}/reset-build")->assertStatus(409);
+        Http::fake(['*/internal/races*' => Http::response(['created' => true])]);
+        $this->admin('POST', '/api/admin/fun-race/start')->assertOk();
+        $race = Race::query()->where('kind', Race::FUN)->firstOrFail();
+        $standings = [
+            ['id' => 'p999', 'rank' => 1, 'status' => 'finished', 'finishMs' => 1000, 'checkpoint' => 1, 'progress' => 1, 'deaths' => 0, 'hitsDealt' => 0, 'hitsTaken' => 0],
+            ['id' => "p{$this->players[0]->id}", 'rank' => 2, 'status' => 'finished', 'finishMs' => 2000, 'checkpoint' => 1, 'progress' => 1, 'deaths' => 0, 'hitsDealt' => 0, 'hitsTaken' => 0],
+        ];
+        $this->flushHeaders();
+        $this->withHeader('Authorization', 'Bearer test-secret')->postJson("/api/internal/races/{$race->gameId()}/results", ['standings' => $standings])->assertOk();
+        $this->assertSame(Race::FINISHED, $race->refresh()->status);
+        $this->assertSame(1, RaceResult::query()->where('race_id', $race->id)->count());
+    }
+
+    public function test_fun_and_event_races_never_overlap(): void
+    {
+        $this->admin('POST', '/api/admin/event/open-lobby')->assertOk();
+        $this->admin('POST', '/api/admin/fun-race/open')->assertOk();
+        $this->as($this->tokens[0])->postJson('/api/fun-race', ['join' => true])->assertOk();
+        $this->as($this->tokens[1])->putJson('/api/lobby/ready', ['ready' => true])->assertOk();
+        Http::fake(['*/internal/races*' => Http::response(['created' => true])]);
+        // Starting the event race closes the open sign-up …
+        $this->admin('POST', '/api/admin/race/start')->assertOk()->assertJsonPath('fun', null);
+        // … and no fun race can open or start while it runs.
+        $this->admin('POST', '/api/admin/fun-race/open')->assertStatus(409);
     }
 
     public function test_fun_race_signup_start_and_results_do_not_touch_the_event(): void

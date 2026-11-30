@@ -5,7 +5,7 @@
  *   node scripts/assets/copy-audio.ts           → copy
  *   node scripts/assets/copy-audio.ts --check   → only check that all files are delivered
  */
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { MUSIC, SFX } from '../../apps/web/src/audio-files.ts';
 
 const src = new URL('../../assets/audio/', import.meta.url);
@@ -20,5 +20,9 @@ if (missing.length) {
 if (!check) {
   for (const dir of ['sfx/', 'music/']) mkdirSync(new URL(dir, out), { recursive: true });
   for (const f of files) copyFileSync(new URL(f, src), new URL(f, out));
+  // Drop copies of sounds the game no longer plays.
+  for (const dir of ['sfx/', 'music/']) {
+    for (const name of readdirSync(new URL(dir, out))) if (!files.includes(dir + name)) rmSync(new URL(dir + name, out));
+  }
 }
 console.log(`audio ok: ${SFX.length} effects, ${MUSIC.length} music tracks${check ? '' : ' → apps/web/public/audio'}`);

@@ -19,7 +19,7 @@ export function buildBuero(b: LevelBuilder, x0 = 0): number {
   plantsAround(b, x(7), F, 160);
 
   // B — up a coffee mug onto the first workstation (office sign on the desk leg), down past spilled thumbtacks.
-  b.object('buero_mug', x(24), F).floor(x(26), 24, F).spikes(x(37), F, 2);
+  b.object('buero_mug', x(24), F).floor(x(26), 24, F).spikes(x(39), F, 2);
   workstation(b, x(27), F).deco('buero_deco_office_sign', x(27), F, { flipX: true, dx: -40, dy: -70 });
 
   // C — a conveyor that helps (to learn the mechanic) under two shelf boards, then the keyboard with a pencil cup

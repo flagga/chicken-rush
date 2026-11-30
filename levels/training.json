@@ -212,7 +212,7 @@
     },
     {
       "kind": "label",
-      "label": "Dummy: F = Flügel, 1–9 = Items",
+      "label": "Dummy: F = Flügel, 1–5 = Items",
       "x": 544,
       "y": 872,
       "w": 270,

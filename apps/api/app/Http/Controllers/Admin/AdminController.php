@@ -23,6 +23,9 @@ use Illuminate\Support\Facades\DB;
 
 class AdminController
 {
+    /** Levels a fun race can run on (levels/*.json the game server knows). */
+    private const FUN_LEVELS = ['track', 'buero', 'stall', 'aquarium', 'weltall', 'freistadt', 'comic', 'finale', 'training'];
+
     public function __construct(private readonly EventSetup $events, private readonly QuizService $quiz, private readonly RaceService $races, private readonly ShopService $shop) {}
 
     public function login(Request $request): JsonResponse
@@ -128,7 +131,7 @@ class AdminController
     /** Fun race: open the sign-up (with a level), start it, or close/stop it. */
     public function funRace(Request $request, string $action): JsonResponse
     {
-        $d = $request->validate(['levelId' => ['nullable', 'string', 'regex:/^[a-z0-9-]+$/', 'max:64']]);
+        $d = $request->validate(['levelId' => ['nullable', 'string', 'in:'.implode(',', self::FUN_LEVELS)]]);
         match ($action) {
             'open' => $this->races->openFun($d['levelId'] ?? config('chicken.race_level')),
             'start' => $this->races->startFun(),
@@ -172,6 +175,9 @@ class AdminController
     public function resetBuild(int $player): JsonResponse
     {
         $model = $this->events->current()->players()->findOrFail($player);
+        if ($this->races->inActiveRace($model)) {
+            throw new GameConflict('Der Teilnehmer ist gerade in einem Rennen.');
+        }
         $refund = $this->shop->resetBuild($model);
         AuditLog::record('admin', 'player_reset_build', "player:{$player}", ['refund' => $refund]);
 
@@ -287,6 +293,9 @@ class AdminController
         $model = $event->players()->findOrFail($player);
         if ($model->eligible || $model->questionnaire_submitted_at !== null) {
             throw new GameConflict('Teilnehmer mit abgegebenem Fragebogen können nicht gelöscht werden.');
+        }
+        if ($this->races->inActiveRace($model)) {
+            throw new GameConflict('Der Teilnehmer ist gerade in einem Rennen.');
         }
         $model->delete();
         AuditLog::record('admin', 'player_delete', "player:{$player}");
