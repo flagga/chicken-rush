@@ -287,9 +287,24 @@ Einzelne PNGs oder kurze Sprite-Sheets (gleich große Frames nebeneinander, Fram
 
 `fx_dust` (Landung/Absprung), `fx_sparkle`, `fx_star`, `fx_egg` (Wurf-Ei, ca. 16 px), `fx_egg_splat`, `fx_banana_peel` (am Boden, ca. 24 × 10 px), `fx_bubble` (Schutzblase um das Huhn, ca. 90 px), `fx_shield`, `fx_freeze`, `fx_feather` (Federsturm, einzelne Federn), `fx_nitro_flame`, `fx_explosion` (Gackerbombe), `fx_parachute` (über dem Huhn), `fx_rope`, `fx_speedlines`.
 
+Die 15 Einzelbilder liegen in `apps/web/public/art/fx/`. Ihre PNG-Auflösung ist doppelt so groß wie die vorgesehene Darstellungsgröße. `fx_rope.png` ist horizontal kachelbar. Schutzblase, Schild und Frost-Aura werden über dem Huhn gezeichnet und haben eine transparente Mitte.
+
 ### 6.6 UI
 
 Coin-Icon (`ui_coin.png`, 64 px), Buttons und Panels als 9-Slice-PNGs (Ecken unverzerrbar, Ränder kachelbar, Ränder in px angeben), Ausdauerbalken (Rahmen + Füllung), Platzierungs-Badge, Countdown-Ziffern 3-2-1 und „LOS!“ als Grafik, Siegerpodest, Rahmen für die Sammelkarte (M8).
+
+Die PNGs liegen in `apps/web/public/art/ui/`. Die folgenden Maße sind PNG-Pixel.
+
+| Dateien | Exportmaß | Verwendung |
+|---|---:|---|
+| `ui_coin.png` | 64 × 64 | Coin-Icon |
+| `ui_button.png`, `ui_button_pressed.png` | je 128 × 56 | 9-Slice mit 18 px Rand an allen Seiten |
+| `ui_panel.png` | 128 × 96 | 9-Slice mit 20 px Rand an allen Seiten |
+| `ui_stamina_frame.png`, `ui_stamina_fill.png` | 256 × 32, 240 × 16 | Füllung bei (8, 8) hinter dem Rahmen platzieren und in der Breite beschneiden |
+| `ui_place_badge.png` | 128 × 96 | Platzierungszahl mittig darüber setzen |
+| `ui_countdown_3.png`, `ui_countdown_2.png`, `ui_countdown_1.png`, `ui_countdown_go.png` | je 192 × 192 für Ziffern, 384 × 192 für „LOS!“ | Countdown in der Rennanzeige |
+| `ui_podium.png` | 512 × 256 | Figuren auf den drei Stufen platzieren, Platz 1 in der Mitte |
+| `ui_card_frame.png` | 360 × 504 | Vordergrundrahmen mit transparenter Öffnung für das Kartenmotiv |
 
 ## 7. Arbeitsablauf bei Lieferung
 

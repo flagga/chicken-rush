@@ -12,6 +12,7 @@ import { ART_SCALE, BACKGROUND_LAYERS, COMMON_ART, TILE, WORLD_PIECES, type Haza
 const MANIFEST = 'level-art';
 const key = (folder: string) => `level:${folder}`;
 const bgKey = (folder: string, layer: string) => `level:${folder}:bg:${layer}`;
+const transitionKey = (name: string) => `level:${name}`;
 
 export const LEVEL_COLORS = {
   ground: 0x8d6e63,
@@ -27,7 +28,7 @@ export const LEVEL_COLORS = {
   checkpointDone: 0x66bb6a,
 };
 
-const DEPTH = { bgFar: -30, bgMid: -29, bgNear: -28, haze: -27, decoBack: -5, terrain: 0, overlay: 1, dynamic: 2, checkpoint: 3, decoFront: 7 };
+const DEPTH = { bgFar: -30, bgMid: -29, bgNear: -28, transition: -27.5, haze: -27, decoBack: -5, terrain: 0, overlay: 1, dynamic: 2, checkpoint: 3, decoFront: 7 };
 /** Horizontal scroll factor and how strongly a layer follows the floor line vertically (1 = fixed to the world). */
 const PARALLAX: Record<string, { x: number; y: number }> = { far: { x: 0.08, y: 0 }, mid: { x: 0.25, y: 0.55 }, near: { x: 0.5, y: 0.85 } };
 /**
@@ -35,6 +36,11 @@ const PARALLAX: Record<string, { x: number; y: number }> = { far: { x: 0.08, y: 
  * because a night sky must stay dark.
  */
 const HAZE: Record<string, { color: number; alpha: number }> = { default: { color: 0xfff8f0, alpha: 0.28 }, aquarium: { color: 0xe0f7fa, alpha: 0.2 }, weltall: { color: 0x1a1030, alpha: 0.15 } };
+/**
+ * Transition art between two worlds drifts past at this fraction of the camera speed; it covers the screen while the
+ * camera is within ±(screen/2)/factor of the boundary and fades out beyond.
+ */
+const TRANSITION_PARALLAX = 0.3;
 /** Distance over which the backgrounds of neighbouring regions cross-fade (world px). */
 const FADE = 640;
 
@@ -44,6 +50,7 @@ export function preloadLevelArt(scene: Phaser.Scene): void {
     for (const [folder, f] of Object.entries(m.folders)) {
       if (f.frames.length && !scene.textures.exists(key(folder))) scene.load.atlas(key(folder), `/art/level/${folder}.png`, `/art/level/${folder}.json`);
       for (const layer of f.backgrounds) if (!scene.textures.exists(bgKey(folder, layer))) scene.load.image(bgKey(folder, layer), `/art/level/${folder}_bg_${layer}.png`);
+      for (const name of f.transitions) if (!scene.textures.exists(transitionKey(name))) scene.load.image(transitionKey(name), `/art/level/${name}.png`);
     }
   };
   if (scene.cache.json.exists(MANIFEST)) return queue(scene.cache.json.get(MANIFEST) as LevelArtManifest);
@@ -75,6 +82,7 @@ export class LevelView {
   private readonly placeholderMovers: Array<MovingPlatform | Hazard> = [];
   private readonly checkpointFlags: Array<{ idle: Phaser.GameObjects.Image; active: Phaser.GameObjects.Image }> = [];
   private readonly backgrounds: Array<{ x: number; w: number; horizon: number; haze: Phaser.GameObjects.Rectangle; layers: Array<{ sprite: Phaser.GameObjects.TileSprite; layer: string }> }> = [];
+  private readonly transitions: Array<{ boundary: number; image: Phaser.GameObjects.Image }> = [];
   private reached = -1;
 
   constructor(
@@ -144,6 +152,17 @@ export class LevelView {
       const h = HAZE[r.world] ?? HAZE.default!;
       const haze = this.scene.add.rectangle(0, 0, width, height, h.color, h.alpha).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.haze);
       this.backgrounds.push({ x: r.x, w: r.w, horizon: r.horizon ?? this.level.bounds.height, haze, layers });
+    }
+    // Transition art where one world's region ends and the next begins (left half old world, right half new).
+    const regions = [...this.level.regions].sort((a, b) => a.x - b.x);
+    for (let i = 0; i + 1 < regions.length; i++) {
+      const a = regions[i]!;
+      const b = regions[i + 1]!;
+      const name = `transition_${a.world}_${b.world}`;
+      if (a.world === b.world || !this.scene.textures.exists(transitionKey(name))) continue;
+      const image = this.scene.add.image(0, 0, transitionKey(name)).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH.transition);
+      image.setDisplaySize((image.width / image.height) * height, height);
+      this.transitions.push({ boundary: (a.x + a.w + b.x) / 2, image });
     }
   }
 
@@ -413,9 +432,16 @@ export class LevelView {
   }
 
   private updateBackgrounds(): void {
-    if (!this.backgrounds.length) return;
     const cam = this.scene.cameras.main;
     const cx = cam.scrollX + cam.width / 2;
+    for (const t of this.transitions) {
+      // Screen offset of the art's centre: positive while the boundary is still ahead (the old world's half shows).
+      const offset = (t.boundary - cx) * TRANSITION_PARALLAX;
+      const slack = (t.image.displayWidth - cam.width) / 2;
+      const alpha = Phaser.Math.Clamp(1 - (Math.abs(offset) - slack) / (cam.width / 2), 0, 1);
+      t.image.setVisible(alpha > 0).setAlpha(alpha).setX(cam.width / 2 + offset);
+    }
+    if (!this.backgrounds.length) return;
     for (const b of this.backgrounds) {
       const dist = cx < b.x ? b.x - cx : cx > b.x + b.w ? cx - b.x - b.w : 0;
       const alpha = Phaser.Math.Clamp(1 - dist / FADE, 0, 1);
