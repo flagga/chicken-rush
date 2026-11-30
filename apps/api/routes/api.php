@@ -48,6 +48,7 @@ Route::prefix('admin')->group(function () {
     Route::post('/logout', [AdminController::class, 'logout']);
     Route::middleware('admin')->group(function () {
         Route::get('/overview', [AdminController::class, 'overview']);
+        Route::get('/backup', [AdminController::class, 'backup']);
         Route::put('/schedule', [AdminController::class, 'schedule']);
         Route::post('/event/{action}', [AdminController::class, 'transition'])->whereIn('action', ['open', 'start-quiz', 'open-lobby', 'pause', 'resume']);
         Route::post('/race/{action}', [AdminController::class, 'race'])->whereIn('action', ['start', 'abort', 'restart', 'back-to-lobby', 'publish']);

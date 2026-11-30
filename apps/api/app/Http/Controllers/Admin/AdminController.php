@@ -20,6 +20,7 @@ use App\Services\ShopService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AdminController
 {
@@ -52,6 +53,19 @@ class AdminController
         }
 
         return response()->json(['ok' => true])->withCookie(SessionTokens::forget(SessionTokens::ADMIN_COOKIE));
+    }
+
+    /**
+     * A consistent copy of the whole database (VACUUM INTO, safe while players keep playing) as a download, for the
+     * backups before the event, after the quiz and after the race (docs/DEPLOYMENT_MITTWALD.md).
+     */
+    public function backup(): BinaryFileResponse
+    {
+        $file = storage_path('app/backup-'.now()->format('Ymd-His').'-'.bin2hex(random_bytes(4)).'.sqlite');
+        DB::statement('VACUUM INTO ?', [$file]);
+        AuditLog::record('admin', 'backup');
+
+        return response()->download($file, 'chicken-rush-'.now()->format('Y-m-d-Hi').'.sqlite')->deleteFileAfterSend();
     }
 
     public function overview(): JsonResponse

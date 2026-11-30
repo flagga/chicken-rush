@@ -1,68 +1,113 @@
 # Deployment auf mittwald
 
-Ein einziges Image (`infra/docker/app.Dockerfile`, Target `prod`) enthält SPA, Laravel (FrankenPHP) und den Game-Server (Node). Es lauscht auf **Port 8080, nur HTTP**. TLS beendet der mittwald-Ingress. Die Daten (SQLite, generierte Secrets) liegen im Volume `/var/lib/chicken-rush`.
+Ein einziges Image (`infra/docker/app.Dockerfile`, Target `prod`) enthält SPA, Laravel (FrankenPHP) und den Game-Server (Node). Es lauscht auf **Port 8080, nur HTTP**; TLS beendet der mittwald-Ingress. Alle Daten (SQLite-Datenbank, generierte Secrets) liegen im Volume `/var/lib/chicken-rush`.
 
 | Pfad | Ziel im Container |
 |---|---|
-| `/` | SPA |
+| `/` | SPA (Stall, Orte, Rennen) |
 | `/api/*`, `/up` | Laravel |
-| `/game/*` | Colyseus (HTTP-Matchmaking + WebSocket) |
+| `/game/*` | Colyseus (HTTP-Matchmaking und WebSocket) |
 
-## 1. Image bauen und veröffentlichen (GitHub Container Registry)
+Image: **`ghcr.io/flagga/chicken-rush:<commit>`** (Repo: github.com/flagga/chicken-rush).
 
-mittwald-Container laufen auf `linux/amd64`; das Skript baut dafür (auf Apple Silicon per Emulation) und pusht nach `ghcr.io`.
+**Lokal geprüft (2026-11-30):**
+- Das `linux/amd64`-Image baut und startet unter Emulation mit leerem Volume sauber.
+- Die Datenbank wird angelegt, Secrets werden erzeugt, das Event steht auf „Vorbereitung“.
+- Alle Grafiken werden ausgeliefert, und Dev-Tickets sind aus.
 
-Einmalig:
+## Voraussetzungen
 
-1. Auf GitHub ein Token anlegen: *Settings → Developer settings → Personal access tokens (classic)*, Scope **`write:packages`**.
-2. Anmelden (das Token wird als Passwort abgefragt, nicht in die Shell-History tippen):
-   ```sh
-   docker login ghcr.io -u <github-user>
-   ```
+- mittwald-Projekt mit Container-Hosting und die mittwald-CLI `mw` (angemeldet mit `mw login token`).
+- Eine Domain oder Subdomain im Projekt.
+- Docker Desktop mit `buildx`. Auf Apple Silicon baut es per Emulation, das dauert ein paar Minuten.
+- Ein GitHub-Token (classic) mit Scope **`write:packages`** für den Push nach `ghcr.io`.
 
-Veröffentlichen (Tag = aktueller Commit):
+## 1. Image veröffentlichen
+
+Einmalig anmelden. Das Token wird als Passwort abgefragt, also nicht in die Shell-History tippen:
 
 ```sh
-scripts/publish-image.sh <github-user-oder-org>
+docker login ghcr.io -u flagga
 ```
 
-Nach dem **ersten** Push ist das Paket privat. Öffentlich stellen: GitHub → Profil/Org → *Packages* → `chicken-rush` → *Package settings* → *Change visibility* → **Public**. Danach kann mittwald ohne Zugangsdaten ziehen.
+Veröffentlichen. Das Skript bricht ab, wenn es nicht committete Änderungen gibt; der Tag ist der aktuelle Commit:
 
-> Das Image enthält den kompletten Programmcode, Level und Spielkonfiguration, aber keine Secrets, keine Teilnehmerdaten und nicht die Spezifikationen aus `docs/`. Öffentlich heißt: jeder kann es herunterladen und den Code lesen.
+```sh
+scripts/publish-image.sh flagga
+```
+
+Nach dem **ersten** Push ist das Paket privat. Öffentlich stellen: GitHub → *Packages* → `chicken-rush` → *Package settings* → *Change visibility* → **Public**. Danach zieht mittwald es ohne Zugangsdaten.
+
+> Öffentlich heißt: Jeder kann das Image laden und den Programmcode, die Level und die Spielkonfiguration lesen. Secrets, Teilnehmerdaten und `docs/` sind nicht enthalten.
 
 ## 2. Stack anlegen
 
 ```sh
 cd deploy/mittwald
-IMAGE=ghcr.io/<github-user>/chicken-rush:<version> APP_URL=https://<domain> ADMIN_PASSWORD='<langes-passwort>' mw stack deploy
+cp .env.example .env      # ausfüllen: IMAGE, APP_URL, ADMIN_PASSWORD; ALLOW_DEV_TICKETS bleibt 0
+mw stack deploy
 ```
 
-Danach die Domain auf den Container-Port legen (Container-ID aus `mw container list`):
+`mw stack deploy` liest `docker-compose.yml` und `.env` aus diesem Ordner. Die `.env` ist per `.gitignore` von Git ausgeschlossen.
+
+Danach die Domain auf den Container legen. Die Container-ID liefert `mw container list`:
 
 ```sh
 mw domain virtualhost create --hostname <domain> --path-to-container /:<container-id>:8080/tcp
 ```
 
-Ressourcen: 2 vCPU / 2 GB sind ein Startwert für ~25 Spieler, kein gemessener Wert (Lasttest in M9).
+**Ressourcen:** 2 vCPU und 2 GB sind ein Startwert für etwa 25 Spieler, kein gemessener Wert. Lokal braucht der Container im Leerlauf deutlich weniger.
 
 ## 3. Prüfen
 
-`https://<domain>/` öffnen. Die Statusseite zeigt SPA, API, Game-Server und den **WebSocket-Handshake**.
+1. `https://<domain>/dev/status` öffnen. Die Statusseite prüft SPA, API, Game-Server und den **WebSocket-Handshake**.
+2. Steht beim Game-Server ein ✅ mit Roundtrip-Zeit, funktioniert das Rennen.
 
-> **Wichtig:** Ob der mittwald-Ingress WebSocket-Upgrades durchlässt, ist in der mittwald-Dokumentation nicht beschrieben. Das Rennen braucht WebSockets. Die Statusseite ist genau dafür da: Steht dort beim Game-Server ein ✅ mit Roundtrip-Zeit, funktioniert es. Sonst bei mittwald nachfragen, bevor weiter Zeit in das Multiplayer-Rennen fließt.
+> **Wichtig:** Ob der mittwald-Ingress WebSocket-Upgrades durchlässt, ist in der mittwald-Doku weiterhin nicht beschrieben. Das Rennen braucht WebSockets. Kommt auf der Statusseite kein ✅, bei mittwald nachfragen, bevor das Event darauf geplant wird.
 
-## Multiplayer-Test mit Kollegen (M2)
+3. `https://<domain>/admin` mit dem `ADMIN_PASSWORD` öffnen.
 
-Für einen ersten echten Test `ALLOW_DEV_TICKETS=1` setzen (`IMAGE=… APP_URL=… ALLOW_DEV_TICKETS=1 mw stack deploy`). Dann kann jeder mit der URL unter `/dev/race` beitreten; einer wählt „Admin“ und startet. **Danach wieder auf `0` setzen** – für das echte Event stellt Laravel die Tickets aus (M6).
+## 4. Event vorbereiten (im Adminbereich)
 
-## Secrets
+1. **Teilnehmer importieren:** die echten Namen, einer pro Zeile.
+2. **Fragen prüfen und anpassen:** Das muss vor dem Öffnen passieren. Danach keine stillen Änderungen mehr.
+3. **Zeitplan setzen:** Gackerrunden und geplanter Rennstart.
+4. **Event öffnen:** Ab jetzt können sich alle über ihr Ei anmelden.
+5. **Probelauf mit ein paar Kollegen:** im Adminbereich ein Spaßrennen öffnen und starten; zählt nicht für das Event. Prüfen, ob alle laufen, Treffer sehen und ins Ziel kommen.
 
-`APP_KEY` und `GAME_SERVICE_SECRET` können als Umgebungsvariablen gesetzt werden. Fehlen sie, erzeugt der Container sie beim ersten Start und speichert sie im Volume (`app_key`, `game_service_secret`, Rechte 600). Wer das Volume löscht, verliert damit auch Sessions.
+Keine Testhühner auf der echten Instanz anlegen. Falls doch nötig: im Adminbereich wieder löschen, bevor das Event geöffnet wird.
+
+## 5. Am Eventtag
+
+- **Backup:** Im Adminbereich lädt „💾 Datenbank-Backup herunterladen“ eine konsistente Kopie, auch während gespielt wird. Mindestens drei Zeitpunkte:
+  - vor dem Öffnen des Events,
+  - nach der letzten Gackerrunde,
+  - direkt nach dem großen Lauf.
+- **Keine Deployments während des Events.** Ein neuer Container beendet laufende Rennen.
+- **Logs:** `mw container logs <container-id> --output txt --tail 200`
+
+## Wiederherstellen (nur im Notfall)
+
+Ein Backup ersetzt die laufende Datenbank. Was seit dem Backup passiert ist, geht verloren. Vorher das Spiel im Adminbereich pausieren.
+
+```sh
+mw container cp chicken-rush-YYYY-MM-DD-HHMM.sqlite <container-id>:/var/lib/chicken-rush/database.sqlite
+mw container exec <container-id> 'rm -f /var/lib/chicken-rush/database.sqlite-wal /var/lib/chicken-rush/database.sqlite-shm'
+mw container restart <container-id>      # oder im mStudio neu starten
+```
+
+Danach auf der Statusseite und im Adminbereich prüfen, ob alles da ist.
 
 ## Updates
 
-Neues Image mit neuem Tag pushen, `IMAGE` anpassen, `mw stack deploy` erneut ausführen. Feste Tags statt `latest` verwenden: mittwald zieht `latest` nicht automatisch neu. **Keine Deployments während des Events.**
+1. Neues Image pushen: `scripts/publish-image.sh flagga` erzeugt einen neuen Tag.
+2. In `deploy/mittwald/.env` den Tag bei `IMAGE` tauschen.
+3. `mw stack deploy` erneut ausführen.
 
-## Backups
+Immer feste Tags verwenden, kein `latest`: mittwald zieht `latest` nicht von selbst neu. Die Daten im Volume bleiben erhalten; Datenbank-Migrationen laufen beim Start automatisch.
 
-mittwald sichert Volumes mit dem Projekt-Backup; für eine garantiert konsistente SQLite-Kopie vor dem Event, nach dem Quiz und nach dem Rennen zusätzlich manuell sichern (Runbook folgt in M9).
+## Secrets
+
+- **`APP_KEY` und `GAME_SERVICE_SECRET`:** Fehlen sie in der Umgebung, erzeugt der Container sie beim ersten Start und legt sie im Volume ab (`app_key`, `game_service_secret`, Rechte 600). Wer das Volume löscht, verliert alle Sessions und die Datenbank.
+- **`ADMIN_PASSWORD`:** Wird es weggelassen, erzeugt der Container eines und schreibt es einmalig ins Log. Besser selbst in `.env` setzen.
+- **`ALLOW_DEV_TICKETS=1`:** Das braucht man nur für den alten Multiplayer-Test unter `/dev/race`. Für das Event bleibt es `0`.
