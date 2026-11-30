@@ -117,6 +117,14 @@ async function login() {
 }
 
 const post = (path: string, body: unknown = {}) => () => api<Overview>(path, { method: 'POST', body });
+
+/** Reset after a test day; the word must be typed, so a stray click cannot wipe the event. */
+function reset(keepPlayers: boolean) {
+  const what = keepPlayers ? 'den ganzen Spielstand (die Teilnehmerliste bleibt)' : 'ALLES inklusive Teilnehmerliste';
+  const typed = window.prompt(`Das löscht ${what}. Zum Bestätigen ZURÜCKSETZEN eintippen:`);
+  if (typed === null) return;
+  void run(post('/admin/event/reset', { confirm: typed.trim(), keepPlayers }), 'Zurückgesetzt. Das Event steht wieder auf „Vorbereitung“.');
+}
 const put = (path: string, body: unknown) => () => api<Overview>(path, { method: 'PUT', body });
 const confirmRun = (text: string, fn: () => Promise<Overview>, ok?: string) => confirm(text) && run(fn, ok);
 </script>
@@ -297,6 +305,19 @@ const confirmRun = (text: string, fn: () => Promise<Overview>, ok?: string) => c
           </div>
         </div>
         <button v-if="data.event.state === 'setup'" class="rounded bg-stone-800 px-3 py-1 text-sm text-white" @click="run(put('/admin/questions', { questions: questionsDraft }))">Fragen speichern</button>
+      </section>
+
+      <!-- Danger zone: back to the start after a test day. Questions and schedule stay; download a backup first. -->
+      <section class="rounded border border-red-300 bg-red-50 p-4">
+        <h2 class="mb-1 font-semibold text-red-800">Zurücksetzen</h2>
+        <p class="mb-3 text-sm text-stone-700">
+          Löscht alle Anmeldungen, Fragebögen, Tipps, Coins, Käufe, Rennen und Ergebnisse; das Event steht danach wieder auf „Vorbereitung“.
+          Fragen und Zeitplan bleiben. Vorher am besten oben ein Backup herunterladen.
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <button class="rounded bg-red-600 px-3 py-1 text-sm text-white" @click="reset(true)">Spielstand zurücksetzen (Teilnehmerliste bleibt)</button>
+          <button class="rounded border border-red-600 px-3 py-1 text-sm text-red-700" @click="reset(false)">Alles leeren (auch Teilnehmerliste)</button>
+        </div>
       </section>
 
       <button class="text-sm text-stone-500 underline" @click="api('/admin/logout', { method: 'POST' }).then(() => (needsLogin = true))">Abmelden</button>

@@ -258,6 +258,48 @@ class AdminController
         return $this->overview();
     }
 
+    /**
+     * Back to the start (e.g. after a test day): every answer, tip, coin, purchase, race and login is deleted, the event
+     * returns to "setup". Questions and the schedule stay; the participant list stays unless `keepPlayers` is false.
+     * Needs the word ZURÜCKSETZEN typed in; refused while a race is about to start or running.
+     */
+    public function resetEvent(Request $request): JsonResponse
+    {
+        $d = $request->validate(['confirm' => ['required', 'string'], 'keepPlayers' => ['required', 'boolean']]);
+        if ($d['confirm'] !== 'ZURÜCKSETZEN') {
+            throw new GameValidation('Zum Bestätigen ZURÜCKSETZEN eintippen.');
+        }
+        $event = $this->events->current();
+        if (Race::query()->where('event_id', $event->id)->whereIn('status', [Race::PENDING, Race::RUNNING])->exists()) {
+            throw new GameConflict('Gerade läuft ein Rennen. Bitte erst abbrechen.');
+        }
+        DB::transaction(function () use ($event, $d) {
+            $players = $event->players()->select('id');
+            $questions = $event->questions()->select('id');
+            DB::table('quiz_guesses')->whereIn('assignment_id', DB::table('quiz_assignments')->whereIn('question_id', $questions)->select('id'))->delete();
+            DB::table('quiz_submissions')->whereIn('question_id', $questions)->delete();
+            DB::table('quiz_assignments')->whereIn('question_id', $questions)->delete();
+            DB::table('personal_answers')->whereIn('question_id', $questions)->delete();
+            $races = Race::query()->where('event_id', $event->id)->select('id');
+            DB::table('race_results')->whereIn('race_id', $races)->delete();
+            DB::table('race_entries')->whereIn('race_id', $races)->delete();
+            Race::query()->where('event_id', $event->id)->delete();
+            foreach (['coin_ledger', 'inventory', 'equipment', 'attribute_levels', 'chicken_profiles', 'player_sessions'] as $table) {
+                DB::table($table)->whereIn('player_id', $players)->delete();
+            }
+            if ($d['keepPlayers']) {
+                $event->players()->update(['claimed_at' => null, 'questionnaire_submitted_at' => null, 'eligible' => false, 'ready_at' => null, 'coins_cached' => 0, 'seen' => null]);
+            } else {
+                $event->players()->delete();
+            }
+            $event->rounds()->update(['override_state' => null]);
+            $event->update(['state' => Event::SETUP, 'paused_at' => null, 'roster_frozen_at' => null, 'assignment_seed' => null]);
+        });
+        AuditLog::record('admin', 'event_reset', 'event', ['keepPlayers' => $d['keepPlayers']]);
+
+        return $this->overview();
+    }
+
     private function open(Event $event): void
     {
         if ($event->state !== Event::SETUP) {

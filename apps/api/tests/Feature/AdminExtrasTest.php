@@ -141,4 +141,28 @@ class AdminExtrasTest extends GameTestCase
         $this->admin('POST', '/api/admin/fun-race/open')->assertOk();
         $this->admin('POST', '/api/admin/fun-race/cancel')->assertOk()->assertJsonPath('fun', null);
     }
+
+    public function test_reset_returns_to_setup_and_keeps_questions_and_optionally_the_participants(): void
+    {
+        $this->as($this->tokens[0])->postJson('/api/shop/buy', ['itemId' => 'egg', 'quantity' => 1, 'key' => (string) Str::uuid()]);
+        $this->admin('POST', '/api/admin/event/reset', ['confirm' => 'ja', 'keepPlayers' => true])->assertStatus(422);
+
+        $this->admin('POST', '/api/admin/event/reset', ['confirm' => 'ZURÜCKSETZEN', 'keepPlayers' => true])->assertOk();
+        $event = $this->event();
+        $this->assertSame(Event::SETUP, $event->state);
+        $this->assertNull($event->roster_frozen_at);
+        $this->assertSame(10, $event->questions()->count());
+        $this->assertSame(4, $event->players()->count());
+        $this->assertSame(0, $event->players()->whereNotNull('claimed_at')->count());
+        $this->assertSame(0, $event->players()->whereNotNull('questionnaire_submitted_at')->count());
+        foreach (['personal_answers', 'quiz_assignments', 'coin_ledger', 'inventory', 'player_sessions', 'races'] as $table) {
+            $this->assertSame(0, \Illuminate\Support\Facades\DB::table($table)->count(), $table);
+        }
+        // Old logins no longer work: the browser is back at the egg nest.
+        $this->as($this->tokens[0])->getJson('/api/session')->assertJson(['player' => null]);
+
+        $this->admin('POST', '/api/admin/event/reset', ['confirm' => 'ZURÜCKSETZEN', 'keepPlayers' => false])->assertOk();
+        $this->assertSame(0, $this->event()->players()->count());
+        $this->assertSame(10, $this->event()->questions()->count());
+    }
 }
