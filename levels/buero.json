@@ -36,8 +36,9 @@
       "x": 864,
       "y": 896,
       "w": 256,
-      "h": 128,
-      "look": "buero_desk"
+      "h": 16,
+      "oneWay": true,
+      "look": "none"
     },
     {
       "x": 1600,
@@ -112,8 +113,9 @@
       "x": 3648,
       "y": 896,
       "w": 256,
-      "h": 128,
-      "look": "buero_desk"
+      "h": 16,
+      "oneWay": true,
+      "look": "none"
     },
     {
       "x": 4000,
@@ -270,6 +272,13 @@
       "flipX": true
     },
     {
+      "kind": "buero_desk",
+      "x": 864,
+      "y": 896,
+      "w": 256,
+      "h": 128
+    },
+    {
       "kind": "buero_deco_cables",
       "x": 944,
       "y": 982.5,
@@ -332,6 +341,13 @@
       "y": 956.5,
       "w": 70,
       "h": 67.5
+    },
+    {
+      "kind": "buero_desk",
+      "x": 3648,
+      "y": 896,
+      "w": 256,
+      "h": 128
     },
     {
       "kind": "buero_deco_cables",

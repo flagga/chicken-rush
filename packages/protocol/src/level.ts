@@ -28,7 +28,10 @@ const Solid = z.strictObject({
   conveyorSpeed: z.number().default(0),
   /** Jump-through platform: collides only when landing from above. */
   oneWay: z.boolean().default(false),
-  /** Drawn as one object image (e.g. "stall_haybale") instead of the world's ground tiles; purely visual. */
+  /**
+   * Drawn as one object image (e.g. "stall_haybale") instead of the world's ground tiles; purely visual. "none": not
+   * drawn at all, a decoration shows it (e.g. the top of a desk you can also run under).
+   */
   look: z.string().regex(/^[a-z0-9_]+$/).optional(),
 });
 

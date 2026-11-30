@@ -96,6 +96,17 @@ export class LevelBuilder {
     return this;
   }
 
+  /**
+   * A desk you stand on or run under: the desk art as decoration and a jump-through top (its legs do not collide),
+   * so it behaves the way it looks.
+   */
+  desk(tx: number, floor: number): this {
+    const s = OBJECT_BLOCKS.buero_desk!;
+    this.deco('buero_desk', tx, floor);
+    this.solids.push({ x: px(tx), y: px(floor) - s.h, w: s.w, h: 16, oneWay: true, look: 'none' });
+    return this;
+  }
+
   /** Row of spikes lying on row `floor`. */
   spikes(tx: number, floor: number, count: number): this {
     const s = WORLD_PIECES.spikes;

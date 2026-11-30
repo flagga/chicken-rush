@@ -71,7 +71,12 @@ interface Mover {
   centred?: boolean;
   /** Chain from a fixed anchor to the centre (wrecking ball). */
   chain?: { sprite: Phaser.GameObjects.TileSprite; anchor: { x: number; y: number } };
+  /** Red danger glow that follows the hazard. */
+  glow?: Phaser.GameObjects.Image;
 }
+
+const DANGER = 'level:danger-glow';
+const DEPTH_PIT = -10;
 
 export class LevelView {
   private readonly level;
@@ -98,6 +103,8 @@ export class LevelView {
     this.checkpointGfx = scene.add.graphics().setDepth(DEPTH.checkpoint);
     this.ensureAnimations();
     this.buildBackgrounds();
+    this.buildPits();
+    this.ensureDangerGlow();
     for (const s of this.level.solids) this.buildSolid(s);
     for (const mp of this.level.movingPlatforms) this.buildMoving(mp);
     for (const hz of this.level.hazards) this.buildHazard(hz);
@@ -174,9 +181,58 @@ export class LevelView {
     bgLayer.sort('depth');
   }
 
+  /**
+   * Pits read as drops, not as the meadow or field the background shows at floor height: a dark gradient fills every
+   * stretch where no ground reaches the bottom of the level.
+   */
+  private buildPits(): void {
+    const { width, height } = this.level.bounds;
+    const floors = this.level.solids.filter((s) => !s.oneWay && s.y + s.h >= height).sort((a, b) => a.x - b.x);
+    const g = this.scene.add.graphics().setDepth(DEPTH_PIT);
+    let x = 0;
+    const pit = (from: number, to: number) => {
+      if (to - from < 8) return;
+      // Start a little above the lower of the two edges, so the drop darkens right where the ground ends.
+      const edges = floors.filter((f) => Math.abs(f.x + f.w - from) < 1 || Math.abs(f.x - to) < 1).map((f) => f.y);
+      const top = (edges.length ? Math.max(...edges) : height - 4 * TILE) - TILE;
+      const mid = top + 2 * TILE;
+      g.fillGradientStyle(0x1a0f24, 0x1a0f24, 0x1a0f24, 0x1a0f24, 0, 0, 0.75, 0.75).fillRect(from, top, to - from, mid - top);
+      g.fillStyle(0x1a0f24, 0.75).fillRect(from, mid, to - from, height - mid);
+      g.fillGradientStyle(0x1a0f24, 0x1a0f24, 0x000000, 0x000000, 0.75, 0.75, 0.95, 0.95).fillRect(from, height - 2 * TILE, to - from, 2 * TILE);
+    };
+    for (const f of floors) {
+      if (f.x > x) pit(x, f.x);
+      x = Math.max(x, f.x + f.w);
+    }
+    if (x < width) pit(x, width);
+  }
+
+  /** Soft red radial glow (code-drawn), placed behind spikes and saws so they read as dangerous in every world. */
+  private ensureDangerGlow(): void {
+    if (this.scene.textures.exists(DANGER)) return;
+    const tex = this.scene.textures.createCanvas(DANGER, 64, 64);
+    if (!tex) return;
+    const ctx = tex.getContext();
+    const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,40,40,0.9)');
+    grad.addColorStop(0.5, 'rgba(255,40,40,0.35)');
+    grad.addColorStop(1, 'rgba(255,40,40,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 64);
+    tex.refresh();
+  }
+
+  private dangerGlow(x: number, y: number, w: number, h: number): Phaser.GameObjects.Image {
+    const img = this.scene.add.image(x, y, DANGER).setDisplaySize(w, h).setDepth(DEPTH.dynamic - 0.5).setAlpha(0.55);
+    this.scene.tweens.add({ targets: img, alpha: 0.95, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    return img;
+  }
+
   private buildSolid(s: Solid): void {
     const world = this.worldAt(s.x + s.w / 2);
     const g = this.placeholderStatic;
+    // Collision only: the look comes from a decoration (e.g. a desk you can run under, standing on its top).
+    if (s.look === 'none') return;
     if (s.look) {
       const folder = s.look.split('_')[0]!;
       if (this.has(folder, s.look)) this.image(folder, s.look, s.x, s.y, DEPTH.terrain, { w: s.w, h: s.h });
@@ -297,13 +353,14 @@ export class LevelView {
     }
     if (hz.kind === 'saw' && world && this.has(world, `${world}_saw`)) {
       const img = this.scene.add.image(hz.x + hz.w / 2, hz.y + hz.h / 2, key(world), `${world}_saw`).setDisplaySize(hz.w, hz.h).setDepth(DEPTH.dynamic);
-      this.movers.push({ item: hz, view: img, spin: true, centred: true });
+      this.movers.push({ item: hz, view: img, spin: true, centred: true, glow: this.dangerGlow(hz.x + hz.w / 2, hz.y + hz.h / 2, hz.w * 2, hz.h * 2) });
       return;
     }
     if (hz.kind === 'spikes' && world && this.has(world, `${world}_spikes`)) {
       const box = this.scene.add.container(hz.x, hz.y).setDepth(DEPTH.dynamic);
       for (let x = 0; x < hz.w; x += WORLD_PIECES.spikes.w) box.add(this.scene.add.image(x, hz.h - WORLD_PIECES.spikes.h, key(world), `${world}_spikes`).setOrigin(0, 0).setScale(1 / ART_SCALE));
-      if (hz.motion) this.movers.push({ item: hz, view: box, spin: false });
+      const glow = this.dangerGlow(hz.x + hz.w / 2, hz.y + hz.h, hz.w + 32, 56);
+      if (hz.motion) this.movers.push({ item: hz, view: box, spin: false, glow });
       return;
     }
     if (hz.kind === 'water' && !hz.motion && this.has(COMMON_ART, 'water_fill')) {
@@ -434,6 +491,7 @@ export class LevelView {
       const cy = r.y + r.h / 2;
       if (m.centred) m.view.setPosition(cx, cy);
       else m.view.setPosition(r.x, r.y);
+      m.glow?.setPosition(cx, m.centred ? cy : r.y + r.h);
       if (m.spin) m.view.setRotation(t * 6);
       if (m.chain) {
         const { sprite, anchor } = m.chain;

@@ -16,9 +16,9 @@ const size = (kind: string) => decoSize(kind);
 
 // ——— Büro ———
 
-/** A desk (solid, 8×4 tiles) set up as a workstation: monitor with sticky notes, pencil cup, cable mess underneath. */
+/** A desk (8×4 tiles, stand on it or run under it) set up as a workstation: monitor with sticky notes, pencil cup, cable mess underneath. */
 export function workstation(b: LevelBuilder, tx: number, floor: number): LevelBuilder {
-  b.object('buero_desk', tx, floor);
+  b.desk(tx, floor);
   // Cables lie on the floor between the desk legs (the desk is drawn over them).
   b.deco('buero_deco_cables', tx, floor, { dx: 80 });
   screen(b, tx, floor - 4, 36);
