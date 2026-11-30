@@ -77,6 +77,12 @@ export function buildFreistadt(b: LevelBuilder, x0 = 0): number {
 
   // E — the Feldaist: ride the pulley basket across, a pier post in the middle to land on; the church tower greets
   // you on the far bank.
+  // Shortcut: a trampoline on the bank throws you onto the washing-line bridge over the river (no waiting for the basket);
+  // a mill-wheel star rolls back and forth on it, jump over it.
+  b.trampoline(x(186), F, 9)
+    .plank(x(192), F - 8, 12)
+    .saw(x(197), F - 9, { path: [{ x: 0, y: 0 }, { x: 5, y: 0 }], period: 2.6 });
+  clothesline(b, x(192), x(204), F - 12);
   b.water(x(190), F + 1, 16, 1)
     .ground(x(190), F + 2, 16, 2)
     .moving(x(191), F - 1, { path: [{ x: 0, y: 0 }, { x: 4, y: 0 }], period: 3 })

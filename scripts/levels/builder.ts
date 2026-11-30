@@ -107,6 +107,15 @@ export class LevelBuilder {
     return this;
   }
 
+  /**
+   * Trampoline standing on row `floor`: 2 tiles wide, 1 tile high, throws a chicken landing on it `tiles` tiles high
+   * (apex above its top). Hop over it to stay on the lower way.
+   */
+  trampoline(tx: number, floor: number, tiles: number): this {
+    this.solids.push({ x: px(tx), y: px(floor) - TILE, w: 2 * TILE, h: TILE, look: 'trampoline', bounce: tiles * TILE });
+    return this;
+  }
+
   /** Row of spikes lying on row `floor`. */
   spikes(tx: number, floor: number, count: number): this {
     const s = WORLD_PIECES.spikes;

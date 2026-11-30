@@ -48,6 +48,13 @@ export function buildAquarium(b: LevelBuilder, x0 = 0): number {
 
   // D — a pufferfish patrols the open water between two rocks (starfish on one, coral at the other's foot); long
   // floating jumps over the urchin beds.
+  // Shortcut: a trampoline throws you (floating) onto the high coral shelves over rocks, pufferfish and urchins; a
+  // second pufferfish rises and sinks in the gap up there.
+  b.trampoline(x(83), F, 9)
+    .plank(x(89), F - 8, 7)
+    .saw(x(98), F - 12, { path: [{ x: 0, y: 0 }, { x: 0, y: 4 }], period: 2.4 })
+    .plank(x(100), F - 9, 5)
+    .plank(x(108), F - 8, 6);
   b.object('aquarium_rock', x(88), F)
     .saw(x(96), F - 3, { path: [{ x: 0, y: 0 }, { x: 8, y: 0 }], period: 3.6 })
     .object('aquarium_rock', x(106), F)

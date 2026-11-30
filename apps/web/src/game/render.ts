@@ -60,6 +60,8 @@ const CROWN_ANCHOR = { x: 300, y: 150 };
 const COLLIDER_H = 36;
 /** Scene data key under which the level view offers its water lookup. */
 export const WATER_LOOKUP = 'level:waterAt';
+/** Scene data key: is there a trampoline at the feet (x, y)? Springs it when asked with `spring`. */
+export const TRAMPOLINE_LOOKUP = 'level:trampolineAt';
 
 /**
  * A chicken in the world: the modular PNG rig (ChickenRig) plus everything that gives feedback around it — dust,
@@ -143,10 +145,16 @@ export class ChickenView {
   }
 
   /** Own chicken at full volume, others quieter with distance to the camera centre. */
-  private play(name: Sfx, volume = 1): void {
-    if (this.local) return sfx(name, { volume, vary: true });
+  private play(name: Sfx, volume = 1, rate = 1): void {
+    if (this.local) return sfx(name, { volume, vary: true, rate });
     const v = viewRect(this.scene.cameras.main);
-    sfxAt(name, Math.hypot(this.container.x - v.cx, this.container.y - v.cy), { volume: volume * 0.7, vary: true });
+    sfxAt(name, Math.hypot(this.container.x - v.cx, this.container.y - v.cy), { volume: volume * 0.7, vary: true, rate });
+  }
+
+  /** The trampoline under the feet, if the chicken was just thrown off one (the level view offers the lookup). */
+  private trampolineAt(x: number, y: number): boolean {
+    const lookup = this.scene.data.get(TRAMPOLINE_LOOKUP) as ((x: number, y: number) => boolean) | undefined;
+    return lookup?.(x, y) ?? false;
   }
 
   private get rocket(): boolean {
@@ -182,6 +190,13 @@ export class ChickenView {
       dust(this.scene, x, y, 0.1);
       this.play('jump', 0.5);
       this.stretch = 1;
+      this.fallSpeed = 0;
+    } else if (!pose.grounded && !pose.dead && this.prevVy >= 0 && pose.vy < -300 && this.trampolineAt(x, y)) {
+      // Thrown off a trampoline: a low "boing", a happy cluck, the trampoline springs (level view).
+      this.stretch = 1.6;
+      this.play('jump', 0.9, 0.55);
+      this.scene.time.delayedCall(90, () => this.play('bok_happy', 0.35, 1.3));
+      airRing(this.scene, x, y + 2);
       this.fallSpeed = 0;
     } else if (!pose.grounded && !pose.dead && pose.vy < this.prevVy - 250 && pose.vy < 0 && this.airTime < 0.15) {
       // Jumped just after leaving an edge (coyote time): a normal jump.

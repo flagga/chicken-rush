@@ -29,6 +29,13 @@ export function buildBuero(b: LevelBuilder, x0 = 0): number {
   shelf(b, x(60), F - 5, 4);
   b.floor(x(68), 16, F).checkpoint(x(67), F - 14, F, F).object('buero_keyboard', x(70), F).deco('buero_deco_pencil_cup', x(68), F, { dx: 10 });
 
+  // Shortcut: a trampoline on the keyboard throws you up onto the shelf boards, high over the fan and the tray (no
+  // waiting for it); a thumbtack lies on the second board. Hop over the trampoline to stay on the keyboard.
+  b.trampoline(x(75), F - 1, 9)
+    .plank(x(80), F - 9, 8)
+    .plank(x(90), F - 9, 5)
+    .spikes(x(92), F - 9, 1);
+
   // D — the desk fan sweeps the floor, a tray carries the chickens across the cable duct; a plant marks the far side.
   b.saw(x(80), F - 1, { path: [{ x: 0, y: 0 }, { x: 0, y: -3 }], period: 2.2 })
     .moving(x(85), F - 1, { path: [{ x: 0, y: 0 }, { x: 3, y: 0 }], period: 2.6 })

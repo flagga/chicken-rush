@@ -61,6 +61,14 @@
       "oneWay": true
     },
     {
+      "x": 1184,
+      "y": 992,
+      "w": 64,
+      "h": 32,
+      "look": "trampoline",
+      "bounce": 256
+    },
+    {
       "x": 1440,
       "y": 832,
       "w": 384,
@@ -112,6 +120,14 @@
       "y": 1024,
       "w": 1376,
       "h": 128
+    },
+    {
+      "x": 3872,
+      "y": 992,
+      "w": 64,
+      "h": 32,
+      "look": "trampoline",
+      "bounce": 224
     },
     {
       "x": 4096,
@@ -339,14 +355,6 @@
       "y": 928,
       "w": 320,
       "h": 96
-    },
-    {
-      "kind": "stall_deco_hay_stand",
-      "x": 3840,
-      "y": 928,
-      "w": 192,
-      "h": 96,
-      "flipX": true
     },
     {
       "kind": "stall_deco_string_lights",

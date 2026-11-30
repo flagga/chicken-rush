@@ -196,7 +196,8 @@ export function stepPlayer(p: PlayerState, input: InputFrame, ctx: SimContext, t
     if (!overlaps(colliderRect(p, ctx), s)) continue;
     if (dy > 0) {
       p.y = s.y - h;
-      land(p, s.surface, s.conveyorSpeed, null);
+      if (s.bounce) bounceOff(p, phys.gravity * zone.gravityScale, s.bounce, dt);
+      else land(p, s.surface, s.conveyorSpeed, null);
     } else if (dy < 0) {
       p.y = s.y + s.h;
       p.vy = 0;
@@ -272,6 +273,17 @@ function startJump(p: PlayerState, gravity: number, height: number, dt: number):
   p.coyoteTimer = 0;
   p.jumpBufferTimer = 0;
   p.jumpRising = true;
+}
+
+/** A trampoline: thrown up to `height` px (no jump cut), timers cleared so a buffered jump cannot shorten it. */
+function bounceOff(p: PlayerState, gravity: number, height: number, dt: number): void {
+  p.vy = -jumpVelocity(gravity, height, dt);
+  p.grounded = false;
+  p.groundPlatform = null;
+  p.coyoteTimer = 0;
+  p.jumpBufferTimer = 0;
+  p.jumpRising = false;
+  p.airJumpsUsed = 0;
 }
 
 function land(p: PlayerState, surface: Solid['surface'], conveyorSpeed: number, platform: string | null): void {

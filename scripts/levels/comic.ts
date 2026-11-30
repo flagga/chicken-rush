@@ -67,6 +67,13 @@ export function buildComic(b: LevelBuilder, x0 = 0): number {
     .moving(x(177), F - 2, { path: [{ x: 0, y: 0 }, { x: 4, y: 0 }], period: 2.6 });
   soundWord(b, 'bam', x(150), F, 8);
 
+  // Shortcut: a trampoline on the billboard roof flings you onto two cornices over the gondola gap; a laser gate rises and
+  // sinks between them.
+  b.trampoline(x(164), F - 2, 10)
+    .plank(x(171), F - 10, 6)
+    .laser(x(178.5), F - 15, 3, { path: [{ x: 0, y: 0 }, { x: 0, y: 3 }], period: 2.2 })
+    .plank(x(180), F - 10, 5);
+
   // F — the last roof: an AC unit and a water tank, the searchlight pointing ahead at the comic portal (back to the
   // stall).
   b.floor(x(186), 34, F)

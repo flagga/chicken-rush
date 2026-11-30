@@ -77,8 +77,15 @@ export function buildStall(b: LevelBuilder, x0 = 0): number {
     .checkpoint(x(162), F - 14, F, F)
     .object('stall_crate', x(176), F)
     .object('stall_feedsack', x(180), F);
+  // Shortcut: a trampoline throws you onto the rafters over the pit (no waiting for the troughs); a saw drops through the
+  // gap between the first two rafters.
+  b.trampoline(x(127), F, 9)
+    .plank(x(132), F - 8, 6)
+    .saw(x(139.5), F - 10, { path: [{ x: 0, y: 0 }, { x: 0, y: 3 }], period: 1.8 })
+    .plank(x(141), F - 9, 5)
+    .plank(x(149), F - 8, 9);
   nest(b, x(117), F);
-  hay(b, x(127), F, { flipX: true });
+  hay(b, x(124), F, { flipX: true });
   barnDoor(b, x(168), F, { flipX: true });
   nestOn(b, x(176), F - 2);
   hay(b, x(182), F);

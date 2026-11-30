@@ -85,7 +85,7 @@ export function sfx(name: Sfx, opts: { volume?: number; rate?: number; vary?: bo
 }
 
 /** An effect at a world position: full volume at the listener, fading out with distance (other chickens). */
-export function sfxAt(name: Sfx, dist: number, opts: { volume?: number; vary?: boolean } = {}): void {
+export function sfxAt(name: Sfx, dist: number, opts: { volume?: number; vary?: boolean; rate?: number } = {}): void {
   const v = (opts.volume ?? 1) * Math.max(0, 1 - dist / HEARING);
   if (v > 0.03) sfx(name, { ...opts, volume: v });
 }

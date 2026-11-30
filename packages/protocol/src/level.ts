@@ -33,6 +33,11 @@ const Solid = z.strictObject({
    * drawn at all, a decoration shows it (e.g. the top of a desk you can also run under).
    */
   look: z.string().regex(/^[a-z0-9_]+$/).optional(),
+  /**
+   * Trampoline: landing on top throws the chicken up to this apex height in px above the top (zone gravity included,
+   * so it is the same height underwater and in space). Walking or jumping over it is always possible.
+   */
+  bounce: z.number().positive().optional(),
 });
 
 const MovingPlatform = z.strictObject({ id, ...rect, motion: Motion });

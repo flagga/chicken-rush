@@ -17,6 +17,8 @@ const MANIFEST = 'level-art';
 /** Texture keys of the level art (also used by the story scenes: stall, legend, crowning). */
 export const key = (folder: string) => `level:${folder}`;
 export const bgKey = (folder: string, layer: string) => `level:${folder}:bg:${layer}`;
+/** The trampoline (drawn for the gym, used on the track too). */
+const TRAMPOLINE = 'level:trampoline';
 const transitionKey = (name: string) => `level:${name}`;
 
 export const LEVEL_COLORS = {
@@ -51,6 +53,7 @@ const FADE = 640;
 
 /** Queues the art manifest and everything it lists (atlases per world, backgrounds). Call from `preload()`. */
 export function preloadLevelArt(scene: Phaser.Scene): void {
+  if (!scene.textures.exists(TRAMPOLINE)) scene.load.image(TRAMPOLINE, '/art/hub/gym_trampoline.png');
   const queue = (m: LevelArtManifest) => {
     for (const [folder, f] of Object.entries(m.folders)) {
       if (f.frames.length && !scene.textures.exists(key(folder))) scene.load.atlas(key(folder), `/art/level/${folder}.png`, `/art/level/${folder}.json`);
@@ -86,6 +89,7 @@ const BG_MARGIN = 24;
 export class LevelView {
   private readonly level;
   private readonly welcomeSigns: WelcomeSigns;
+  private readonly trampolines: Array<{ s: Solid; img: Phaser.GameObjects.Image; scale: number }> = [];
   private readonly placeholderStatic: Phaser.GameObjects.Graphics;
   /** Placeholder surfaces (ice, conveyor, water) above the ground tiles. */
   private readonly placeholderOverlay: Phaser.GameObjects.Graphics;
@@ -116,6 +120,7 @@ export class LevelView {
     this.buildBackgrounds();
     this.welcomeSigns = new WelcomeSigns(scene, this.level);
     scene.data.set('level:waterAt', (x: number, y: number) => this.waterAt(x, y));
+    scene.data.set('level:trampolineAt', (x: number, y: number) => this.trampolineAt(x, y));
     this.buildPits();
     this.ensureDangerGlow();
     for (const s of this.level.solids) this.buildSolid(s);
@@ -265,11 +270,30 @@ export class LevelView {
     return img;
   }
 
+  /** Feet within a trampoline's mat: it springs (squash and rebound) and the chicken view plays its boing. */
+  private trampolineAt(x: number, y: number): boolean {
+    const t = this.trampolines.find(({ s }) => x >= s.x - 12 && x <= s.x + s.w + 12 && Math.abs(y - s.y) < 26);
+    if (!t) return false;
+    this.scene.tweens.killTweensOf(t.img);
+    t.img.setScale(t.img.scaleX, t.scale * 0.72);
+    this.scene.tweens.add({ targets: t.img, scaleY: t.scale, duration: 420, ease: 'Elastic.Out' });
+    return true;
+  }
+
   private buildSolid(s: Solid): void {
     const world = this.worldAt(s.x + s.w / 2);
     const g = this.placeholderStatic;
     // Collision only: the look comes from a decoration (e.g. a desk you can run under, standing on its top).
     if (s.look === 'none') return;
+    if (s.bounce) {
+      // The trampoline art is wider than its 2-tile mat and stands on the floor with its legs.
+      if (this.scene.textures.exists(TRAMPOLINE)) {
+        const img = this.scene.add.image(s.x + s.w / 2, s.y + s.h + 6, TRAMPOLINE).setOrigin(0.5, 1).setDepth(DEPTH.terrain);
+        img.setScale((s.w * 1.45) / img.width);
+        this.trampolines.push({ s, img, scale: img.scaleY });
+      } else g.fillStyle(0xff7a1a).fillRect(s.x, s.y, s.w, s.h);
+      return;
+    }
     if (s.look) {
       const folder = s.look.split('_')[0]!;
       if (this.has(folder, s.look)) this.image(folder, s.look, s.x, s.y, DEPTH.terrain, { w: s.w, h: s.h });

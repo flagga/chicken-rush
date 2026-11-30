@@ -32,6 +32,9 @@ export function buildFinale(b: LevelBuilder, x0 = 0): number {
     .spikes(x(33), F, 9)
     .plank(x(33), F - 2, 4)
     .plank(x(39), F - 4, 4)
+    // The daring way: drop from the first perch onto the trampoline in the middle of the tine bed, it throws you
+    // straight up into the hayloft. Miss it and you land in the tines.
+    .trampoline(x(37), F, 8)
     .floor(x(45), 12, F - 6)
     .object('stall_feedsack', x(52), F - 6);
   ladder(b, x(40), F, F - 4);
@@ -58,7 +61,8 @@ export function buildFinale(b: LevelBuilder, x0 = 0): number {
   b.floor(x(97), FINALE_TILES - 97, F)
     .deco('stall_deco_hay_stand', x(104), F)
     .deco('finish_crowd', x(110), F)
-    .deco('stall_deco_hay_stand', x(120), F, { flipX: true })
+    // The dive: a trampoline right in front of the nest throws you in a high arc straight into the Golden Nest.
+    .trampoline(x(121), F, 7)
     .deco('stall_deco_string_lights', x(103), F - 9, { hang: true })
     .deco('stall_deco_string_lights', x(111), F - 9, { hang: true, flipX: true })
     .deco('stall_deco_string_lights', x(119), F - 9, { hang: true })

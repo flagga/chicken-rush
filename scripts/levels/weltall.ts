@@ -59,6 +59,13 @@ export function buildWeltall(b: LevelBuilder, x0 = 0): number {
   dishOnCrate(b, x(158), F);
   sky(b, 'weltall_deco_star_cluster', x(150), F, 9);
 
+
+  // Shortcut over the crater for the brave: a floating rock in the middle of it. Jump from the deck edge onto the rock,
+  // then one long low-gravity leap to the far side, no waiting for the slow asteroid. A comet circles high above the
+  // rock: time the second leap. Fall short and you float down into the crater.
+  b.plank(x(175), F - 2, 5)
+    .saw(x(178), F - 12, { path: [{ x: 0, y: 0 }, { x: 4, y: 1 }, { x: 0, y: 2 }, { x: -4, y: 1 }], period: 2.8, mode: 'loop' });
+
   // E — the giant crater (20 tiles): a slow asteroid ferries everyone across; with the fan tail you glide over it.
   // On the far side a moon rock and the flag of the chickens who made it; the ringed planet rises over the landing.
   b.moving(x(170), F - 1, { path: [{ x: 0, y: 0 }, { x: 15, y: -1 }], period: 7 })

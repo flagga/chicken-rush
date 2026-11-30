@@ -99,6 +99,10 @@
           "look": {
             "type": "string",
             "pattern": "^[a-z0-9_]+$"
+          },
+          "bounce": {
+            "type": "number",
+            "exclusiveMinimum": 0
           }
         },
         "required": [

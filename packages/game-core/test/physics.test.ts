@@ -250,3 +250,39 @@ describe('course rules', () => {
     expect(skipped.status).toBe('alive');
   });
 });
+
+describe('trampoline', () => {
+  /** Drops the chicken from 3 tiles above onto a trampoline (top at y=968) and measures how high it is thrown. */
+  function bounceApex(zone?: { gravityScale: number; fallSpeedScale: number }, holdJump = false) {
+    const level = flatLevel({
+      solids: [{ x: 0, y: 1000, w: 20000, h: 200 }, { x: 96, y: 968, w: 64, h: 32, bounce: 256 }],
+      ...(zone ? { zones: [{ id: 'water', x: 0, y: 0, w: 20000, h: 2000, ...zone }] } : {}),
+    });
+    const ctx = ctxFor({}, level);
+    const p = createPlayer(ctx);
+    const h = config.physics.collider.height;
+    p.x = 110;
+    p.y = 968 - h - 96;
+    let thrown = false;
+    let minY = Infinity;
+    for (let t = 0; t < 3 * TICK; t++) {
+      stepPlayer(p, input({ jump: holdJump }), ctx, t);
+      if (p.vy < -400) thrown = true;
+      if (thrown) minY = Math.min(minY, p.y + h);
+      if (thrown && p.grounded) break;
+    }
+    return { thrown, apex: 968 - minY };
+  }
+
+  it('throws a chicken that lands on it to the set height', () => {
+    const r = bounceApex();
+    expect(r.thrown).toBe(true);
+    expect(r.apex).toBeGreaterThan(250);
+    expect(r.apex).toBeLessThan(262);
+  });
+
+  it('reaches the same height underwater (zone gravity) and is not shortened by holding or buffering jump', () => {
+    expect(bounceApex({ gravityScale: 0.6, fallSpeedScale: 0.5 }).apex).toBeCloseTo(bounceApex().apex, -1);
+    expect(bounceApex(undefined, true).apex).toBeCloseTo(bounceApex().apex, -1);
+  });
+});
