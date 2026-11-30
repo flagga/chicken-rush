@@ -125,17 +125,24 @@ Dafür neu im Renderer: Laser als Einheit aus animiertem Strahl und zwei Sendern
 - Laser-Dach mit Wurfstern;
 - zweite Abrissbirne über einer Lücke mit Gondel-Lift;
 - Reklametafel-Dach;
-- letztes Dach (später Comic-Portal zurück in den Stall).
+- letztes Dach, dahinter das Comic-Portal zurück in den Stall.
 
 Neu im Format: Gefahren können eine eigene Grafik ohne Drehung (`look`) und einen Kettenanker (`anchor`) haben. Die Abrissbirne pendelt als Polylinie entlang eines Bogens, die Kette wird zum Anker gezeichnet. Der Test hat zwei unerreichbare Wassertürme gefunden (4 Kacheln hoch, ohne Tritt); vor beiden steht jetzt ein Klimagerät.
+
+**Stall-Finale** (`scripts/levels/finale.ts`, 140 Kacheln ≈ 4 500 px): durchs Comic-Portal zurück in den Stall, eine letzte Runde der Stall-Hindernisse, dann die Zielgerade:
+- Landung mit Heuballen, Kistenstapel und Mistgabel-Zinken;
+- Bretter über einem Zinkenbett hinauf auf den Heuboden;
+- Eier-Förderband gegen die Laufrichtung mit Heuballen, Bodensäge;
+- letzter Futtertrog über die Grube;
+- Zielgerade (≈ 30 Kacheln) mit Zuschauer-Hühnern und Zieltor.
 
 **Übergänge zwischen den Welten:** Je ein deckendes Bild (3840 × 1080) sitzt an der Grenze zweier Regionen über den Hintergründen, gleitet mit 30 % der Kamerageschwindigkeit vorbei und blendet an seinen Rändern aus.
 
 **Offen für M9 (Ladezeit/Speicher):** Hintergründe und Übergänge sind zusammen ≈ 40 MB PNG und ≈ 250 MB Grafikspeicher, alles wird beim Rennstart geladen. Geplant: beim Bauen nach WebP umwandeln und nur nahe Regionen im Speicher halten.
 
-**Gesamtstrecke** `levels/track.json` (`scripts/levels/track.ts`): Abschnitte hängen auf einer gemeinsamen Bodenreihe aneinander; noch fehlende Welten fehlen einfach. Derzeit Büro + Stall + Aquarium + Weltall + Freistadt + Comicstadt mit Ziel und Zuschauer-Hühnern; es fehlt das Stall-Finale.
+**Gesamtstrecke** `levels/track.json` (`scripts/levels/track.ts`): Abschnitte hängen auf einer gemeinsamen Bodenreihe aneinander: Büro, Stall, Aquarium, Weltall, Freistadt, Comicstadt, Stall-Finale (≈ 1 370 Kacheln ≈ 44 000 px, 18 Checkpoints). Gemanagte Rennen fahren standardmäßig diese Strecke (`RACE_LEVEL=track`).
 
-**Zeiten des Route-Bots** (Standardhuhn, spielt nahezu optimal mit Sprint): Büro 12,5 s, Stall 23,6 s, Aquarium 24,1 s, Weltall 24,2 s, Freistadt 23,0 s, Comicstadt 25,8 s, Strecke bisher 138,4 s. Hochgerechnet auf alle sieben Abschnitte ≈ 2,5 min für den Bot, für Menschen geschätzt 4–5 min. Passt zum Ziel von 3–5 min.
+**Zeiten des Route-Bots** (Standardhuhn, spielt nahezu optimal mit Sprint): Büro 12,5 s, Stall 23,6 s, Aquarium 24,1 s, Weltall 24,2 s, Freistadt 23,0 s, Comicstadt 25,8 s, Stall-Finale 12,5 s, ganze Strecke 153,3 s (≈ 2,5 min). Für Menschen geschätzt 4–5 min. Passt zum Ziel von 3–5 min.
 
 **Vorläufig:** Sprunghöhe für den oberen Weg, Förderbänder +100/−80/−90 px/s, Schleier 28 %. Lebendigere Hintergrundgrafik ist bei den Zeichnern angefragt.
 

@@ -1,0 +1,351 @@
+{
+  "$schema": "../packages/protocol/schema/level.schema.json",
+  "id": "finale",
+  "version": 1,
+  "name": "Stall-Finale",
+  "kind": "race",
+  "bounds": {
+    "width": 4480,
+    "height": 1152
+  },
+  "spawn": {
+    "x": 192,
+    "y": 1024
+  },
+  "solids": [
+    {
+      "x": 96,
+      "y": 1024,
+      "w": 864,
+      "h": 128
+    },
+    {
+      "x": 384,
+      "y": 960,
+      "w": 64,
+      "h": 64,
+      "look": "stall_haybale"
+    },
+    {
+      "x": 512,
+      "y": 960,
+      "w": 64,
+      "h": 64,
+      "look": "stall_crate"
+    },
+    {
+      "x": 512,
+      "y": 896,
+      "w": 64,
+      "h": 64,
+      "look": "stall_haybale"
+    },
+    {
+      "x": 960,
+      "y": 1024,
+      "w": 480,
+      "h": 128
+    },
+    {
+      "x": 1056,
+      "y": 960,
+      "w": 128,
+      "h": 16,
+      "oneWay": true
+    },
+    {
+      "x": 1248,
+      "y": 896,
+      "w": 128,
+      "h": 16,
+      "oneWay": true
+    },
+    {
+      "x": 1440,
+      "y": 832,
+      "w": 384,
+      "h": 320
+    },
+    {
+      "x": 1664,
+      "y": 736,
+      "w": 64,
+      "h": 96,
+      "look": "stall_feedsack"
+    },
+    {
+      "x": 1824,
+      "y": 1024,
+      "w": 128,
+      "h": 128
+    },
+    {
+      "x": 1952,
+      "y": 1024,
+      "w": 512,
+      "h": 128,
+      "surface": "conveyor",
+      "conveyorSpeed": -90
+    },
+    {
+      "x": 2112,
+      "y": 960,
+      "w": 64,
+      "h": 64,
+      "look": "stall_haybale"
+    },
+    {
+      "x": 2304,
+      "y": 960,
+      "w": 64,
+      "h": 64,
+      "look": "stall_haybale"
+    },
+    {
+      "x": 2464,
+      "y": 1024,
+      "w": 288,
+      "h": 128
+    },
+    {
+      "x": 3104,
+      "y": 1024,
+      "w": 1376,
+      "h": 128
+    }
+  ],
+  "movingPlatforms": [
+    {
+      "id": "moving-5",
+      "x": 2784,
+      "y": 992,
+      "w": 128,
+      "h": 16,
+      "motion": {
+        "path": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 192,
+            "y": 0
+          }
+        ],
+        "period": 3.4
+      }
+    }
+  ],
+  "hazards": [
+    {
+      "id": "spikes-2",
+      "x": 672,
+      "y": 1008,
+      "w": 96,
+      "h": 16,
+      "kind": "spikes"
+    },
+    {
+      "id": "spikes-3",
+      "x": 1056,
+      "y": 1008,
+      "w": 288,
+      "h": 16,
+      "kind": "spikes"
+    },
+    {
+      "id": "saw-4",
+      "x": 2536,
+      "y": 968,
+      "w": 48,
+      "h": 48,
+      "kind": "saw",
+      "motion": {
+        "path": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": -96
+          }
+        ],
+        "period": 2.4
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "cp-1",
+      "order": 1,
+      "x": 864,
+      "y": 576,
+      "w": 40,
+      "h": 448,
+      "spawn": {
+        "x": 904,
+        "y": 1024
+      }
+    },
+    {
+      "id": "cp-2",
+      "order": 2,
+      "x": 2688,
+      "y": 576,
+      "w": 40,
+      "h": 448,
+      "spawn": {
+        "x": 2728,
+        "y": 1024
+      }
+    }
+  ],
+  "finish": {
+    "x": 4096,
+    "y": 832,
+    "w": 64,
+    "h": 192
+  },
+  "progressPath": [
+    {
+      "x": 96,
+      "y": 1006
+    },
+    {
+      "x": 960,
+      "y": 1006
+    },
+    {
+      "x": 1056,
+      "y": 942
+    },
+    {
+      "x": 1248,
+      "y": 878
+    },
+    {
+      "x": 1440,
+      "y": 814
+    },
+    {
+      "x": 1824,
+      "y": 814
+    },
+    {
+      "x": 1856,
+      "y": 1006
+    },
+    {
+      "x": 2752,
+      "y": 1006
+    },
+    {
+      "x": 3104,
+      "y": 1006
+    },
+    {
+      "x": 4480,
+      "y": 1006
+    }
+  ],
+  "zones": [],
+  "decorations": [
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 160,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_egg_nest",
+      "x": 288,
+      "y": 996,
+      "w": 40.5,
+      "h": 28
+    },
+    {
+      "kind": "stall_deco_barn_door",
+      "x": 800,
+      "y": 906.5,
+      "w": 68,
+      "h": 117.5
+    },
+    {
+      "kind": "stall_deco_lantern",
+      "x": 1280,
+      "y": 906,
+      "w": 30,
+      "h": 54
+    },
+    {
+      "kind": "stall_deco_chicken_ladder",
+      "x": 1376,
+      "y": 968,
+      "w": 61,
+      "h": 56,
+      "layer": "back"
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 1504,
+      "y": 805,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_cobweb",
+      "x": 1440,
+      "y": 832,
+      "w": 43.5,
+      "h": 43.5,
+      "layer": "front"
+    },
+    {
+      "kind": "stall_deco_lantern",
+      "x": 2944,
+      "y": 1002,
+      "w": 30,
+      "h": 54
+    },
+    {
+      "kind": "stall_deco_egg_nest",
+      "x": 3200,
+      "y": 996,
+      "w": 40.5,
+      "h": 28
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 3360,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "finish_crowd",
+      "x": 3648,
+      "y": 928,
+      "w": 320,
+      "h": 96
+    },
+    {
+      "kind": "stall_deco_barn_door",
+      "x": 4288,
+      "y": 906.5,
+      "w": 68,
+      "h": 117.5,
+      "flipX": true
+    }
+  ],
+  "regions": [
+    {
+      "id": "stall-1",
+      "world": "stall",
+      "x": 0,
+      "w": 4480,
+      "horizon": 1088
+    }
+  ]
+}

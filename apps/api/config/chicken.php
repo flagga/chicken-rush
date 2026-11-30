@@ -10,6 +10,6 @@ return [
     // Shared with the game server: signs race tickets and authenticates the internal APIs in both directions.
     'service_secret' => env('GAME_SERVICE_SECRET'),
     'game_internal_url' => env('GAME_INTERNAL_URL', 'http://127.0.0.1:2567'),
-    'race_level' => env('RACE_LEVEL', 'test-track'),
+    'race_level' => env('RACE_LEVEL', 'track'),
     'ticket_minutes' => 120,
 ];
