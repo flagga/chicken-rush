@@ -494,8 +494,35 @@ export class LevelView {
     return true;
   }
 
+  /** Centre of the Golden Nest's bowl (the finish on the full track and the finale), null on other levels. */
+  get goldenNest(): { x: number; y: number } | null {
+    const d = this.level.decorations.find((o) => o.kind === 'golden_nest');
+    return d ? { x: d.x + d.w / 2, y: d.y + d.h * 0.45 } : null;
+  }
+
+  /** The crowning: a burst of golden light over the nest, the statue sparkles, the crowd cheers. */
+  crown(): void {
+    const nest = this.goldenNest;
+    if (!nest) return;
+    const s = this.scene;
+    const light = s.add.pointlight(nest.x, nest.y - 40, 0xffd54f, 40, 0.6).setDepth(DEPTH.decoBack - 1);
+    s.tweens.add({ targets: light, radius: 420, intensity: 0, duration: 1400, ease: 'Quad.Out', onComplete: () => light.destroy() });
+    sparkles(s, nest.x, nest.y - 60, 30, 260);
+    stars(s, nest.x, nest.y - 70, 8);
+    sfx('crowd_cheer', { volume: 0.8 });
+  }
+
   private buildFinish(): void {
     const f = this.level.finish;
+    const nest = this.goldenNest;
+    if (nest) {
+      // The golden glow over the nest is visible from far away: that is where you run to.
+      const glow = this.scene.add.pointlight(nest.x, nest.y - 50, 0xffc83d, 230, 0.08).setDepth(DEPTH.decoBack - 1);
+      this.scene.tweens.add({ targets: glow, intensity: 0.13, radius: 260, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      this.scene.time.addEvent({ delay: 600, loop: true, callback: () => sparkles(this.scene, nest.x + Phaser.Math.Between(-30, 30), nest.y - Phaser.Math.Between(50, 110), 1, 20) });
+      this.cheerCrowd();
+      return;
+    }
     if (this.has(COMMON_ART, 'finish_gate')) {
       const gate = { w: 160, h: 192 };
       this.image(COMMON_ART, 'finish_gate', f.x + f.w / 2 - gate.w / 2, f.y + f.h - gate.h, DEPTH.decoBack, gate);

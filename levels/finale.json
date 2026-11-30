@@ -112,6 +112,13 @@
       "y": 1024,
       "w": 1376,
       "h": 128
+    },
+    {
+      "x": 4096,
+      "y": 960,
+      "w": 192,
+      "h": 64,
+      "look": "none"
     }
   ],
   "movingPlatforms": [
@@ -191,9 +198,9 @@
   ],
   "finish": {
     "x": 4096,
-    "y": 832,
-    "w": 64,
-    "h": 192
+    "y": 768,
+    "w": 192,
+    "h": 200
   },
   "progressPath": [
     {
@@ -320,11 +327,62 @@
       "h": 27
     },
     {
+      "kind": "stall_deco_hay_stand",
+      "x": 3328,
+      "y": 928,
+      "w": 192,
+      "h": 96
+    },
+    {
       "kind": "finish_crowd",
-      "x": 3680,
+      "x": 3520,
       "y": 928,
       "w": 320,
       "h": 96
+    },
+    {
+      "kind": "stall_deco_hay_stand",
+      "x": 3840,
+      "y": 928,
+      "w": 192,
+      "h": 96,
+      "flipX": true
+    },
+    {
+      "kind": "stall_deco_string_lights",
+      "x": 3296,
+      "y": 736,
+      "w": 256,
+      "h": 64
+    },
+    {
+      "kind": "stall_deco_string_lights",
+      "x": 3552,
+      "y": 736,
+      "w": 256,
+      "h": 64,
+      "flipX": true
+    },
+    {
+      "kind": "stall_deco_string_lights",
+      "x": 3808,
+      "y": 736,
+      "w": 256,
+      "h": 64
+    },
+    {
+      "kind": "golden_nest",
+      "x": 4064,
+      "y": 864,
+      "w": 256,
+      "h": 160
+    },
+    {
+      "kind": "golden_statue",
+      "x": 4144,
+      "y": 838,
+      "w": 96,
+      "h": 128
     },
     {
       "kind": "stall_deco_barn_door",
@@ -350,21 +408,7 @@
     },
     {
       "kind": "stall_deco_hay_pile",
-      "x": 3456,
-      "y": 997,
-      "w": 63,
-      "h": 27
-    },
-    {
-      "kind": "stall_deco_egg_nest",
-      "x": 3467.25,
-      "y": 981,
-      "w": 40.5,
-      "h": 28
-    },
-    {
-      "kind": "stall_deco_hay_pile",
-      "x": 4256,
+      "x": 4384,
       "y": 997,
       "w": 63,
       "h": 27,
@@ -372,7 +416,7 @@
     },
     {
       "kind": "stall_deco_egg_nest",
-      "x": 4267.25,
+      "x": 4395.25,
       "y": 981,
       "w": 40.5,
       "h": 28

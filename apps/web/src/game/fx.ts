@@ -8,7 +8,7 @@ import { outlined } from './view';
 const FX = ['bubble', 'dust', 'egg', 'egg_splat', 'feather', 'freeze', 'nitro_flame', 'sparkle', 'speedlines', 'star'];
 const UI = [
   'coin', 'countdown_1', 'countdown_2', 'countdown_3', 'countdown_go', 'panel', 'place_badge',
-  'slot_attack', 'slot_defense', 'slot_utility', 'slot_flap', 'you_arrow', 'progress_bar', 'progress_pin', 'progress_flag', 'finish_ribbon', 'key_cap', 'key_wide',
+  'crown', 'slot_attack', 'slot_defense', 'slot_utility', 'slot_flap', 'you_arrow', 'progress_bar', 'progress_pin', 'progress_flag', 'finish_ribbon', 'key_cap', 'key_wide',
 ];
 /** Animated effects: sprite strips (frame size in PNG px, frames per second). */
 const STRIPS: Record<string, { w: number; h: number; fps: number }> = {

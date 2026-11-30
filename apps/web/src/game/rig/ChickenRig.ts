@@ -6,6 +6,12 @@ export const CHICKEN_ATLAS = 'chicken';
 /** Texture key prefix for PNGs swapped in at runtime (asset preview); they win over atlas frames of the same name. */
 export const OVERRIDE_PREFIX = 'rig-override:';
 
+/** Gold of the Golden Chicken: feathers (masks) and the shine band over the whole art. */
+const GOLD_DARK = Phaser.Display.Color.ValueToColor(0xe89a00);
+const GOLD_LIGHT = Phaser.Display.Color.ValueToColor(0xffcf3a);
+/** Warm glow over the unmasked art (outline, beak, legs) so the whole chicken looks golden, not only the feathers. */
+const GOLD_WARM = 0xfff0c0;
+
 export function preloadChickenAtlas(scene: Phaser.Scene): void {
   if (!scene.textures.exists(CHICKEN_ATLAS)) scene.load.atlas(CHICKEN_ATLAS, '/art/chicken/chicken.png', '/art/chicken/chicken.json');
 }
@@ -48,6 +54,8 @@ export class ChickenRig {
   readonly container: Phaser.GameObjects.Container;
   /** While true, the whole chicken is drawn solid white (hit flash). */
   whiteFlash = false;
+  /** The Golden Chicken: the whole chicken tinted gold with a shine wandering across it. */
+  golden = false;
   private flashed = false;
   readonly debug: Phaser.GameObjects.Graphics;
   layers: LayerView[] = [];
@@ -236,14 +244,23 @@ export class ChickenRig {
         }
         l.mask.setVisible(visible && this.appearance.color !== null && !!maskTexture);
         if (this.appearance.color !== null) l.mask.setTint(this.appearance.color);
+        l.mask.setAlpha(1).setBlendMode(Phaser.BlendModes.MULTIPLY);
       }
       // Hit flash: everything solid white for a moment, then back to the normal colours.
       if (this.whiteFlash) {
         l.image.setTintFill(0xffffff);
         l.mask?.setTintFill(0xffffff);
+      } else if (this.golden) {
+        // Gold feathers through the colour masks; a band of light runs across the body from back to front.
+        const shine = 0.5 + 0.5 * Math.sin(this.scene.time.now / 260 - l.image.x / 90);
+        const light = Phaser.Display.Color.Interpolate.ColorWithColor(GOLD_DARK, GOLD_LIGHT, 1, shine);
+        l.image.setTint(GOLD_WARM);
+        // Painted over (normal blend) rather than multiplied: multiplied onto the light grey art, gold turns olive. The
+        // art's own shading shows through the slightly transparent fill.
+        l.mask?.setVisible(l.image.visible).setBlendMode(Phaser.BlendModes.NORMAL).setTintFill(Phaser.Display.Color.GetColor(light.r, light.g, light.b)).setAlpha(0.8);
       } else if (this.flashed) l.image.clearTint();
     }
-    this.flashed = this.whiteFlash;
+    this.flashed = this.whiteFlash || this.golden;
     this.drawDebug();
   }
 

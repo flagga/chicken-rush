@@ -114,7 +114,7 @@ export class TrackScene extends Phaser.Scene {
     const y = teleported ? p.y : Phaser.Math.Linear(this.prev.y, p.y, alpha);
 
     this.chicken.update(
-      { feetX: x + cw / 2, feetY: y + ch, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished' },
+      { feetX: x + cw / 2, feetY: y + ch, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished', golden: p.status === 'finished' && this.levelView.goldenNest !== null },
       frameSeconds,
     );
     this.colliderBox.setPosition(x, y).setSize(cw, ch);
@@ -144,6 +144,7 @@ export class TrackScene extends Phaser.Scene {
     if (p.status === 'finished' && !this.finished) {
       this.finished = true;
       this.hud.finish(`${elapsed.toFixed(2)} s`, null);
+      this.levelView.crown();
       confetti(this, feetX, top - 40);
       finishSound();
     }

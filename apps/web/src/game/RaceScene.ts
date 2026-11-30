@@ -31,6 +31,8 @@ export class RaceScene extends Phaser.Scene {
   private feedLines: Array<{ text: string; until: number }> = [];
   private readonly camLook = new CameraLook();
   private pins: ProgressPin[] = [];
+  /** Banner for everyone when the Golden Chicken is crowned. */
+  private crownBanner: { text: string; until: number } | null = null;
 
   constructor() {
     super('race');
@@ -93,6 +95,11 @@ export class RaceScene extends Phaser.Scene {
     this.renderFrame(deltaMs / 1000);
   }
 
+  /** The Golden Chicken: first over the line on a level that ends in the Golden Nest. */
+  private isGolden(id: string): boolean {
+    return this.levelView.goldenNest !== null && this.conn.rankOrder[0] === id;
+  }
+
   private kindOf(itemId: string): string {
     return this.conn.ctx.config.specialItems.find((s) => s.id === itemId)?.category ?? 'utility';
   }
@@ -128,7 +135,7 @@ export class RaceScene extends Phaser.Scene {
       const feetX = p.x + conn.renderOffset.x + cw / 2;
       const feetY = p.y + conn.renderOffset.y + ch;
       this.me.update(
-        { feetX, feetY, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished', shield: (c?.shield ?? 0) > 0, protected: (c?.protection ?? 0) > 0, knockback: (c?.knockback ?? 0) > 0, nitro: (c?.nitro ?? 0) > 0, slowed: (c?.slowed ?? 0) > 0 },
+        { feetX, feetY, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished', golden: p.status === 'finished' && this.isGolden(conn.you!), shield: (c?.shield ?? 0) > 0, protected: (c?.protection ?? 0) > 0, knockback: (c?.knockback ?? 0) > 0, nitro: (c?.nitro ?? 0) > 0, slowed: (c?.slowed ?? 0) > 0 },
         dt,
       );
       this.levelView.setCheckpoints(p.checkpoint);
@@ -171,6 +178,7 @@ export class RaceScene extends Phaser.Scene {
           slowed: has(r.flags, PLAYER_FLAGS.slowed),
           nitro: has(r.flags, PLAYER_FLAGS.nitro),
           celebrating: has(r.flags, PLAYER_FLAGS.finished),
+          golden: has(r.flags, PLAYER_FLAGS.finished) && this.isGolden(r.id),
           protected: has(r.flags, PLAYER_FLAGS.protected),
           shield: has(r.flags, PLAYER_FLAGS.shield),
           knockback: has(r.flags, PLAYER_FLAGS.knockback),
@@ -251,6 +259,7 @@ export class RaceScene extends Phaser.Scene {
     else if (start !== null && now < start + this.rate * 0.8) step = 'go';
     else if (p?.status === 'finished') hud.finish(`${elapsed.toFixed(2)} s`, conn.rankOrder.indexOf(conn.you!) + 1 || null);
     else if (conn.phase === 'finished') banner = conn.results?.aborted ? 'Rennen abgebrochen' : 'Rennen beendet';
+    if (!banner && this.crownBanner && this.time.now < this.crownBanner.until && p?.status !== 'finished') banner = this.crownBanner.text;
     hud.countdown(step);
     // Controls as pictograms while waiting for the start (intro, countdown), gone once the race runs.
     hud.showKeys(!conn.spectator && (conn.phase === 'lobby' || this.inIntro() || (start !== null && now < start)), this.itemSlots);
@@ -264,7 +273,14 @@ export class RaceScene extends Phaser.Scene {
   private onRaceEvents(events: RaceEvent[]): void {
     for (const e of events) {
       this.combat.onEvent(e);
-      const text = feedText(e, this.conn.you, (id) => this.conn.labelOf(id));
+      let text = feedText(e, this.conn.you, (id) => this.conn.labelOf(id));
+      if (e.type === 'finish' && e.rank === 1 && this.levelView.goldenNest) {
+        const who = e.id === this.conn.you ? 'Du bist' : `${this.conn.labelOf(e.id)} ist`;
+        text = `👑 ${who} das Goldene Huhn!`;
+        this.crownBanner = { text, until: this.time.now + 3500 };
+        this.levelView.crown();
+        this.cameras.main.flash(250, 255, 220, 120);
+      }
       if (e.type === 'finish') {
         const view = this.others.get(e.id);
         if (view) stars(this, view.feet.x, view.feet.y - 40, 4);

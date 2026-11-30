@@ -1057,6 +1057,13 @@
       "y": 1024,
       "w": 1376,
       "h": 128
+    },
+    {
+      "x": 44704,
+      "y": 960,
+      "w": 192,
+      "h": 64,
+      "look": "none"
     }
   ],
   "movingPlatforms": [
@@ -2287,9 +2294,9 @@
   ],
   "finish": {
     "x": 44704,
-    "y": 832,
-    "w": 64,
-    "h": 192
+    "y": 768,
+    "w": 192,
+    "h": 200
   },
   "progressPath": [
     {
@@ -3714,11 +3721,62 @@
       "h": 27
     },
     {
+      "kind": "stall_deco_hay_stand",
+      "x": 43936,
+      "y": 928,
+      "w": 192,
+      "h": 96
+    },
+    {
       "kind": "finish_crowd",
-      "x": 44288,
+      "x": 44128,
       "y": 928,
       "w": 320,
       "h": 96
+    },
+    {
+      "kind": "stall_deco_hay_stand",
+      "x": 44448,
+      "y": 928,
+      "w": 192,
+      "h": 96,
+      "flipX": true
+    },
+    {
+      "kind": "stall_deco_string_lights",
+      "x": 43904,
+      "y": 736,
+      "w": 256,
+      "h": 64
+    },
+    {
+      "kind": "stall_deco_string_lights",
+      "x": 44160,
+      "y": 736,
+      "w": 256,
+      "h": 64,
+      "flipX": true
+    },
+    {
+      "kind": "stall_deco_string_lights",
+      "x": 44416,
+      "y": 736,
+      "w": 256,
+      "h": 64
+    },
+    {
+      "kind": "golden_nest",
+      "x": 44672,
+      "y": 864,
+      "w": 256,
+      "h": 160
+    },
+    {
+      "kind": "golden_statue",
+      "x": 44752,
+      "y": 838,
+      "w": 96,
+      "h": 128
     },
     {
       "kind": "stall_deco_barn_door",
@@ -3744,21 +3802,7 @@
     },
     {
       "kind": "stall_deco_hay_pile",
-      "x": 44064,
-      "y": 997,
-      "w": 63,
-      "h": 27
-    },
-    {
-      "kind": "stall_deco_egg_nest",
-      "x": 44075.25,
-      "y": 981,
-      "w": 40.5,
-      "h": 28
-    },
-    {
-      "kind": "stall_deco_hay_pile",
-      "x": 44864,
+      "x": 44992,
       "y": 997,
       "w": 63,
       "h": 27,
@@ -3766,7 +3810,7 @@
     },
     {
       "kind": "stall_deco_egg_nest",
-      "x": 44875.25,
+      "x": 45003.25,
       "y": 981,
       "w": 40.5,
       "h": 28

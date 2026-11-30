@@ -36,6 +36,8 @@ export interface ChickenPose {
   slowed?: boolean;
   /** Finished the race: plays the celebration. */
   celebrating?: boolean;
+  /** The Golden Chicken (first into the Golden Nest): gold, crown, sparkles. */
+  golden?: boolean;
 }
 
 export interface ChickenLook {
@@ -53,6 +55,8 @@ export function rigAppearance(look: ChickenLook | undefined, fallbackColor: numb
 const HEIGHT = chickenAssets.rig.canvas.height * chickenAssets.rig.displayScale;
 /** Collider (game-config physics.collider): the flap's reach starts at the front of the body. */
 const BODY_HALF = 14;
+/** Top of the head in rig canvas px (the hair attachment point, assets/chicken/rig.json). */
+const CROWN_ANCHOR = { x: 300, y: 150 };
 const COLLIDER_H = 36;
 /** Scene data key under which the level view offers its water lookup. */
 export const WATER_LOOKUP = 'level:waterAt';
@@ -72,6 +76,9 @@ export class ChickenView {
   private readonly starRing: Phaser.GameObjects.Container;
   /** Yellow arrow over the own chicken while others are around (set by the scene). */
   private readonly arrow: Phaser.GameObjects.Image | null;
+  /** Crown of the Golden Chicken, on the head's hair attachment point. */
+  private readonly crown: Phaser.GameObjects.Image | null;
+  private sparkleTimer = 0;
   /** Hitstop: until this time the chicken stays where it was hit (pure feedback, the simulation goes on). */
   private holdUntil = 0;
   private held: { x: number; y: number } | null = null;
@@ -122,7 +129,8 @@ export class ChickenView {
     this.starRing.add(ringStars);
     const behind = [this.overlay.lines, this.overlay.flame].filter((o): o is Phaser.GameObjects.Image => !!o);
     const front = [this.overlay.shield, this.overlay.freeze].filter((o): o is Phaser.GameObjects.Image => !!o);
-    this.container = scene.add.container(0, 0, [...behind, this.rig.container, ...front, this.starRing]).setDepth(5);
+    this.crown = scene.textures.exists(uiKey('crown')) ? scene.add.image(0, 0, uiKey('crown')).setScale(ART).setOrigin(0.5, 0.85).setVisible(false) : null;
+    this.container = scene.add.container(0, 0, [...behind, this.rig.container, ...(this.crown ? [this.crown] : []), ...front, this.starRing]).setDepth(5);
     this.label = name ? scene.add.text(0, 0, name, outlined(11, { color: this.local ? '#ffd54f' : '#ffffff', strokeThickness: 3 })).setOrigin(0.5, 1).setDepth(6) : null;
     this.arrow = this.local && scene.textures.exists(uiKey('you_arrow')) ? scene.add.image(0, 0, uiKey('you_arrow')).setScale(ART).setOrigin(0.5, 1).setDepth(6).setVisible(false) : null;
   }
@@ -262,6 +270,7 @@ export class ChickenView {
     // Protection blinks (8 Hz) so everyone sees this chicken cannot be hit right now.
     const blink = pose.protected && Math.floor(this.scene.time.now / 62) % 2 === 0;
     this.container.setAlpha(pose.dead ? 0 : pose.faded ? 0.4 : blink ? 0.45 : 1);
+    this.updateGolden(!!pose.golden && !pose.dead, x, y, frameSeconds);
     // Stars orbit on a flat ellipse around the head.
     this.starRing.list.forEach((s, i) => {
       const a = this.scene.time.now / 160 + (i * Math.PI * 2) / 3;
@@ -272,6 +281,22 @@ export class ChickenView {
     this.label?.setPosition(x, labelY).setAlpha(pose.faded || pose.dead ? 0.4 : 1);
     // The arrow bobs a little above the name.
     this.arrow?.setPosition(x, labelY - 14 - 3 * Math.sin(this.scene.time.now / 160)).setAlpha(pose.dead ? 0 : 1);
+  }
+
+  /** Gold tint, the crown riding on the head (follows the animation) and a sparkle now and then. */
+  private updateGolden(on: boolean, x: number, y: number, dt: number): void {
+    this.rig.golden = on;
+    if (!this.crown) return;
+    this.crown.setVisible(on);
+    if (!on) return;
+    const head = this.rig.anchorWorld('head', CROWN_ANCHOR);
+    const s = this.rig.container.scaleX;
+    this.crown.setPosition(this.rig.container.x + head.x * s, this.rig.container.y + head.y * s - 2);
+    this.sparkleTimer -= dt;
+    if (this.sparkleTimer <= 0) {
+      this.sparkleTimer = 0.25;
+      sparkles(this.scene, x + Phaser.Math.Between(-16, 16), y - HEIGHT * Phaser.Math.FloatBetween(0.2, 0.9), 1, 30);
+    }
   }
 
   /** Stars circling the head for a moment (after a hit). */

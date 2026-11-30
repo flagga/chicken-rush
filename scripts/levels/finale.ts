@@ -1,7 +1,7 @@
 /**
  * Stall finale (GAME_DESIGN §8): through the comic portal back into the stall. A last round of the stall's obstacles
  * — tines, planks over a tine bed up to the hayloft, the egg conveyor against the running direction, the floor saw and
- * a feed trough across the pit — then the long home straight with the crowd and the finish gate.
+ * a feed trough across the pit — then the home straight through the coronation barn into the Golden Nest.
  * 140 tiles ≈ 4 500 px, starting after a 3-tile gap behind the comic city.
  */
 import type { LevelBuilder } from './builder.ts';
@@ -52,12 +52,19 @@ export function buildFinale(b: LevelBuilder, x0 = 0): number {
   // D — the last feed trough across the pit.
   b.moving(x(87), F - 1, { path: [{ x: 0, y: 0 }, { x: 6, y: 0 }], period: 3.4 });
 
-  // E — the home straight: through the barn door into the finish room, nests along the way, the crowd cheering in
-  // front of the finish gate, a bit of run-out behind it.
-  b.floor(x(97), FINALE_TILES - 97, F).finish(x(128), F).deco('finish_crowd', x(115), F);
+  // E — the home straight (STORY.md): through the barn door into the coronation barn — string lights under the roof,
+  // hay-bale stands with the cheering crowd — up to the Golden Nest with the Golden Chicken statue. The finish is a
+  // jump into the nest; a bit of run-out behind it.
+  b.floor(x(97), FINALE_TILES - 97, F)
+    .deco('stall_deco_hay_stand', x(104), F)
+    .deco('finish_crowd', x(110), F)
+    .deco('stall_deco_hay_stand', x(120), F, { flipX: true })
+    .deco('stall_deco_string_lights', x(103), F - 9, { hang: true })
+    .deco('stall_deco_string_lights', x(111), F - 9, { hang: true, flipX: true })
+    .deco('stall_deco_string_lights', x(119), F - 9, { hang: true })
+    .goldenNest(x(127), F);
   barnDoor(b, x(100), F);
-  nest(b, x(108), F);
-  nest(b, x(133), F, { flipX: true });
+  nest(b, x(137), F, { flipX: true });
 
   b.path([
     [x(3), F],

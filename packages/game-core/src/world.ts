@@ -89,7 +89,8 @@ export type RaceEvent =
   /** `range`: how far this flap reached (px in front of the body), so clients can draw it. */
   | { type: 'flap'; id: string; range: number }
   | { type: 'death'; id: string }
-  | { type: 'finish'; id: string; ms: number }
+  /** `rank` 1 = first chicken over the line (the Golden Chicken on the full track). */
+  | { type: 'finish'; id: string; ms: number; rank: number }
   | { type: 'raceEnd' };
 
 export interface RaceWorld {
@@ -209,7 +210,8 @@ export function stepWorld(world: RaceWorld, inputs: ReadonlyMap<string, RaceInpu
     if (before === 'dead' && after === 'alive') onRespawn(world, p);
     if (before === 'alive' && after === 'dead') world.events.push({ type: 'death', id: p.id });
     if (after === 'finished' && p.state.finishTick === t + 1) {
-      world.events.push({ type: 'finish', id: p.id, ms: raceElapsedMs(world, t + 1) });
+      const rank = world.players.filter((q) => q.state.status === 'finished').length;
+      world.events.push({ type: 'finish', id: p.id, ms: raceElapsedMs(world, t + 1), rank });
     }
   }
 

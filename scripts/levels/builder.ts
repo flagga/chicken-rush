@@ -204,6 +204,24 @@ export class LevelBuilder {
     return this;
   }
 
+  /**
+   * The Golden Nest as the finish (STORY.md): the nest on its plinth standing on row `floor`, the Golden Chicken
+   * statue in it, a solid invisible block under the nest's bowl (2 tiles, any chicken jumps that) and the finish zone
+   * above the bowl, reaching 8 px into the block. A chicken running into the nest's side does not finish: you jump in.
+   */
+  goldenNest(tx: number, floor: number): this {
+    const nest = decoSize('golden_nest');
+    const statue = decoSize('golden_statue');
+    const top = px(floor) - 2 * TILE;
+    const x = px(tx) + TILE;
+    const w = nest.w - 2 * TILE;
+    this.deco('golden_nest', tx, floor);
+    this.level.decorations!.push({ kind: 'golden_statue', x: px(tx) + nest.w / 2 - statue.w / 2, y: top + 6 - statue.h, w: statue.w, h: statue.h });
+    this.solids.push({ x, y: top, w, h: 2 * TILE, look: 'none' });
+    this.level.finish = { x, y: top - 192, w, h: 200 };
+    return this;
+  }
+
   /** A short text sign (training ground), its bottom on row `floor`. */
   label(text: string, tx: number, floor: number): this {
     this.level.decorations!.push({ kind: 'label', label: text, x: px(tx), y: px(floor) - 24, w: text.length * 9, h: 24 });
