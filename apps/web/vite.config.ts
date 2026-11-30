@@ -13,6 +13,9 @@ export default defineConfig({
       '/game': { target: 'http://127.0.0.1:8080', ws: true },
     },
   },
+  // Pre-bundle what only lazily loaded routes import, so the dev server never has to re-optimise mid-session
+  // (that left /dev/race with a 504 "Outdated Optimize Dep").
+  optimizeDeps: { include: ['phaser', '@colyseus/sdk'] },
   build: {
     chunkSizeWarningLimit: 2000,
   },

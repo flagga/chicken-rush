@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/health', HealthController::class);
 Route::get('/event', [PlayerController::class, 'event']);
 Route::get('/roster', [PlayerController::class, 'roster']);
+Route::get('/session', [PlayerController::class, 'session'])->middleware('player:optional');
 Route::post('/session/claim', [PlayerController::class, 'claim'])->middleware('throttle:claim');
 
 Route::middleware('player')->group(function () {

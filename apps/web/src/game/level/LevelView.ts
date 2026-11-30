@@ -437,23 +437,32 @@ export class LevelView {
     for (const t of this.transitions) {
       // Screen offset of the art's centre: positive while the boundary is still ahead (the old world's half shows).
       const offset = (t.boundary - cx) * TRANSITION_PARALLAX;
+      // Fully shown while it covers the screen with room to spare, gone by the time its edge would enter the screen,
+      // so no hard vertical edge ever slides through the picture.
       const slack = (t.image.displayWidth - cam.width) / 2;
-      const alpha = Phaser.Math.Clamp(1 - (Math.abs(offset) - slack) / (cam.width / 2), 0, 1);
+      const fade = Math.min(slack, cam.width / 4);
+      const alpha = Phaser.Math.Clamp((slack - Math.abs(offset)) / fade, 0, 1);
       t.image.setVisible(alpha > 0).setAlpha(alpha).setX(cam.width / 2 + offset);
     }
     if (!this.backgrounds.length) return;
-    for (const b of this.backgrounds) {
+    const weights = this.backgrounds.map((b) => {
       const dist = cx < b.x ? b.x - cx : cx > b.x + b.w ? cx - b.x - b.w : 0;
-      const alpha = Phaser.Math.Clamp(1 - dist / FADE, 0, 1);
-      b.haze.setVisible(alpha > 0).setAlpha(alpha);
+      return Phaser.Math.Clamp(1 - dist / FADE, 0, 1);
+    });
+    // The veils of neighbouring worlds share one weight, so near a boundary the screen is not veiled twice.
+    const total = weights.reduce((a, w) => a + w, 0) || 1;
+    this.backgrounds.forEach((b, i) => {
+      const alpha = weights[i]!;
+      b.haze.setVisible(alpha > 0).setAlpha(alpha / total);
       for (const { sprite, layer } of b.layers) {
         sprite.setVisible(alpha > 0).setAlpha(alpha);
         if (alpha === 0) continue;
         const p = PARALLAX[layer]!;
         sprite.tilePositionX = (cam.scrollX * p.x) / sprite.tileScaleX;
         // The art's bottom edge follows the floor line (horizon) on screen, damped per layer; the far sky stays put.
-        sprite.y = p.y * (b.horizon - cam.scrollY - cam.height);
+        // Never above the screen's bottom edge, or the layer's lower border shows as a stripe in pits.
+        sprite.y = Math.max(0, p.y * (b.horizon - cam.scrollY - cam.height));
       }
-    }
+    });
   }
 }

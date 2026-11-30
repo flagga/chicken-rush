@@ -2,7 +2,7 @@ import tseslint from 'typescript-eslint';
 import pluginVue from 'eslint-plugin-vue';
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/dist/**', 'apps/api/**', '**/schema/*.json'] },
+  { ignores: ['**/node_modules/**', '**/dist/**', 'apps/api/**', '**/schema/*.json', 'qc-out/**'] },
   ...tseslint.configs.recommended,
   ...pluginVue.configs['flat/recommended'],
   {

@@ -1,5 +1,5 @@
 import { reactive } from 'vue';
-import { api, ApiError, type EventInfo, type Me } from './api';
+import { api, type EventInfo, type Me } from './api';
 
 /** Player + event state shared by all pages; polls the event so new quiz rounds show up without reload. */
 export const session = reactive({
@@ -22,12 +22,7 @@ export async function refreshEvent(): Promise<void> {
 }
 
 export async function refreshMe(): Promise<Me | null> {
-  try {
-    session.me = (await api<{ player: Me }>('/me')).player;
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 401) session.me = null;
-    else throw e;
-  }
+  session.me = (await api<{ player: Me | null }>('/session')).player;
   return session.me;
 }
 

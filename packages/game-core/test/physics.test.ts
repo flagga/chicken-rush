@@ -222,6 +222,16 @@ describe('movement physics', () => {
     expect(q.groundPlatform).toBe('lift');
     expect(q.y + 36).toBeLessThan(1000 - 100);
   });
+
+  it('a chicken pushed against a wall by a conveyor can still run away from it', () => {
+    // Belt pushes left at 90 px/s into a crate at x 0–64; acceleration per tick (≈ 43 px/s) is less than the belt.
+    const belt = flatLevel({ solids: [{ x: 0, y: 1000, w: 20000, h: 200, surface: 'conveyor', conveyorSpeed: -90 }, { x: 0, y: 936, w: 64, h: 64 }] });
+    const ctx = ctxFor({}, belt);
+    const p = run(ctx, TICK, NO_INPUT);
+    expect(p.x).toBe(64);
+    for (let t = 0; t < TICK; t++) stepPlayer(p, input({ right: true }), ctx, TICK + t);
+    expect(p.x).toBeGreaterThan(64 + 100);
+  });
 });
 
 describe('course rules', () => {

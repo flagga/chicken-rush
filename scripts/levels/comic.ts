@@ -25,7 +25,7 @@ export function buildComic(b: LevelBuilder, x0 = 0): number {
   // B — rooftop hopping: gaps of 3 tiles between buildings of different heights, aerial spikes on two roofs.
   b.floor(x(33), 8, F - 2)
     .checkpoint(x(34), F - 18, F - 2, F - 2)
-    .floor(x(44), 7, F - 4)
+    .floor(x(43), 8, F - 4)
     .spikes(x(47), F - 4, 1)
     .floor(x(54), 8, F - 1)
     .floor(x(65), 6, F - 3)
@@ -77,7 +77,7 @@ export function buildComic(b: LevelBuilder, x0 = 0): number {
   b.path([
     [x(3), F],
     [x(33), F - 2],
-    [x(44), F - 4],
+    [x(43), F - 4],
     [x(54), F - 1],
     [x(65), F - 3],
     [x(74), F],

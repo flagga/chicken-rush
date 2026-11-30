@@ -78,7 +78,7 @@ const fmt = (ms: number | null) => (ms === null ? '–' : `${Math.floor(ms / 600
     </div>
     <section v-else class="flex flex-col gap-4 lg:flex-row">
       <div class="min-w-0 flex-1">
-        <div ref="host" class="overflow-hidden rounded border border-amber-300 bg-sky-100" />
+        <div ref="host" class="aspect-video max-h-[calc(100vh-8rem)] w-full overflow-hidden rounded border border-amber-300 bg-sky-100" />
         <p v-if="status === 'reconnecting'" class="mt-2 text-sm text-amber-700">Verbindung verloren – verbinde neu, dein Huhn wartet …</p>
         <p v-if="message" class="mt-2 text-sm text-red-600">{{ message }}</p>
         <p class="mt-2 text-sm text-stone-600">

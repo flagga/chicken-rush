@@ -20,8 +20,8 @@ export function buildFinale(b: LevelBuilder, x0 = 0): number {
     .object('stall_haybale', x(12), F)
     .object('stall_crate', x(16), F)
     .object('stall_haybale', x(16), F - 2)
-    .spikes(x(21), F, 3)
-    .checkpoint(x(27), F - 14, F, F);
+    .spikes(x(21), F, 2)
+    .checkpoint(x(24), F - 14, F, F);
   nest(b, x(5), F);
   hay(b, x(14), F);
   nestOn(b, x(16), F - 4);
@@ -46,8 +46,7 @@ export function buildFinale(b: LevelBuilder, x0 = 0): number {
     .object('stall_haybale', x(66), F)
     .object('stall_haybale', x(72), F)
     .floor(x(77), 9, F)
-    .saw(x(80), F - 1, { path: [{ x: 0, y: 0 }, { x: 0, y: -3 }], period: 2.4 })
-    .checkpoint(x(84), F - 14, F, F);
+    .saw(x(80), F - 1, { path: [{ x: 0, y: 0 }, { x: 0, y: -3 }], period: 2.4 });
   hay(b, x(57), F);
 
   // D — the last feed trough across the pit.

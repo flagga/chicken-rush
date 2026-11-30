@@ -27,7 +27,7 @@ export function buildBuero(b: LevelBuilder, x0 = 0): number {
   b.ground(x(50), F, 18, 4, { kind: 'conveyor', speed: 100 });
   shelf(b, x(54), F - 3, 4);
   shelf(b, x(60), F - 5, 4);
-  b.floor(x(68), 16, F).checkpoint(x(73), F - 14, F, F).object('buero_keyboard', x(70), F).deco('buero_deco_pencil_cup', x(68), F, { dx: 10 });
+  b.floor(x(68), 16, F).checkpoint(x(67), F - 14, F, F).object('buero_keyboard', x(70), F).deco('buero_deco_pencil_cup', x(68), F, { dx: 10 });
 
   // D — the desk fan sweeps the floor, a tray carries the chickens across the cable duct; a plant marks the far side.
   b.saw(x(80), F - 1, { path: [{ x: 0, y: 0 }, { x: 0, y: -3 }], period: 2.2 })

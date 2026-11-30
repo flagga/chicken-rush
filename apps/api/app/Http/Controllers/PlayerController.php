@@ -94,6 +94,12 @@ class PlayerController
         return $response;
     }
 
+    /** Like `me`, but answers `{player: null}` instead of 401 when nobody is signed in (the app asks on every page load). */
+    public function session(Request $request, QuizService $quiz): JsonResponse
+    {
+        return $request->attributes->get('player') ? $this->me($request, $quiz) : response()->json(['player' => null]);
+    }
+
     public function me(Request $request, QuizService $quiz): JsonResponse
     {
         $player = $request->attributes->get('player');

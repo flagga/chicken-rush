@@ -12,6 +12,10 @@ export type DecoOpts = { layer?: 'back' | 'front'; flipX?: boolean; dx?: number;
 
 const artDir = new URL('../../assets/level/', import.meta.url);
 const px = (tiles: number) => tiles * TILE;
+/** The chicken's collider (game-config physics.collider) for respawn checks. */
+const COLLIDER = { w: 28, h: 36 };
+/** Ground a respawned chicken needs ahead of it. */
+const RESPAWN_RUNWAY = 3 * 32;
 /** Feet are on the floor; the progress path runs through the body. */
 const BODY = 18;
 
@@ -212,6 +216,23 @@ export class LevelBuilder {
   }
 
   build(): LevelInput {
+    this.checkRespawns();
     return this.level;
+  }
+
+  /**
+   * Every checkpoint must put the chicken back on solid ground (not inside an object) with at least RESPAWN_RUNWAY px
+   * of the same ground ahead, so holding "right" after a respawn does not drop it straight into the next pit.
+   */
+  private checkRespawns(): void {
+    const bad: string[] = [];
+    for (const cp of this.level.checkpoints) {
+      const { x, y } = cp.spawn;
+      const inside = this.solids.some((s) => !s.oneWay && x + COLLIDER.w > s.x && x < s.x + s.w && y - COLLIDER.h < s.y + s.h && y > s.y);
+      const ground = this.solids.filter((s) => !s.oneWay && s.y === y && x + COLLIDER.w > s.x && x < s.x + s.w);
+      const ahead = Math.max(0, ...ground.map((s) => s.x + s.w)) - (x + COLLIDER.w);
+      if (inside || !ground.length || ahead < RESPAWN_RUNWAY) bad.push(`${cp.id} at tile ${(x / TILE).toFixed(1)}: ${inside ? 'inside an object' : !ground.length ? 'no ground' : `only ${Math.round(ahead)} px of ground ahead`}`);
+    }
+    if (bad.length) throw new Error(`${this.level.id}: bad respawn points\n  ${bad.join('\n  ')}`);
   }
 }

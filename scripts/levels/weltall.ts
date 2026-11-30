@@ -22,7 +22,7 @@ export function buildWeltall(b: LevelBuilder, x0 = 0): number {
     .deco('weltall_deco_chicken_flag', x(4), F)
     .object('weltall_moonrock', x(12), F)
     .floor(x(26), 14, F)
-    .checkpoint(x(38), F - 18, F, F);
+    .checkpoint(x(34), F - 18, F, F);
   dishOnCrate(b, x(31), F);
   sky(b, 'weltall_deco_ringed_planet', x(14), F, 9);
 
@@ -43,7 +43,7 @@ export function buildWeltall(b: LevelBuilder, x0 = 0): number {
     .ground(x(115), F - 2, 10, 2, { kind: 'ice' })
     .laser(x(120), F - 5, 3)
     .floor(x(128), 6, F)
-    .checkpoint(x(129), F - 18, F, F);
+    .checkpoint(x(128), F - 18, F, F);
   sky(b, 'weltall_deco_space_station', x(104), F, 11);
 
   // D — space station deck: laser barriers rise and sink, run under or jump over; the station's satellite and a
@@ -52,8 +52,7 @@ export function buildWeltall(b: LevelBuilder, x0 = 0): number {
     .laser(x(142), F - 4, 4, { path: [{ x: 0, y: 0 }, { x: 0, y: -4 }], period: 2.6 })
     .object('weltall_satellite', x(147), F)
     .laser(x(154), F - 4, 4, { path: [{ x: 0, y: 0 }, { x: 0, y: -4 }], period: 2.6, phase: 1.3 })
-    .laser(x(163), F - 4, 4, { path: [{ x: 0, y: 0 }, { x: 0, y: -4 }], period: 2.2 })
-    .checkpoint(x(166), F - 18, F, F);
+    .laser(x(163), F - 4, 4, { path: [{ x: 0, y: 0 }, { x: 0, y: -4 }], period: 2.2 });
   dishOnCrate(b, x(158), F);
   sky(b, 'weltall_deco_star_cluster', x(150), F, 9);
 

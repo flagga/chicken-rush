@@ -55,7 +55,7 @@ onUnmounted(() => game?.destroy(true));
 <template>
   <main class="flex flex-col gap-4 p-4 lg:flex-row">
     <section class="min-w-0 flex-1">
-      <div ref="host" class="overflow-hidden rounded border border-amber-300 bg-sky-100" />
+      <div ref="host" class="aspect-video max-h-[calc(100vh-8rem)] w-full overflow-hidden rounded border border-amber-300 bg-sky-100" />
       <p class="mt-2 text-sm text-stone-600">
         A/D oder ←/→ laufen · Leertaste springen · Shift sprinten · R Neustart · C Collider anzeigen
       </p>

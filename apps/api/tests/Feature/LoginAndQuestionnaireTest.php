@@ -33,6 +33,7 @@ class LoginAndQuestionnaireTest extends GameTestCase
         $this->event()->update(['state' => Event::QUESTIONNAIRE]);
         $token = $this->loginAs($a);
         $this->as($token)->getJson('/api/me')->assertJson(['player' => ['name' => 'Huhn 0', 'coins' => 0]]);
+        $this->as($token)->getJson('/api/session')->assertJson(['player' => ['name' => 'Huhn 0', 'coins' => 0]]);
         $this->as($token)->postJson('/api/session/claim', ['playerId' => $a->id])->assertOk();
 
         $this->flushHeaders();
@@ -48,6 +49,7 @@ class LoginAndQuestionnaireTest extends GameTestCase
     public function test_unauthenticated_and_non_json_mutations_are_rejected(): void
     {
         $this->getJson('/api/me')->assertStatus(401);
+        $this->getJson('/api/session')->assertOk()->assertExactJson(['player' => null]);
         $this->post('/api/session/claim', ['playerId' => 1])->assertStatus(415);
     }
 

@@ -30,7 +30,7 @@ onUnmounted(() => game?.destroy(true));
   <main class="flex flex-col gap-4 p-4 lg:flex-row">
     <section class="min-w-0 flex-1">
       <h1 class="mb-2 text-2xl font-bold">Training</h1>
-      <div ref="host" class="overflow-hidden rounded border border-amber-300 bg-sky-100" />
+      <div ref="host" class="aspect-video max-h-[calc(100vh-8rem)] w-full overflow-hidden rounded border border-amber-300 bg-sky-100" />
       <p class="mt-2 text-sm text-stone-600">
         A/D ←/→ laufen · Leertaste springen (halten = höher, mit Fächerschweif gleiten) · Shift sprinten · F Flügelschlag · 1–9 Items · R Neustart.
         Gleiche Physik wie im Rennen, eigene Übungsstrecke, graue Dummies zum Üben. Nichts wird verbraucht, es gibt keine Coins.

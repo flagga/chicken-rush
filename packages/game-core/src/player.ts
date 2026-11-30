@@ -267,7 +267,9 @@ export function moveHorizontal(p: PlayerState, dx: number, ctx: SimContext): voi
     if (!overlaps(colliderRect(p, ctx), s)) continue;
     if (dx > 0) p.x = s.x - w;
     else if (dx < 0) p.x = s.x + s.w;
-    p.vx = 0;
+    // Only stop the chicken's own run if it points into the wall: a conveyor or push driving it into the wall must
+    // not cancel running away from it, or it sticks there (acceleration per tick < conveyor speed).
+    if (Math.sign(p.vx) === Math.sign(dx)) p.vx = 0;
   }
   p.x = Math.max(0, Math.min(ctx.level.level.bounds.width - w, p.x));
 }

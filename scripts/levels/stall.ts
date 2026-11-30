@@ -22,7 +22,7 @@ export function buildStall(b: LevelBuilder, x0 = 0): number {
     .object('stall_crate', x(17), F)
     .object('stall_haybale', x(17), F - 2)
     .object('stall_crate', x(19), F)
-    .spikes(x(23), F, 3);
+    .spikes(x(23), F, 2);
   hay(b, x(14), F);
   nestOn(b, x(17), F - 4);
   nest(b, x(27), F);
@@ -55,7 +55,7 @@ export function buildStall(b: LevelBuilder, x0 = 0): number {
     .object('stall_haybale', x(87), F)
     .object('stall_haybale', x(94), F)
     .floor(x(100), 14, F)
-    .saw(x(106), F - 1, { path: [{ x: 0, y: 0 }, { x: 4, y: 0 }], period: 2.8, phase: 0.6 })
+    .saw(x(107), F - 1, { path: [{ x: 0, y: 0 }, { x: 3, y: 0 }], period: 3.4, phase: 0.6 })
     .plank(x(77), F - 4, 4)
     .plank(x(84), F - 4, 4)
     .plank(x(91), F - 4, 4)

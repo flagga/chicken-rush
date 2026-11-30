@@ -104,6 +104,8 @@ export class TrackScene extends Phaser.Scene {
     this.accumulator = 0;
     this.started = false;
     this.banner?.setText('Laufen oder springen zum Starten').setVisible(true);
+    // Jump straight to the start instead of panning back across the whole track.
+    this.cameras.main.centerOn(this.player.x, this.player.y);
   }
 
   private render(alpha: number, frameSeconds: number): void {
