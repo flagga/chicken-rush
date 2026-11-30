@@ -1,6 +1,6 @@
 # Chicken Rush – UI/UX-Plan zur Geschichte
 
-**Status:** Entwurf zur Abstimmung (2026-11-30). Grundlage ist die Geschichte in [STORY.md](STORY.md).
+**Status:** Umgesetzt (2026-11-30), mit Platzhaltern wo Grafiken fehlen. Grundlage ist die Geschichte in [STORY.md](STORY.md). **Nur Desktop** (Entscheidung 2026-11-30): am Handy muss nichts funktionieren.
 
 ## 1. Leitlinien
 
@@ -10,7 +10,7 @@
 4. **Das eigene Huhn ist überall dabei.** Es steht in der Kopfleiste, läuft im Stall herum, probiert im Hofladen an, trainiert in der Fitness-Scheune und steht an der Startlinie.
 5. **Die anderen sind sichtbar.** Die Stallgenossen laufen mit ihrem Federkleid durch den Stall, sitzen auf der Hackordnung und stehen an der Startlinie. Ausrüstung, Körner und Werte bleiben bis zum Rennen geheim (GAME_DESIGN §1).
 6. **Schnell bleibt schnell.** Jede Animation lässt sich wegklicken, Oma spricht pro Ort nur beim ersten Besuch. Wer weiß, was er will, ist mit zwei Klicks im Hofladen.
-7. **Geräte:** Stall, Stallbuch, Gackerecke, Hackordnung, Hofladen und Fitness-Scheune funktionieren auch am Handy. Übungshof, Startlinie und Rennen gibt es nur am Laptop (wie bisher).
+7. **Geräte:** nur Desktop/Laptop.
 
 ## 2. Das Gerüst
 
@@ -27,8 +27,7 @@ Bekommt man Körner, fliegen sie von der Quelle (richtiger Tipp, Rückgabe) in d
 ### Navigation
 
 - **Der Stall ist die Startseite.** Jeder Ort hat links oben eine kleine **Stalltür**: Klick führt zurück in den Stall.
-- **Am Laptop** zusätzlich eine schmale Ortsleiste unter dem Balken: Icon und kurzer Name (Stall, Stallbuch, Gackerecke, Hackordnung, Hofladen, Fitness, Übungshof, Startlinie). Damit springt man direkt, ohne über den Stall zu gehen.
-- **Am Handy** dieselben Orte als Leiste unten, nur mit Icons; der aktuelle ist hervorgehoben.
+- Zusätzlich eine schmale Ortsleiste unter dem Balken: Icon und kurzer Name (Stall, Stallbuch, Gackerecke, Hackordnung, Hofladen, Fitness, Spiegel, Übungshof, Startlinie, Krönung, Stallchronik). Damit springt man direkt, ohne über den Stall zu gehen.
 - **Gesperrte Orte** bleiben sichtbar, sind aber zu: Laden mit Fensterläden, Startlinie mit geschlossenem Tor, jeweils mit Uhrzeit, wann sie aufgehen.
 
 ### Oma Gertrude: die Sprechblase
@@ -127,7 +126,6 @@ Das Herzstück. Ein breites Bild des Stallinneren als Phaser-Szene.
   | Ergebnis veröffentlicht | Scheunentor wird zum goldenen Tor | „Komm, wir krönen das Goldene Huhn!“ |
   | Nichts Besonderes | nichts | ab und zu ein Spruch beim Klick auf Oma |
 
-- **Handy:** Statt der breiten Szene ein senkrechter Stall. Oben das eigene Huhn mit Oma, darunter die Orte als große Bildkarten, der leuchtende zuerst.
 - **Barrierefreiheit:** Alle Orte sind zusätzlich normale Links (Tastatur, Screenreader). Die Szene ist Schmuck, nicht die einzige Bedienung.
 
 ### Die Gackerecke (heute: Quiz)
@@ -280,8 +278,17 @@ Wie beim letzten Mal: PNG mit transparentem Hintergrund in doppelter Darstellung
 
 Schritt 1 und 2 kann ich sofort beginnen; die Zielgerade ist im Spiel am sichtbarsten. Nach jedem Schritt: Tests, Durchklicken im Browser, Commit lokal.
 
-## 9. Offen
+## 9. Stand der Grafiken (2026-11-30)
 
-1. **Stall am Handy:** Reicht die vereinfachte senkrechte Ansicht, oder soll das Handy auch die breite Szene zum Wischen bekommen?
-2. **Eigenes Huhn läuft zum Ort:** passt die kurze Laufanimation, oder soll ein Klick sofort öffnen?
-3. **Hackordnung:** sieht man dort alle Hühner, oder nur die obersten zehn und sich selbst?
+- **Geliefert und eingebaut:** Goldenes Nest, Statue, Krone, Lichterkette, Strohtribüne (Nr. 6–8, 10).
+- **Noch Platzhalter:** Alles andere. Jede Seite prüft beim Laden die Liste `apps/web/public/art/story-art.json` (erzeugt von `npm run assets:build`) und nimmt die gezeichnete Grafik, sobald sie unter dem Dateinamen aus §7 liegt; danach `npm run assets:build`. Bis dahin:
+  - Oma Gertrude ist eine alte weiße Henne mit Locken und Brille, vom Spiel gezeichnet;
+  - die Bilderbuchseiten sind aus den Welt-Hintergründen zusammengesetzt;
+  - die Orte im Stall sind aus der Stall-Grafik gebaut (Kisten, Heuballen, Leiter, Scheunentor) mit Emoji-Schildern;
+  - Ei, Stallbuch, Wachssiegel und Denkblasen sind mit CSS gezeichnet; das Maiskorn ist ein 🌽.
+
+## 10. Entschieden
+
+1. Nur Desktop (kein Handy).
+2. Das eigene Huhn läuft kurz zum angeklickten Ort (höchstens 0,6 s).
+3. Die Hackordnung zeigt alle Hühner, die Seite scrollt zum eigenen.

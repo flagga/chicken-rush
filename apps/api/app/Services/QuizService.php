@@ -84,6 +84,7 @@ final class QuizService
                 $guessByAssignment = $submission ? $submission->guesses->keyBy('assignment_id') : collect();
                 $base['targets'] = $mine->map(fn (QuizAssignment $a) => array_filter([
                     'assignmentId' => $a->id,
+                    'playerId' => $a->target_id,
                     'name' => $a->target->name,
                     'guess' => $guessByAssignment[$a->id]->option_id ?? null,
                     'actual' => $actual[$a->target_id] ?? null,
@@ -178,6 +179,7 @@ final class QuizService
             'balance' => $player->coins_cached,
             'targets' => $assignments->map(fn ($a) => [
                 'assignmentId' => $a->id,
+                'playerId' => $a->target_id,
                 'name' => $a->target->name,
                 'guess' => $guesses[$a->id]->option_id ?? null,
                 'actual' => $actual[$a->target_id] ?? null,

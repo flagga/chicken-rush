@@ -1,101 +1,217 @@
 <script setup lang="ts">
 import { EQUIPMENT_SLOTS, maxQuantity, type EquipmentItem, type EquipmentSlot } from '@chicken-rush/protocol';
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import ChickenPreview from '../components/ChickenPreview.vue';
+import CornIcon from '../components/CornIcon.vue';
 import StatsPanel from '../components/StatsPanel.vue';
 import { gameConfig } from '../game/data';
 import { appearanceOf, buy, equip, loadout, owned, refreshLoadout, sell, statsOf } from '../loadout';
+import { refreshMe } from '../session';
+import { sayOnce } from '../story/say';
 
-const SLOT_LABEL: Record<EquipmentSlot, string> = { head: 'Helm', tail: 'Schwanzfedern', legs: 'Beine', glasses: 'Brille' };
-/** The three kinds of special items in their colours (same as in the game: attack orange, defense blue, utility green). */
+/**
+ * The farm shop (docs/UX_PLAN.md §4): equipment on a shelf with four compartments, special items in crates of their
+ * kind's colour (as in the race), your chicken in front of the mirror trying on whatever you point at.
+ */
+const SLOT_LABEL: Record<EquipmentSlot, { name: string; icon: string }> = {
+  head: { name: 'Kopf', icon: '⛑️' },
+  tail: { name: 'Schwanz', icon: '🪶' },
+  legs: { name: 'Beine', icon: '🦵' },
+  glasses: { name: 'Gesicht', icon: '🕶️' },
+};
 const KINDS = [
-  { id: 'attack', label: 'Angreifen – werfen', color: '#e8650f' },
-  { id: 'defense', label: 'Verteidigen', color: '#1e96d6' },
-  { id: 'utility', label: 'Schneller & höher', color: '#4a9d4e' },
+  { id: 'attack', label: 'Werfen', color: '#ff7a1a' },
+  { id: 'defense', label: 'Schützen', color: '#29b6f6' },
+  { id: 'utility', label: 'Schneller & höher', color: '#66bb6a' },
 ] as const;
-onMounted(refreshLoadout);
+
+onMounted(async () => {
+  await refreshLoadout();
+  sayOnce(loadout.state && loadout.state.coins === 0 && !loadout.state.inventory.length ? 'noCorn' : 'shop');
+});
 
 const s = computed(() => loadout.state);
 const stats = computed(() => (s.value ? statsOf(s.value) : null));
+const selected = ref<EquipmentItem | null>(null);
+const hovered = ref<EquipmentItem | null>(null);
 const isEquipped = (item: EquipmentItem) => s.value?.equipment[item.slot] === item.id;
 
-/** What changes if this item were worn instead of the current one in its slot. */
-function preview(item: EquipmentItem): string {
-  if (!s.value || !stats.value) return '';
-  const others = Object.entries(s.value.equipment).filter(([slot]) => slot !== item.slot).map(([, id]) => id!);
-  const next = statsOf(s.value, { equipped: [...others, item.id] });
-  const parts: string[] = [];
-  if (Math.round(next.speed) !== Math.round(stats.value.speed)) parts.push(`Tempo ${Math.round(stats.value.speed)} → ${Math.round(next.speed)}`);
-  if (Math.round(next.jumpHeight) !== Math.round(stats.value.jumpHeight)) parts.push(`Sprung ${Math.round(stats.value.jumpHeight)} → ${Math.round(next.jumpHeight)} px`);
-  if (Math.round(next.wingPower * 100) !== Math.round(stats.value.wingPower * 100)) parts.push(`Flügel ${Math.round(stats.value.wingPower * 100)} → ${Math.round(next.wingPower * 100)} %`);
-  return parts.join(' · ');
-}
+/** The mirror shows the hovered (or selected) piece worn instead of the current one in its slot. */
+const tryOn = computed(() => hovered.value ?? selected.value);
+const mirror = computed(() => {
+  if (!s.value) return null;
+  const a = appearanceOf(s.value);
+  const t = tryOn.value;
+  if (!t) return a;
+  const others = Object.entries(s.value.equipment).filter(([slot]) => slot !== t.slot).map(([, id]) => id!);
+  return { ...a, equipment: [...others, t.id] };
+});
+const mirrorStats = computed(() => {
+  if (!s.value) return null;
+  const t = tryOn.value;
+  if (!t) return stats.value;
+  const others = Object.entries(s.value.equipment).filter(([slot]) => slot !== t.slot).map(([, id]) => id!);
+  return statsOf(s.value, { equipped: [...others, t.id] });
+});
 
-async function sellEquipment(item: EquipmentItem) {
-  if (isEquipped(item) && !confirm(`${item.name} ist angelegt. Ablegen und für ${item.price} Coins zurückgeben?`)) return;
-  await sell(item.id, 1, isEquipped(item));
+async function after(ok: Promise<boolean>) {
+  if (await ok) await refreshMe();
+}
+const buyItem = (id: string) => after(buy(id));
+const sellItem = (id: string, unequip = false) => after(sell(id, 1, unequip));
+function wear(item: EquipmentItem) {
+  void after(equip(item.slot, isEquipped(item) ? null : item.id));
 }
 </script>
 
 <template>
-  <main v-if="s && stats" class="mx-auto grid max-w-5xl gap-4 p-4 lg:grid-cols-[1fr_18rem]">
-    <div class="space-y-4">
-      <div class="flex items-baseline justify-between">
-        <h1 class="text-2xl font-bold">Shop</h1>
-        <span class="text-xl font-bold tabular-nums"><img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ s.coins }}</span>
-      </div>
-      <p class="text-sm text-stone-600">Alles ist bis zum Rennstart zum vollen Preis zurückgebbar. Pro Slot ist ein Teil angelegt.</p>
-      <p v-if="!s.locked && s.coins === 0 && !s.inventory.length" class="card bg-amber-50 p-3 text-sm">
-        Noch keine Coins? Die gibt es im <RouterLink to="/quiz" class="font-semibold underline">Quiz</RouterLink>: 100 pro richtigem Tipp, 200 für jede abgeschlossene Runde.
-      </p>
-      <p v-if="s.locked" class="rounded bg-stone-200 p-2 text-sm">🔒 {{ s.locked }}</p>
-      <p v-if="loadout.error" class="rounded bg-red-50 p-2 text-sm text-red-700">{{ loadout.error }}</p>
+  <main v-if="s && stats" class="mx-auto grid max-w-7xl items-start gap-6 p-6 lg:grid-cols-[1fr_22rem]">
+    <div class="space-y-6">
+      <h1 class="place-title">🧺 Hofladen</h1>
+      <p v-if="s.locked" class="rounded-xl bg-stone-200 p-3">🔒 Fensterläden zu: {{ s.locked }}</p>
+      <p v-if="loadout.error" class="rounded-xl bg-red-50 p-2 text-sm text-red-700">{{ loadout.error }}</p>
 
-      <section v-for="slot in EQUIPMENT_SLOTS" :key="slot" class="card p-3">
-        <h2 class="mb-2 font-semibold">{{ SLOT_LABEL[slot] }}</h2>
-        <div v-for="item in gameConfig.equipment.filter((e) => e.slot === slot)" :key="item.id" class="flex flex-wrap items-center gap-3 border-t border-amber-100 py-2 first:border-0">
-          <img :src="`/art/icons/icon_${item.id}.png`" :alt="item.name" class="item-icon" />
-          <div class="min-w-0 flex-1">
-            <div class="font-semibold">{{ item.name }} <span v-if="isEquipped(item)" class="text-xs font-normal text-green-700">angelegt</span></div>
-            <div class="text-sm text-stone-600">{{ item.description }}</div>
-            <div v-if="preview(item) && !isEquipped(item)" class="text-xs text-amber-700">{{ preview(item) }}</div>
+      <!-- The shelf: one compartment per slot. -->
+      <section class="shelf">
+        <div v-for="slot in EQUIPMENT_SLOTS" :key="slot" class="compartment">
+          <div class="mb-1 text-sm font-semibold text-amber-50">{{ SLOT_LABEL[slot].icon }} {{ SLOT_LABEL[slot].name }}</div>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-for="item in gameConfig.equipment.filter((e) => e.slot === slot)"
+              :key="item.id"
+              class="ware"
+              :class="{ owned: !!owned(item.id), worn: isEquipped(item), picked: selected?.id === item.id }"
+              :title="item.name"
+              @mouseenter="hovered = item"
+              @mouseleave="hovered = null"
+              @click="selected = item"
+            >
+              <img :src="`/art/icons/icon_${item.id}.png`" :alt="item.name" class="h-14 w-14" />
+              <span class="price-tag"><template v-if="owned(item.id)">{{ isEquipped(item) ? '✔ an' : 'deins' }}</template><template v-else><CornIcon /> {{ item.price }}</template></span>
+            </button>
           </div>
-          <span class="w-20 text-right tabular-nums"><img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ item.price }}</span>
-          <template v-if="!owned(item.id)">
-            <button :disabled="!!s.locked || loadout.busy || s.coins < item.price" class="w-28 btn btn-sm" @click="buy(item.id)">Kaufen</button>
-          </template>
-          <template v-else>
-            <button v-if="!isEquipped(item)" :disabled="!!s.locked || loadout.busy" class="w-28 btn btn-sm btn-green" @click="equip(item.slot, item.id)">Anlegen</button>
-            <button v-else :disabled="!!s.locked || loadout.busy" class="w-28 btn-ghost text-sm" @click="equip(item.slot, null)">Ablegen</button>
-            <button :disabled="!!s.locked || loadout.busy" class="btn-ghost text-sm" @click="sellEquipment(item)">Zurückgeben</button>
-          </template>
         </div>
       </section>
 
-      <section class="card p-3">
-        <h2 class="mb-1 font-semibold">Spezialitems</h2>
-        <p class="mb-2 text-sm text-stone-600">Im Rennen mit den Tasten 1–5, jedes Stück einmal. Im Training testest du sie mit einer Kopie.</p>
-        <template v-for="kind in KINDS" :key="kind.id">
-          <h3 class="mt-3 mb-1 text-sm font-semibold uppercase tracking-wide" :style="{ color: kind.color }">{{ kind.label }}</h3>
-          <div v-for="item in gameConfig.specialItems.filter((i) => i.category === kind.id)" :key="item.id" class="flex flex-wrap items-center gap-3 rounded-lg border-l-4 py-2 pl-2" :style="{ borderColor: kind.color }">
-            <img :src="`/art/icons/icon_${item.id}.png`" :alt="item.name" class="item-icon" />
+      <!-- The crates: special items for the race, in their kind's colour. -->
+      <section class="grid grid-cols-3 gap-4">
+        <div v-for="kind in KINDS" :key="kind.id" class="crate" :style="{ '--kind': kind.color }">
+          <div class="crate-label">{{ kind.label }}</div>
+          <div v-for="item in gameConfig.specialItems.filter((i) => i.category === kind.id)" :key="item.id" class="flex items-center gap-2 border-t border-black/10 py-2 first-of-type:border-0">
+            <img :src="`/art/icons/icon_${item.id}.png`" :alt="item.name" class="h-12 w-12" />
             <div class="min-w-0 flex-1">
-              <div class="font-semibold">{{ item.name }}</div>
-              <div class="text-sm text-stone-600">{{ item.description }}</div>
+              <div class="font-semibold leading-tight">{{ item.name }}</div>
+              <div class="text-xs text-stone-600">{{ item.description }}</div>
+              <div class="text-sm"><CornIcon /> {{ item.price }}</div>
             </div>
-            <span class="w-20 text-right tabular-nums"><img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ item.price }}</span>
-            <button :disabled="!!s.locked || loadout.busy || !owned(item.id)" class="btn-ghost h-8 w-8 !p-0" @click="sell(item.id)">−</button>
-            <span class="w-6 text-center tabular-nums">{{ owned(item.id) }}</span>
-            <button :disabled="!!s.locked || loadout.busy || s.coins < item.price || owned(item.id) >= maxQuantity(gameConfig, item)" class="btn btn-sm h-8 w-8 !px-0" @click="buy(item.id)">+</button>
+            <div class="flex flex-col items-center">
+              <button :disabled="!!s.locked || loadout.busy || s.coins < item.price || owned(item.id) >= maxQuantity(gameConfig, item)" class="btn btn-sm h-8 w-9 !px-0" @click="buyItem(item.id)">+</button>
+              <span class="text-lg font-bold tabular-nums">×{{ owned(item.id) }}</span>
+              <button :disabled="!!s.locked || loadout.busy || !owned(item.id)" class="btn-ghost h-7 w-9 !p-0" @click="sellItem(item.id)">−</button>
+            </div>
           </div>
-        </template>
+        </div>
       </section>
     </div>
-    <aside class="space-y-4">
-      <ChickenPreview :appearance="appearanceOf(s)" />
-      <StatsPanel :stats="stats" />
-      <RouterLink to="/fitness" class="block card card-link p-3 text-sm">🏋️ Zum Fitnessstudio</RouterLink>
-      <RouterLink to="/training" class="block card card-link p-3 text-sm">🏃 Build im Training testen</RouterLink>
+
+    <aside class="sticky top-4 space-y-4">
+      <div class="shop-mirror">
+        <ChickenPreview v-if="mirror" :appearance="mirror" />
+      </div>
+      <div v-if="selected" class="card space-y-2 p-4">
+        <div class="flex items-center gap-3">
+          <img :src="`/art/icons/icon_${selected.id}.png`" :alt="selected.name" class="h-12 w-12" />
+          <div>
+            <div class="text-lg font-semibold">{{ selected.name }}</div>
+            <div class="text-sm text-stone-600">{{ selected.description }}</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button v-if="!owned(selected.id)" :disabled="!!s.locked || loadout.busy || s.coins < selected.price" class="btn" @click="buyItem(selected.id)">Kaufen · <CornIcon /> {{ selected.price }}</button>
+          <template v-else>
+            <button :disabled="!!s.locked || loadout.busy" class="btn" :class="{ 'btn-green': !isEquipped(selected) }" @click="wear(selected)">{{ isEquipped(selected) ? 'Ablegen' : 'Anziehen' }}</button>
+            <button :disabled="!!s.locked || loadout.busy" class="btn-ghost" @click="sellItem(selected.id, isEquipped(selected))">↩ Zurückgeben (+{{ selected.price }})</button>
+          </template>
+        </div>
+      </div>
+      <StatsPanel v-if="mirrorStats" :stats="mirrorStats" />
     </aside>
   </main>
 </template>
+
+<style scoped>
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 4px solid var(--color-ink);
+  border-radius: 1rem;
+  background: linear-gradient(#a8662f, #8b5226);
+  box-shadow: 0 5px 0 var(--color-ink);
+}
+.compartment {
+  padding: 0.6rem 0.75rem 0;
+  border-radius: 0.6rem;
+  background: rgb(60 30 10 / 0.35);
+  box-shadow: inset 0 -12px 0 #c98a45, inset 0 4px 10px rgb(0 0 0 / 0.35);
+  padding-bottom: 14px;
+}
+.ware {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.3rem 0.3rem 0;
+  border-radius: 0.6rem;
+  transition: transform 0.12s;
+}
+.ware:hover {
+  transform: translateY(-4px) rotate(-2deg);
+}
+.ware.picked {
+  background: rgb(255 255 255 / 0.25);
+  outline: 3px solid #ffc83d;
+}
+.ware.owned img {
+  filter: drop-shadow(0 0 6px #fff);
+}
+.price-tag {
+  margin-top: 0.15rem;
+  padding: 0 0.4rem;
+  border: 2px solid var(--color-ink);
+  border-radius: 0.4rem;
+  background: #fff8e7;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: rotate(-3deg);
+}
+.ware.worn .price-tag {
+  background: #a5d6a7;
+}
+.crate {
+  padding: 0.75rem;
+  border: 4px solid var(--color-ink);
+  border-radius: 0.8rem;
+  background: repeating-linear-gradient(0deg, #f1d39a 0 26px, #d9b06a 26px 30px);
+  box-shadow: 0 5px 0 var(--color-ink), inset 0 0 0 5px var(--kind);
+}
+.crate-label {
+  display: inline-block;
+  margin-bottom: 0.25rem;
+  padding: 0 0.6rem;
+  border-radius: 999px;
+  background: var(--kind);
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.4);
+}
+.shop-mirror {
+  padding: 0.6rem;
+  border: 8px solid #b07a3c;
+  border-radius: 45% 45% 1rem 1rem / 25% 25% 1rem 1rem;
+  background: #d7ecfa;
+  box-shadow: 0 5px 0 #7a4520;
+}
+</style>

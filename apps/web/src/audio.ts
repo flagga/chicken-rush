@@ -102,6 +102,31 @@ export function cluck(volume = 0.8): void {
   sfx(`cluck_${1 + Math.floor(Math.random() * 4)}` as Sfx, { volume, vary: true });
 }
 
+/**
+ * One syllable of chicken speech (Oma Gertrude, docs/STORY.md): a short, high slice of a cluck with a soft fade, so a
+ * text read out syllable by syllable sounds like gentle gackering. `pitch` 1 = her normal voice, higher for questions.
+ */
+export function chirp(pitch = 1, volume = 0.5): void {
+  if (!sound.on || !unlocked) return;
+  const c = context();
+  if (!c || !master) return;
+  const name = `cluck_${1 + Math.floor(Math.random() * 4)}`;
+  void load(name).then((buffer) => {
+    if (!buffer || !master) return;
+    const src = c.createBufferSource();
+    src.buffer = buffer;
+    src.playbackRate.value = pitch * (1.75 + Math.random() * 0.3);
+    const gain = c.createGain();
+    const t = c.currentTime;
+    const len = 0.09;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(volume, t + 0.01);
+    gain.gain.linearRampToValueAtTime(0, t + len);
+    src.connect(gain).connect(master);
+    src.start(t, 0.03 + Math.random() * 0.05, len * 2);
+  });
+}
+
 // ——— music ———
 
 let current: { name: Music; el: HTMLAudioElement } | null = null;

@@ -16,6 +16,8 @@ Route::post('/session/claim', [PlayerController::class, 'claim'])->middleware('t
 
 Route::middleware('player')->group(function () {
     Route::get('/me', [PlayerController::class, 'me']);
+    Route::get('/coop', [PlayerController::class, 'coop']);
+    Route::post('/me/seen', [PlayerController::class, 'seen']);
     Route::get('/questionnaire', [PlayerController::class, 'questionnaire']);
     Route::post('/questionnaire', [PlayerController::class, 'submitQuestionnaire']);
     Route::get('/quiz', [QuizController::class, 'rounds']);
@@ -34,6 +36,7 @@ Route::middleware('player')->group(function () {
     Route::put('/lobby/ready', [RaceController::class, 'ready']);
     Route::get('/race/current', [RaceController::class, 'current']);
     Route::get('/results', [RaceController::class, 'results']);
+    Route::get('/chronicle', [RaceController::class, 'chronicle']);
 });
 
 // Game server → Laravel (private network; Caddy blocks this path from outside).

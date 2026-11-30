@@ -1,21 +1,26 @@
 <script setup lang="ts">
+import { HIDE_HAIR, resolveItem } from '@chicken-rush/protocol';
 import { computed, onMounted, reactive, watch } from 'vue';
 import ChickenPreview from '../components/ChickenPreview.vue';
-import { gameConfig } from '../game/data';
+import LookEditor from '../components/LookEditor.vue';
 import { asLoadout, loadout, refreshLoadout, saveProfile } from '../loadout';
-import { HIDE_HAIR, resolveItem } from '@chicken-rush/protocol';
 import { chickenAssets } from '../game/rig/chicken-assets';
+import { refreshMe } from '../session';
+import { sayOnce } from '../story/say';
 
-const c = gameConfig.cosmetics;
-const draft = reactive({ chickenName: '', color: c.colors[0]!.id, hair: c.hairstyles[0]!.id });
+/** The mirror (docs/UX_PLAN.md §4): feathers, hairstyle and name, free of charge; worn equipment shows on the chicken. */
+const draft = reactive({ chickenName: '', color: 'white', hair: 'comb' });
 let saved = '';
 
-onMounted(refreshLoadout);
+onMounted(async () => {
+  await refreshLoadout();
+  sayOnce('mirror');
+});
 watch(
   () => loadout.state?.profile,
   (p) => {
     if (!p) return;
-    Object.assign(draft, { chickenName: p.chickenName, color: p.color, hair: p.hair });
+    Object.assign(draft, p);
     saved = JSON.stringify(draft);
   },
   { immediate: true },
@@ -23,52 +28,39 @@ watch(
 
 const dirty = computed(() => JSON.stringify(draft) !== saved);
 const appearance = computed(() => ({ color: draft.color, hair: draft.hair, equipment: loadout.state ? asLoadout(loadout.state).equipped : [] }));
-/** A worn helmet covers every hairstyle. */
 const hairHidden = computed(() => appearance.value.equipment.some((id) => resolveItem(chickenAssets.equipment, id)?.hides.includes(HIDE_HAIR)));
 
 async function save() {
-  if (await saveProfile({ ...draft })) saved = JSON.stringify(draft);
+  if (await saveProfile({ ...draft })) {
+    saved = JSON.stringify(draft);
+    await refreshMe();
+  }
 }
 </script>
 
 <template>
-  <main v-if="loadout.state" class="mx-auto grid max-w-4xl gap-4 p-4 md:grid-cols-[1fr_15rem]">
-    <div class="space-y-4">
-      <h1 class="text-2xl font-bold">Huhn gestalten</h1>
-      <p class="text-sm text-stone-600">Alles hier ist kostenlos. Gekaufte Ausrüstung siehst du automatisch am Huhn.</p>
-      <p v-if="loadout.state.locked" class="rounded bg-stone-200 p-2 text-sm">🔒 {{ loadout.state.locked }}</p>
+  <main v-if="loadout.state" class="mx-auto grid max-w-5xl items-start gap-6 p-6 lg:grid-cols-[1fr_22rem]">
+    <section>
+      <h1 class="place-title mb-3">🪞 Spiegel</h1>
+      <div class="mirror">
+        <ChickenPreview :appearance="appearance" />
+      </div>
+    </section>
+    <aside class="space-y-4">
+      <p v-if="loadout.state.locked" class="rounded-xl bg-stone-200 p-2 text-sm">🔒 {{ loadout.state.locked }}</p>
+      <LookEditor v-model="draft" :disabled="loadout.busy || !!loadout.state.locked" :hair-hidden="hairHidden" />
       <p v-if="loadout.error" class="rounded bg-red-50 p-2 text-sm text-red-700">{{ loadout.error }}</p>
-
-      <label class="block card p-3">
-        <span class="font-semibold">Name deines Huhns</span>
-        <input v-model="draft.chickenName" :maxlength="c.maxChickenNameLength" class="mt-1 w-full rounded border px-2 py-1" placeholder="z. B. Cluck Norris" />
-      </label>
-
-      <section class="card p-3">
-        <h2 class="mb-2 font-semibold">Farbe</h2>
-        <div class="flex flex-wrap gap-2">
-          <button
-            v-for="col in c.colors"
-            :key="col.id"
-            :title="col.label"
-            class="h-9 w-9 rounded-full border-2"
-            :class="draft.color === col.id ? 'border-stone-800' : 'border-stone-200'"
-            :style="{ background: col.hex }"
-            @click="draft.color = col.id"
-          />
-        </div>
-      </section>
-
-      <section class="card p-3">
-        <h2 class="mb-2 font-semibold">Frisur</h2>
-        <div class="flex flex-wrap gap-2">
-          <button v-for="h in c.hairstyles" :key="h.id" class="btn-ghost" :class="draft.hair === h.id ? 'border-amber-500 bg-amber-100 font-semibold' : ''" @click="draft.hair = h.id">{{ h.label }}</button>
-        </div>
-        <p v-if="hairHidden" class="mt-2 text-xs text-stone-500">Wird gerade von deinem Helm verdeckt.</p>
-      </section>
-
-      <button :disabled="!dirty || loadout.busy || !!loadout.state.locked" class="btn" @click="save">Speichern</button>
-    </div>
-    <aside><ChickenPreview :appearance="appearance" /></aside>
+      <button :disabled="!dirty || loadout.busy || !!loadout.state.locked" class="btn w-full text-lg" @click="save">So bleibt’s!</button>
+    </aside>
   </main>
 </template>
+
+<style scoped>
+.mirror {
+  padding: 1rem;
+  border: 10px solid #b07a3c;
+  border-radius: 50% 50% 1.5rem 1.5rem / 30% 30% 1.5rem 1.5rem;
+  background: linear-gradient(135deg, #e6f4ff, #c9e3f5);
+  box-shadow: inset 0 0 0 3px #7a4520, 0 6px 0 #7a4520;
+}
+</style>

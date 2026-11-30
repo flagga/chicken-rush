@@ -13,8 +13,9 @@ import { music, sfx, type Music } from '../../audio';
  */
 
 const MANIFEST = 'level-art';
-const key = (folder: string) => `level:${folder}`;
-const bgKey = (folder: string, layer: string) => `level:${folder}:bg:${layer}`;
+/** Texture keys of the level art (also used by the story scenes: stall, legend, crowning). */
+export const key = (folder: string) => `level:${folder}`;
+export const bgKey = (folder: string, layer: string) => `level:${folder}:bg:${layer}`;
 const transitionKey = (name: string) => `level:${name}`;
 
 export const LEVEL_COLORS = {

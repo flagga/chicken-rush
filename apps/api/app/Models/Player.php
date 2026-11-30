@@ -17,6 +17,7 @@ class Player extends Model
             'questionnaire_submitted_at' => 'datetime',
             'ready_at' => 'datetime',
             'eligible' => 'boolean',
+            'seen' => 'array',
         ];
     }
 

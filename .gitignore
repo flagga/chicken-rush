@@ -15,3 +15,4 @@ apps/web/public/art/level/
 # copied from assets/audio (npm run assets:build)
 apps/web/public/audio/
 qc-out/
+apps/web/public/art/story-art.json

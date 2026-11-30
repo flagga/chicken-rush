@@ -149,6 +149,32 @@ class RaceTest extends GameTestCase
         $this->assertSame([[1, 'finished', 61235], [2, 'dnf', null]], array_map(fn ($r) => [$r['rank'], $r['status'], $r['finishMs']], $results));
     }
 
+    public function test_the_chronicle_opens_with_the_results_and_names_the_golden_chicken(): void
+    {
+        $this->openLobbyAndReady([0, 1]);
+        $this->fakeGameServer();
+        $this->admin('POST', '/api/admin/race/start')->assertOk();
+        [$a, $b] = $this->players;
+        $standings = [
+            ['id' => "p{$b->id}", 'rank' => 1, 'status' => 'finished', 'finishMs' => 61234.5, 'checkpoint' => 4, 'progress' => 5683, 'deaths' => 1, 'hitsDealt' => 2, 'hitsTaken' => 0],
+            ['id' => "p{$a->id}", 'rank' => 2, 'status' => 'dnf', 'finishMs' => null, 'checkpoint' => 2, 'progress' => 2400, 'deaths' => 4, 'hitsDealt' => 0, 'hitsTaken' => 2],
+        ];
+        $this->flushHeaders();
+        $this->withHeader('Authorization', 'Bearer test-secret')->postJson('/api/internal/races/race-1/results', ['standings' => $standings])->assertOk();
+        $this->as($this->tokens[0])->getJson('/api/chronicle')->assertJson(['published' => false]);
+        $this->admin('POST', '/api/admin/race/publish')->assertOk();
+
+        $c = $this->as($this->tokens[0])->getJson('/api/chronicle')->assertOk()->json();
+        $awards = collect($c['awards'])->keyBy('id');
+        $this->assertSame([$b->name], array_column($awards['golden']['winners'], 'name'));
+        $this->assertSame([$a->name], array_column($awards['scrambled']['winners'], 'name'));
+        $this->assertSame([$b->name], array_column($awards['brawler']['winners'], 'name'));
+        $this->assertSame($a->name, $c['me']['name']);
+        $this->assertNull($c['me']['place']);
+        $this->assertSame(4, $c['me']['deaths']);
+        $this->assertContains('Rührei-Huhn', $c['me']['titles']);
+    }
+
     /** An unknown id (e.g. deleted meanwhile) is skipped; it must not keep the whole result from arriving. */
     public function test_unknown_participants_in_results_are_skipped(): void
     {

@@ -79,6 +79,8 @@ export class ChickenView {
   /** Crown of the Golden Chicken, on the head's hair attachment point. */
   private readonly crown: Phaser.GameObjects.Image | null;
   private sparkleTimer = 0;
+  /** Drawing size relative to the race (story pictures draw chickens larger); moves the name and the arrow along. */
+  size = 1;
   /** Hitstop: until this time the chicken stays where it was hit (pure feedback, the simulation goes on). */
   private holdUntil = 0;
   private held: { x: number; y: number } | null = null;
@@ -277,10 +279,10 @@ export class ChickenView {
       (s as Phaser.GameObjects.Image).setPosition(Math.cos(a) * 16, Math.sin(a) * 5);
     });
     // The name moves up while the dizzy stars circle, so they do not cover it.
-    const labelY = y - HEIGHT * (this.starRing.visible ? 1.2 : 0.98);
-    this.label?.setPosition(x, labelY).setAlpha(pose.faded || pose.dead ? 0.4 : 1);
+    const labelY = y - HEIGHT * this.size * (this.starRing.visible ? 1.2 : 0.98);
+    this.label?.setPosition(x, labelY).setScale(this.size > 1 ? this.size * 0.6 : 1).setAlpha(pose.faded || pose.dead ? 0.4 : 1);
     // The arrow bobs a little above the name.
-    this.arrow?.setPosition(x, labelY - 14 - 3 * Math.sin(this.scene.time.now / 160)).setAlpha(pose.dead ? 0 : 1);
+    this.arrow?.setPosition(x, labelY - 14 * this.size - 3 * Math.sin(this.scene.time.now / 160)).setScale(ART * Math.max(1, this.size * 0.6)).setAlpha(pose.dead ? 0 : 1);
   }
 
   /** Gold tint, the crown riding on the head (follows the animation) and a sparkle now and then. */

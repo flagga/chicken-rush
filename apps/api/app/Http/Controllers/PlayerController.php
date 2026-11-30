@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\PersonalAnswer;
 use App\Models\Player;
 use App\Models\PlayerSession;
+use App\Services\ChickenLooks;
 use App\Services\EventSetup;
 use App\Services\GameConfig;
 use App\Services\GameConflict;
@@ -111,6 +112,45 @@ class PlayerController
         return response()->json(['player' => $this->playerPayload($player) + ['quizRank' => $rank['rank'] ?? null, 'correct' => $rank['correct'] ?? 0]]);
     }
 
+    /**
+     * The stall (docs/UX_PLAN.md): every chicken that has hatched (claimed its name), how it looks, whether it stands at
+     * the start line and its place in the pecking order (quiz). No equipment, coins or answers.
+     */
+    public function coop(Request $request, QuizService $quiz, ChickenLooks $looks): JsonResponse
+    {
+        $event = $this->events->current();
+        $me = $request->attributes->get('player')->id;
+        $players = $event->players()->whereNotNull('claimed_at')->orderBy('name')->get(['id', 'name', 'ready_at']);
+        $look = $looks->of($players->pluck('name', 'id')->all());
+        $ranks = collect($quiz->leaderboard($event))->keyBy('playerId');
+
+        return response()->json([
+            'players' => $players->map(fn ($p) => [
+                'id' => $p->id,
+                'name' => $p->name,
+                ...$look[$p->id],
+                'ready' => $p->ready_at !== null,
+                'rank' => $ranks[$p->id]['rank'] ?? null,
+                'correct' => $ranks[$p->id]['correct'] ?? 0,
+                'me' => $p->id === $me,
+            ])->values(),
+        ]);
+    }
+
+    /** Marks a story moment or one of Oma's lines as seen (keys like "legend", "oma:shop"). */
+    public function seen(Request $request): JsonResponse
+    {
+        $data = $request->validate(['key' => ['required', 'string', 'max:40', 'regex:/^[a-z0-9:_-]+$/']]);
+        $player = $request->attributes->get('player');
+        $seen = $player->seen ?? [];
+        if (! in_array($data['key'], $seen, true) && count($seen) < 100) {
+            $seen[] = $data['key'];
+            $player->update(['seen' => $seen]);
+        }
+
+        return response()->json(['seen' => $seen]);
+    }
+
     public function questionnaire(Request $request): JsonResponse
     {
         $player = $request->attributes->get('player');
@@ -174,6 +214,10 @@ class PlayerController
             'questionnaireSubmitted' => $player->questionnaire_submitted_at !== null,
             'eligible' => $player->eligible,
             'ready' => $player->ready_at !== null,
+            'seen' => $player->seen ?? [],
+            // The own chicken as the header shows it, with what it wears (the own build is not secret to oneself).
+            'chicken' => app(ChickenLooks::class)->of([$player->id => $player->name])[$player->id]
+                + ['equipment' => DB::table('equipment')->where('player_id', $player->id)->orderBy('slot')->pluck('item_id')->all()],
         ];
     }
 }

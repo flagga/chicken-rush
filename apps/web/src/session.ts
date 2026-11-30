@@ -1,5 +1,5 @@
 import { reactive } from 'vue';
-import { api, type EventInfo, type Me } from './api';
+import { api, type CoopChicken, type EventInfo, type Me } from './api';
 import { sfx } from './audio';
 
 /** Player + event state shared by all pages; polls the event so new quiz rounds show up without reload. */
@@ -8,7 +8,25 @@ export const session = reactive({
   event: null as EventInfo | null,
   newRound: null as number | null,
   loaded: false,
+  /** All hatched chickens (the stall, pecking order, start line); loaded on demand. */
+  coop: [] as CoopChicken[],
 });
+
+export async function refreshCoop(): Promise<CoopChicken[]> {
+  session.coop = (await api<{ players: CoopChicken[] }>('/coop')).players;
+  return session.coop;
+}
+
+/** Story moment or Oma line `key` was shown: remembered on the server, so it does not come back on another device. */
+export function hasSeen(key: string): boolean {
+  return session.me?.seen.includes(key) ?? true;
+}
+
+export function markSeen(key: string): void {
+  if (!session.me || session.me.seen.includes(key)) return;
+  session.me.seen.push(key);
+  void api('/me/seen', { method: 'POST', body: { key } }).catch(() => {});
+}
 
 let poller: ReturnType<typeof setInterval> | undefined;
 
@@ -37,7 +55,7 @@ export async function loadSession(): Promise<void> {
 function announceRound(index: number): void {
   session.newRound = index;
   if ('Notification' in window && Notification.permission === 'granted') {
-    new Notification('Chicken Rush', { body: `Quizrunde ${index} ist freigeschaltet!` });
+    new Notification('Chicken Rush', { body: `Psst! Gackerrunde ${index} – es wird wieder getratscht.` });
   }
   sfx('round_start');
 }

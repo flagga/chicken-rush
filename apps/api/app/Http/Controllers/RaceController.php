@@ -70,12 +70,24 @@ class RaceController
     public function results(): JsonResponse
     {
         $event = $this->events->current();
-        $race = Race::query()->where('event_id', $event->id)->where('status', Race::FINISHED)->latest('id')->first();
+        $race = Race::query()->where('event_id', $event->id)->where('kind', 'event')->where('status', Race::FINISHED)->latest('id')->first();
         if ($event->state !== Event::PUBLISHED || ! $race) {
             return response()->json(['published' => false]);
         }
 
         return response()->json(['published' => true, 'results' => array_map(fn ($r) => array_diff_key($r, ['playerId' => true]), $this->races->results($race))]);
+    }
+
+    /** The stall chronicle: awards and the player's own page, once the results are published. */
+    public function chronicle(Request $request, \App\Services\ChronicleService $chronicle): JsonResponse
+    {
+        $event = $this->events->current();
+        if ($event->state !== Event::PUBLISHED) {
+            return response()->json(['published' => false]);
+        }
+        $race = Race::query()->where('event_id', $event->id)->where('kind', 'event')->where('status', Race::FINISHED)->latest('id')->first();
+
+        return response()->json(['published' => true] + $chronicle->build($event, $request->attributes->get('player'), $race));
     }
 
     public function ingest(Request $request, int $race): JsonResponse

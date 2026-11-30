@@ -144,7 +144,7 @@ export class TrainingScene extends Phaser.Scene {
     for (const d of this.world.players.filter((pl) => pl.id !== ME)) {
       let view = this.dummies.get(d.id);
       if (!view) {
-        view = new ChickenView(this, 0xbdbdbd, config.attributes.list[0]!.base, 'Dummy');
+        view = new ChickenView(this, 0xe3c27a, config.attributes.list[0]!.base, 'Strohpuppe');
         this.dummies.set(d.id, view);
       }
       const s = d.state;

@@ -45,6 +45,26 @@ export interface Me {
   ready: boolean;
   quizRank: number | null;
   correct: number;
+  /** Story moments and Oma lines already shown (docs/STORY.md). */
+  seen: string[];
+  chicken: ChickenLook & { equipment: string[] };
+}
+
+/** How a chicken looks to everyone: its name, feather colour and hairstyle. */
+export interface ChickenLook {
+  chickenName: string;
+  color: string;
+  hair: string;
+}
+
+/** A hatched chicken in the stall (GET /coop): look, start line, pecking order. Nothing private. */
+export interface CoopChicken extends ChickenLook {
+  id: number;
+  name: string;
+  ready: boolean;
+  rank: number | null;
+  correct: number;
+  me: boolean;
 }
 
 export function formatTime(iso: string | null, timezone: string): string {

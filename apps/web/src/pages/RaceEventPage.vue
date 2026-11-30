@@ -73,9 +73,9 @@ const fmt = (ms: number | null) => (ms === null ? '–' : `${Math.floor(ms / 600
   <main class="p-4">
     <p v-if="status === 'loading'">Verbinde …</p>
     <div v-else-if="status === 'none'" class="mx-auto max-w-xl card p-4">
-      <p>Gerade läuft kein Rennen.</p>
+      <p>Gerade läuft kein großer Lauf.</p>
       <p v-if="message" class="mt-2 text-sm text-red-600">{{ message }}</p>
-      <RouterLink to="/lobby" class="mt-2 inline-block underline">Zur Lobby</RouterLink>
+      <RouterLink to="/startlinie" class="mt-2 inline-block underline">Zur Startlinie</RouterLink>
     </div>
     <section v-else class="flex flex-col gap-4 lg:flex-row">
       <div class="min-w-0 flex-1">
@@ -91,12 +91,13 @@ const fmt = (ms: number | null) => (ms === null ? '–' : `${Math.floor(ms / 600
         <h2 class="mb-2 font-semibold">{{ results.aborted ? 'Rennen abgebrochen' : 'Zieleinlauf (vorläufig)' }}</h2>
         <table class="w-full tabular-nums">
           <tr v-for="s in results.standings" :key="s.id" :class="s.id === conn?.you ? 'font-semibold' : ''">
-            <td class="pr-2">{{ s.status === 'dnf' ? 'DNF' : s.rank + '.' }}</td>
+            <td class="pr-2">{{ s.status === 'dnf' ? '🐾' : s.rank === 1 ? '👑' : s.rank + '.' }}</td>
             <td class="pr-2">{{ conn?.labelOf(s.id) }}</td>
             <td class="text-right">{{ fmt(s.finishMs) }}</td>
           </tr>
         </table>
-        <p class="mt-2 text-xs text-stone-500">Das offizielle Ergebnis veröffentlicht der Admin nach der Prüfung.</p>
+        <p class="mt-2 text-xs text-stone-500">Gekrönt wird offiziell bei der Krönung, sobald alles geprüft ist.</p>
+        <RouterLink to="/" class="btn-ghost mt-2">🏠 Zurück in den Stall</RouterLink>
       </aside>
     </section>
   </main>

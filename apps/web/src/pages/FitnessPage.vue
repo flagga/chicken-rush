@@ -1,61 +1,116 @@
 <script setup lang="ts">
 import { ATTRIBUTE_IDS, attributeCap, trainingPrice, type AttributeId } from '@chicken-rush/protocol';
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import ChickenImg from '../components/ChickenImg.vue';
+import CornIcon from '../components/CornIcon.vue';
 import StatsPanel from '../components/StatsPanel.vue';
 import { gameConfig } from '../game/data';
-import { loadout, refreshLoadout, refundLevel, statsOf, upgrade } from '../loadout';
+import { appearanceOf, loadout, refreshLoadout, refundLevel, statsOf, upgrade } from '../loadout';
+import { refreshMe } from '../session';
+import { hasArt } from '../story/art';
+import { sayOnce } from '../story/say';
 
-onMounted(refreshLoadout);
+/**
+ * The fitness barn (docs/UX_PLAN.md §4): a running wheel (speed), a trampoline (jump) and wing dumbbells (wing power).
+ * Ten notches each; one click and your chicken trains on the machine.
+ */
+const MACHINES: Record<AttributeId, { art: string; icon: string; effect: string; pose: 'run' | 'celebrate' | 'idle' }> = {
+  speed: { art: 'hub/gym_wheel', icon: '🎡', effect: 'schneller laufen', pose: 'run' },
+  jump: { art: 'hub/gym_trampoline', icon: '🤸', effect: 'höher springen', pose: 'celebrate' },
+  wings: { art: 'hub/gym_dumbbells', icon: '🏋️', effect: 'weiter & öfter flattern', pose: 'celebrate' },
+};
+onMounted(async () => {
+  await refreshLoadout();
+  sayOnce('gym');
+});
 const s = computed(() => loadout.state);
 const stats = computed(() => (s.value ? statsOf(s.value) : null));
 const levels = gameConfig.training.levelPrices.length;
 const per = Math.round(gameConfig.training.bonusPerLevel * 100);
 const label = (id: AttributeId) => gameConfig.attributes.list.find((a) => a.id === id)!.label;
 const price = (id: AttributeId, level: number) => trainingPrice(gameConfig, id, level);
-const spent = (id: AttributeId, level: number) => Array.from({ length: level }, (_, i) => price(id, i + 1)).reduce((a, b) => a + b, 0);
-const capPct = (id: AttributeId) => Math.round(attributeCap(gameConfig, id) * 100);
-/** A further level only helps until training + equipment reach the attribute's cap. */
-const wasted = (id: AttributeId) => !!stats.value && stats.value.bonuses[id].raw + gameConfig.training.bonusPerLevel > attributeCap(gameConfig, id) + 1e-9;
+/** The next level would not help any more: training + equipment reached the attribute's cap. */
+const capped = (id: AttributeId) => !!stats.value && stats.value.bonuses[id].raw + gameConfig.training.bonusPerLevel > attributeCap(gameConfig, id) + 1e-9;
+const training = ref<AttributeId | null>(null);
+
+async function train(id: AttributeId) {
+  if (await upgrade(id)) {
+    training.value = id;
+    setTimeout(() => (training.value = null), 900);
+    await refreshMe();
+  }
+}
+async function refund(id: AttributeId) {
+  if (await refundLevel(id)) await refreshMe();
+}
 </script>
 
 <template>
-  <main v-if="s && stats" class="mx-auto grid max-w-4xl gap-4 p-4 lg:grid-cols-[1fr_18rem]">
-    <div class="space-y-4">
-      <div class="flex items-baseline justify-between">
-        <h1 class="text-2xl font-bold">Fitnessstudio</h1>
-        <span class="text-xl font-bold tabular-nums"><img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ s.coins }}</span>
+  <main v-if="s && stats" class="mx-auto grid max-w-7xl items-start gap-6 p-6 lg:grid-cols-[1fr_20rem]">
+    <div>
+      <h1 class="place-title mb-4">🏋️ Fitness-Scheune</h1>
+      <p v-if="s.locked" class="mb-3 rounded-xl bg-stone-200 p-3">🔒 {{ s.locked }}</p>
+      <p v-if="loadout.error" class="mb-3 rounded-xl bg-red-50 p-2 text-sm text-red-700">{{ loadout.error }}</p>
+      <div class="grid grid-cols-3 gap-5">
+        <section v-for="id in ATTRIBUTE_IDS" :key="id" class="machine card flex flex-col items-center p-4" :class="{ active: training === id }">
+          <h2 class="text-xl font-semibold">{{ label(id) }}</h2>
+          <div class="text-sm text-stone-600">{{ MACHINES[id].effect }}</div>
+          <div class="relative my-3 flex h-44 w-full items-end justify-center">
+            <img v-if="hasArt(MACHINES[id].art)" :src="`/art/${MACHINES[id].art}.png`" alt="" class="absolute inset-x-0 bottom-0 mx-auto max-h-40" />
+            <span v-else class="machine-icon">{{ MACHINES[id].icon }}</span>
+            <ChickenImg :look="appearanceOf(s)" :pose="training === id ? MACHINES[id].pose : 'idle'" class="relative h-28 w-28" :class="{ 'train-bounce': training === id }" />
+            <span v-if="training === id" class="spark pop-in">+{{ per }} %</span>
+          </div>
+          <!-- Ten notches: trained levels filled. -->
+          <div class="mb-3 flex w-full gap-1">
+            <span v-for="l in levels" :key="l" class="notch" :class="{ on: l <= s.training[id] }" />
+          </div>
+          <div v-if="capped(id) && s.training[id] < levels" class="mb-2 rounded-full bg-amber-200 px-3 text-sm font-semibold">🎀 Mehr geht nicht</div>
+          <button v-if="s.training[id] < levels" :disabled="!!s.locked || loadout.busy || s.coins < price(id, s.training[id] + 1) || capped(id)" class="btn w-full" @click="train(id)">
+            Trainieren · <CornIcon /> {{ price(id, s.training[id] + 1) }}
+          </button>
+          <span v-else class="font-semibold text-green-700">🏆 Voll trainiert</span>
+          <button v-if="s.training[id] > 0" :disabled="!!s.locked || loadout.busy" class="mt-2 text-sm text-stone-500 underline-offset-2 hover:underline" @click="refund(id)">↩ letzte Stufe zurück (+{{ price(id, s.training[id]) }})</button>
+        </section>
       </div>
-      <p class="text-sm text-stone-600">
-        Jede Stufe bringt +{{ per }} %. Training und Ausrüstung zusammen höchstens +{{ capPct('speed') }} % Geschwindigkeit, +{{ capPct('jump') }} % Sprungkraft und +{{ capPct('wings') }} % Flügelstärke (weiterer, stärkerer und schnellerer Flügelschlag).
-        Die zuletzt gekaufte Stufe kannst du zum vollen Preis zurückgeben.
-      </p>
-      <p v-if="s.locked" class="rounded bg-stone-200 p-2 text-sm">🔒 {{ s.locked }}</p>
-      <p v-if="loadout.error" class="rounded bg-red-50 p-2 text-sm text-red-700">{{ loadout.error }}</p>
-      <section v-for="id in ATTRIBUTE_IDS" :key="id" class="card p-4">
-        <div class="mb-2 flex items-baseline justify-between">
-          <h2 class="text-lg font-semibold">{{ label(id) }}</h2>
-          <span class="text-sm text-stone-600">Stufe {{ s.training[id] }} / {{ levels }} · investiert <img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ spent(id, s.training[id]) }}</span>
-        </div>
-        <div class="mb-3 flex gap-1">
-          <div v-for="l in levels" :key="l" class="h-3 flex-1 rounded" :class="l <= s.training[id] ? 'bg-amber-500' : 'bg-stone-200'" />
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button
-            v-if="s.training[id] < levels"
-            :disabled="!!s.locked || loadout.busy || s.coins < price(id, s.training[id] + 1)"
-            class="btn btn-sm"
-            @click="upgrade(id)"
-          >
-            Stufe {{ s.training[id] + 1 }} trainieren · <img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ price(id, s.training[id] + 1) }}
-          </button>
-          <span v-else class="text-sm font-semibold text-green-700">Maximal trainiert</span>
-          <button v-if="s.training[id] > 0" :disabled="!!s.locked || loadout.busy" class="btn-ghost text-sm disabled:opacity-40" @click="refundLevel(id)">
-            Stufe {{ s.training[id] }} zurückgeben (+<img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ price(id, s.training[id]) }})
-          </button>
-          <span v-if="wasted(id) && s.training[id] < levels" class="text-xs text-red-600">⚠ Grenze schon erreicht – die nächste Stufe bringt mit deiner Ausrüstung nichts mehr.</span>
-        </div>
-      </section>
     </div>
-    <aside><StatsPanel :stats="stats" /></aside>
+    <aside class="sticky top-4"><StatsPanel :stats="stats" /></aside>
   </main>
 </template>
+
+<style scoped>
+.machine.active {
+  box-shadow: 0 3px 0 var(--color-ink), 0 0 0 4px #ffc83d;
+}
+.machine-icon {
+  position: absolute;
+  bottom: 0;
+  font-size: 7rem;
+  line-height: 1;
+  opacity: 0.85;
+}
+.notch {
+  flex: 1;
+  height: 0.9rem;
+  border: 2px solid var(--color-ink);
+  border-radius: 0.3rem;
+  background: #eee3cf;
+}
+.notch.on {
+  background: linear-gradient(#ffd54f, #f0a400);
+}
+.train-bounce {
+  animation: train 0.3s ease-in-out 3;
+}
+@keyframes train {
+  50% { transform: translateY(-14px) scale(1.04, 0.96); }
+}
+.spark {
+  position: absolute;
+  top: 0;
+  right: 0.5rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #2e7d32;
+}
+</style>
