@@ -148,7 +148,7 @@ onUnmounted(() => {
     <section v-else class="flex flex-col gap-4 lg:flex-row">
       <div class="min-w-0 flex-1">
         <div ref="host" class="aspect-video max-h-[calc(100vh-8rem)] w-full overflow-hidden rounded border border-amber-300 bg-sky-100" />
-        <p class="mt-2 text-sm text-stone-600">A/D ←/→ laufen · Leertaste springen · Shift sprinten · F Flügelschlag · 1–9 Items</p>
+        <p class="mt-2 text-sm text-stone-600">A/D ←/→ laufen · Leertaste springen · F Flügelschlag · 1–9 Items</p>
         <p v-if="status === 'reconnecting'" class="text-sm text-amber-700">Verbindung verloren – verbinde neu …</p>
         <p v-if="error" class="text-sm text-red-600">{{ error }}</p>
       </div>

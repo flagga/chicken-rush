@@ -6,7 +6,7 @@ import { outlined } from './view';
  * fire-and-forget: they clean themselves up.
  */
 const FX = ['banana_peel', 'bubble', 'dust', 'egg', 'egg_splat', 'explosion', 'feather', 'freeze', 'nitro_flame', 'parachute', 'rope', 'shield', 'sparkle', 'speedlines', 'star'];
-const UI = ['coin', 'countdown_1', 'countdown_2', 'countdown_3', 'countdown_go', 'panel', 'place_badge', 'stamina_fill', 'stamina_frame'];
+const UI = ['coin', 'countdown_1', 'countdown_2', 'countdown_3', 'countdown_go', 'panel', 'place_badge'];
 
 export const fxKey = (name: string) => `fx:${name}`;
 export const uiKey = (name: string) => `ui:${name}`;
@@ -50,7 +50,7 @@ export function dust(scene: Phaser.Scene, x: number, y: number, strength = 0.3):
   });
 }
 
-/** A single small puff (sprint trail, panting). */
+/** A single small puff (nitro trail, flap gust). */
 export function puff(scene: Phaser.Scene, x: number, y: number, dir = 0): void {
   burst(scene, 'dust', x, y, 1, { speedX: { min: -40 + dir * 30, max: -10 + dir * 30 }, speedY: { min: -30, max: -10 }, scale: { start: ART * 0.25, end: ART * 0.5 }, alpha: { start: 0.7, end: 0 }, lifespan: 350 });
 }

@@ -31,7 +31,7 @@ export function buildFreistadt(b: LevelBuilder, x0 = 0): number {
   windowBox(b, x(34), F - 1.5);
   wallLantern(b, x(38.5), F - 1.5);
 
-  // C — fork. Above: roof beams 5 tiles apart (fast, sprint helps) with washing hung between them. Below: the well
+  // C — fork. Above: roof beams 5 tiles apart (fast) with washing hung between them. Below: the well
   // square with barrels, two rolling mill-wheel stars and fence tines, so the beams are the quicker way.
   b.object('freistadt_barrel', x(57), F)
     .saw(x(62), F - 1, { path: [{ x: 0, y: 0 }, { x: 7, y: 0 }], period: 3.2, phase: 1.6 })

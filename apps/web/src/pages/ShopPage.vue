@@ -21,7 +21,7 @@ function preview(item: EquipmentItem): string {
   const parts: string[] = [];
   if (Math.round(next.speed) !== Math.round(stats.value.speed)) parts.push(`Tempo ${Math.round(stats.value.speed)} → ${Math.round(next.speed)}`);
   if (Math.round(next.jumpHeight) !== Math.round(stats.value.jumpHeight)) parts.push(`Sprung ${Math.round(stats.value.jumpHeight)} → ${Math.round(next.jumpHeight)} px`);
-  if (Math.round(next.stamina) !== Math.round(stats.value.stamina)) parts.push(`Ausdauer ${Math.round(stats.value.stamina)} → ${Math.round(next.stamina)}`);
+  if (Math.round(next.wingPower * 100) !== Math.round(stats.value.wingPower * 100)) parts.push(`Flügel ${Math.round(stats.value.wingPower * 100)} → ${Math.round(next.wingPower * 100)} %`);
   return parts.join(' · ');
 }
 

@@ -101,7 +101,7 @@
                 "enum": [
                   "speed",
                   "jump",
-                  "stamina"
+                  "wings"
                 ]
               },
               "label": {
@@ -207,28 +207,6 @@
           "type": "number",
           "exclusiveMinimum": 0
         },
-        "sprintMultiplier": {
-          "type": "number",
-          "minimum": 1
-        },
-        "sprintStaminaCostPerSecond": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "staminaRegenDelay": {
-          "type": "number",
-          "minimum": 0
-        },
-        "staminaRegenFraction": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
-        },
-        "sprintRestartFraction": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1
-        },
         "coyoteTime": {
           "type": "number",
           "minimum": 0
@@ -245,9 +223,6 @@
         "respawnDelay": {
           "type": "number",
           "minimum": 0
-        },
-        "refillStaminaOnRespawn": {
-          "type": "boolean"
         },
         "collider": {
           "type": "object",
@@ -278,16 +253,10 @@
         "groundDeceleration",
         "airAcceleration",
         "iceAcceleration",
-        "sprintMultiplier",
-        "sprintStaminaCostPerSecond",
-        "staminaRegenDelay",
-        "staminaRegenFraction",
-        "sprintRestartFraction",
         "coyoteTime",
         "jumpBuffer",
         "jumpCutMultiplier",
         "respawnDelay",
-        "refillStaminaOnRespawn",
         "collider"
       ],
       "additionalProperties": false
@@ -423,7 +392,7 @@
               "enum": [
                 "speed",
                 "jump",
-                "stamina"
+                "wings"
               ]
             },
             "additionalProperties": {
@@ -602,11 +571,16 @@
                 "properties": {
                   "type": {
                     "type": "string",
-                    "const": "refill_stamina"
+                    "const": "flap_frenzy"
+                  },
+                  "duration": {
+                    "type": "number",
+                    "minimum": 0
                   }
                 },
                 "required": [
-                  "type"
+                  "type",
+                  "duration"
                 ],
                 "additionalProperties": false
               },

@@ -24,7 +24,7 @@ interface SlotView {
 }
 
 /**
- * Game HUD shared by sandbox, training and race (design coordinates, see view.ts): time, info line, stamina bar,
+ * Game HUD shared by sandbox, training and race (design coordinates, see view.ts): time, info line,
  * place badge, item slots with icons, flap cooldown, banner, the 3-2-1-LOS countdown and the commentary feed.
  * Everything is drawn from the delivered UI art; values are pushed in every frame and only redrawn when they change.
  */
@@ -38,9 +38,6 @@ export class Hud {
   private readonly feedText: Phaser.GameObjects.Text;
   private readonly bannerText: Phaser.GameObjects.Text;
   private readonly countdownImg: Phaser.GameObjects.Image | null;
-  private readonly staminaFrame: Phaser.GameObjects.Image | null;
-  private readonly staminaFill: Phaser.GameObjects.Image | null;
-  private readonly staminaFallback: Phaser.GameObjects.Graphics;
   private readonly badge: Phaser.GameObjects.Container | null;
   private readonly badgeText: Phaser.GameObjects.Text | null;
   private readonly slots: SlotView[] = [];
@@ -68,26 +65,13 @@ export class Hud {
     this.left = this.badge ? 16 + 66 : 16;
     this.timeText = scene.add.text(this.left, 8, '', outlined(26));
     this.infoText = scene.add.text(this.left, 42, '', outlined(13));
-    this.chipText = scene.add.text(16, 84, '', outlined(13, { color: '#ffe082' }));
+    this.chipText = scene.add.text(16, 64, '', outlined(13, { color: '#ffe082' }));
     this.cornerText = scene.add.text(16, VIEW.height - 10, '', outlined(11, { color: '#e0e0e0' })).setOrigin(0, 1);
     this.feedText = scene.add.text(VIEW.width - 14, 12, '', outlined(13, { align: 'right', lineSpacing: 4 })).setOrigin(1, 0);
     this.bannerText = scene.add.text(VIEW.width / 2, 128, '', outlined(34, { align: 'center' })).setOrigin(0.5).setVisible(false);
     this.countdownImg = has(uiKey('countdown_3')) ? scene.add.image(VIEW.width / 2, 200, uiKey('countdown_3')).setVisible(false) : null;
     layer.add([this.timeText, this.infoText, this.chipText, this.cornerText, this.feedText, this.bannerText]);
     if (this.countdownImg) layer.add(this.countdownImg);
-
-    // Stamina: the delivered frame with the fill cropped to the current value.
-    const sy = 64;
-    this.staminaFallback = scene.add.graphics();
-    layer.add(this.staminaFallback);
-    if (has(uiKey('stamina_frame')) && has(uiKey('stamina_fill'))) {
-      this.staminaFrame = scene.add.image(16, sy, uiKey('stamina_frame')).setOrigin(0, 0).setScale(ART * 0.75);
-      this.staminaFill = scene.add.image(16 + 8 * ART * 0.75, sy + 8 * ART * 0.75, uiKey('stamina_fill')).setOrigin(0, 0).setScale(ART * 0.75);
-      layer.add([this.staminaFill, this.staminaFrame]);
-    } else {
-      this.staminaFrame = null;
-      this.staminaFill = null;
-    }
 
     this.pageText = scene.add.text(0, VIEW.height - 34, '', outlined(12)).setOrigin(0, 0.5);
     layer.add(this.pageText);
@@ -130,19 +114,6 @@ export class Hud {
 
   corner(text: string): void {
     if (this.cornerText.text !== text) this.cornerText.setText(text);
-  }
-
-  /** Stamina 0…1; blinks below 20 %, turns red while exhausted. */
-  stamina(ratio: number, exhausted: boolean): void {
-    const r = Phaser.Math.Clamp(ratio, 0, 1);
-    const blink = (exhausted || r < 0.2) && Math.floor(this.scene.time.now / 180) % 2 === 0;
-    if (this.staminaFill && this.staminaFrame) {
-      this.staminaFill.setCrop(0, 0, this.staminaFill.width * r, this.staminaFill.height);
-      this.staminaFill.setTint(exhausted ? 0xff5252 : 0xffffff).setAlpha(blink ? 0.5 : 1);
-      this.staminaFrame.x = 16 + (exhausted ? Phaser.Math.Between(-1, 1) : 0);
-      return;
-    }
-    this.staminaFallback.clear().fillStyle(0x000000, 0.35).fillRect(16, 64, 200, 10).fillStyle(exhausted ? 0xe53935 : 0x43a047, blink ? 0.5 : 1).fillRect(16, 64, 200 * r, 10);
   }
 
   /** Place in the race; the badge pops when it changes. */

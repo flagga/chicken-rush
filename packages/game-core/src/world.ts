@@ -33,6 +33,8 @@ export const NO_RACE_INPUT: RaceInput = Object.freeze({ ...NO_INPUT, flap: false
 
 export interface CombatState {
   flapCooldown: number;
+  /** Power corn: flaps without cooldown while this runs. */
+  flapFrenzy: number;
   itemCooldown: number;
   /** Immune to opponent hits (after a knockback or a respawn). */
   protection: number;
@@ -99,7 +101,8 @@ export type RaceEvent =
   | { type: 'hit'; by: string; target: string; source: string }
   | { type: 'blocked'; by: string; target: string; source: string; with: BlockReason }
   | { type: 'item'; id: string; item: string }
-  | { type: 'flap'; id: string }
+  /** `range`: how far this flap reached (px in front of the body), so clients can draw it. */
+  | { type: 'flap'; id: string; range: number }
   | { type: 'death'; id: string }
   | { type: 'finish'; id: string; ms: number }
   | { type: 'raceEnd' };
@@ -152,6 +155,7 @@ export function createWorld(config: GameConfig, level: CompiledLevel): RaceWorld
 function freshCombat(helmetCharges: number): CombatState {
   return {
     flapCooldown: 0,
+    flapFrenzy: 0,
     itemCooldown: 0,
     protection: 0,
     bubble: 0,
@@ -249,7 +253,7 @@ export function stepWorld(world: RaceWorld, inputs: ReadonlyMap<string, RaceInpu
 }
 
 function decayTimers(c: CombatState, dt: number): void {
-  for (const key of ['flapCooldown', 'itemCooldown', 'protection', 'bubble', 'shield', 'knockback', 'nitro', 'parachute', 'slowed', 'vision'] as const) {
+  for (const key of ['flapCooldown', 'flapFrenzy', 'itemCooldown', 'protection', 'bubble', 'shield', 'knockback', 'nitro', 'parachute', 'slowed', 'vision'] as const) {
     c[key] = Math.max(0, c[key] - dt);
   }
 }
@@ -296,17 +300,20 @@ function nearestInFront(world: RaceWorld, p: RacePlayer, range: number): RacePla
 function flap(world: RaceWorld, attacker: RacePlayer, kbX: number, kbY: number, usesCooldown: boolean, source: string): void {
   const c = attacker.combat;
   const cfg = world.config.combat.flap;
+  // Wing power (Flügelstärke): further, harder, and ready again sooner.
+  const power = attacker.ctx.stats.wingPower;
+  const range = cfg.range * power;
   if (usesCooldown) {
-    if (c.flapCooldown > 0) return;
-    c.flapCooldown = cfg.cooldown;
+    if (c.flapCooldown > 0 && c.flapFrenzy <= 0) return;
+    c.flapCooldown = c.flapFrenzy > 0 ? 0 : cfg.cooldown / power;
   }
-  world.events.push({ type: 'flap', id: attacker.id });
+  world.events.push({ type: 'flap', id: attacker.id, range });
   const body = colliderRect(attacker.state, attacker.ctx);
   const facing = attacker.state.facing;
   const reach: Rect = {
-    x: facing > 0 ? body.x + body.w / 2 : body.x - cfg.range,
+    x: facing > 0 ? body.x + body.w / 2 : body.x - range,
     y: body.y - 8,
-    w: body.w / 2 + cfg.range,
+    w: body.w / 2 + range,
     h: body.h + 16,
   };
   const from = center(attacker).x;
@@ -314,7 +321,7 @@ function flap(world: RaceWorld, attacker: RacePlayer, kbX: number, kbY: number, 
     .filter((t) => t !== attacker && isTargetable(t) && overlaps(reach, colliderRect(t.state, t.ctx)))
     .sort((a, b) => Math.abs(center(a).x - from) - Math.abs(center(b).x - from) || (a.id < b.id ? -1 : 1))
     .slice(0, cfg.maxTargets);
-  for (const target of targets) applyHit(world, attacker, target, knockback(facing * kbX, kbY), source);
+  for (const target of targets) applyHit(world, attacker, target, knockback(facing * kbX * power, kbY * power), source);
 }
 
 function knockback(vx: number, vy: number, control = KNOCKBACK_CONTROL, duration = KNOCKBACK_SECONDS): HitEffect {
@@ -337,9 +344,9 @@ function applyItemEffect(world: RaceWorld, p: RacePlayer, effect: SpecialEffect)
   const ctr = center(p);
   const facing = p.state.facing;
   switch (effect.type) {
-    case 'refill_stamina':
-      p.state.stamina = p.ctx.stats.stamina;
-      p.state.exhausted = false;
+    case 'flap_frenzy':
+      p.combat.flapFrenzy = effect.duration;
+      p.combat.flapCooldown = 0;
       return true;
     case 'speed_boost':
       // Same-kind effects refresh instead of stacking.

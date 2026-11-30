@@ -35,7 +35,7 @@ describe('stats', () => {
   });
 
   it('has exactly three attributes with ten levels each', () => {
-    expect(config.attributes.list.map((a) => a.id)).toEqual(['speed', 'jump', 'stamina']);
+    expect(config.attributes.list.map((a) => a.id)).toEqual(['speed', 'jump', 'wings']);
     expect(config.training.levelPrices).toHaveLength(10);
   });
 
@@ -104,47 +104,10 @@ describe('movement physics', () => {
     expect(stopTicks).toBeLessThan(startTicks);
   });
 
-  it('sprint is 1.45x, drains stamina, and an exhausted chicken still walks normally', () => {
-    const ctx = ctxFor();
-    const p = run(ctx, TICK, input({ right: true, sprint: true }));
-    expect(p.vx).toBeCloseTo(260 * 1.45);
-    expect(p.stamina).toBeCloseTo(100 - 30);
-    let t = TICK;
-    while (!p.exhausted) stepPlayer(p, input({ right: true, sprint: true }), ctx, t++);
-    run(ctx, 20, input({ right: true, sprint: true }), p, t);
-    expect(p.exhausted).toBe(true);
-    expect(p.vx).toBeCloseTo(260);
-  });
-
-  it('stamina lets the chicken sprint longer', () => {
-    const sprintTicks = (ctx: SimContext) => {
-      const p = grounded(ctx);
-      let t = 0;
-      while (!p.exhausted && t < 20 * TICK) stepPlayer(p, input({ right: true, sprint: true }), ctx, 5 + t++);
-      return t;
-    };
-    const base = sprintTicks(ctxFor());
-    expect(base / TICK).toBeCloseTo(100 / 30, 1);
-    expect(sprintTicks(ctxFor({ equipped: ['sport_tail'] }))).toBeGreaterThan(base);
-  });
-
-  it('stamina regenerates only after the delay and refills a bigger pool in the same time', () => {
-    const refillTicks = (ctx: SimContext) => {
-      const p = grounded(ctx);
-      let t = 5;
-      while (!p.exhausted) stepPlayer(p, input({ right: true, sprint: true }), ctx, t++);
-      const before = p.stamina;
-      run(ctx, Math.round(0.4 * TICK), input({ right: true }), p, t);
-      expect(p.stamina).toBe(before);
-      t += Math.round(0.4 * TICK);
-      let n = 0;
-      while (p.stamina < ctx.stats.stamina) {
-        stepPlayer(p, input({ right: true }), ctx, t++);
-        n++;
-      }
-      return n;
-    };
-    expect(Math.abs(refillTicks(ctxFor({ equipped: ['sport_tail'] })) - refillTicks(ctxFor()))).toBeLessThanOrEqual(2);
+  it('wing power (Flügelstärke) is a flap multiplier from training and equipment', () => {
+    expect(ctxFor().stats.wingPower).toBeCloseTo(1);
+    expect(ctxFor({ equipped: ['sport_tail'], training: { wings: 2 } }).stats.wingPower).toBeCloseTo(1.26);
+    expect(ctxFor({ equipped: ['sport_tail', 'sport_helmet'], training: { wings: 10 } }).stats.wingPower).toBeCloseTo(1.35);
   });
 
   it('ice is slippery, magnet claws give normal grip', () => {

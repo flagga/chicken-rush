@@ -110,7 +110,7 @@ export class TrackScene extends Phaser.Scene {
     const y = teleported ? p.y : Phaser.Math.Linear(this.prev.y, p.y, alpha);
 
     this.chicken.update(
-      { feetX: x + cw / 2, feetY: y + ch, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, sprinting: p.sprinting, gliding: p.gliding, dead: p.status === 'dead', exhausted: p.exhausted, celebrating: p.status === 'finished' },
+      { feetX: x + cw / 2, feetY: y + ch, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished' },
       frameSeconds,
     );
     this.colliderBox.setPosition(x, y).setSize(cw, ch);
@@ -133,8 +133,7 @@ export class TrackScene extends Phaser.Scene {
     const cps = this.ctx.level.level.checkpoints.length;
     this.hud.time(elapsed);
     this.hud.info(`Checkpoint ${p.checkpoint}/${cps} · Abstürze ${p.deaths}`);
-    this.hud.corner(`Fortschritt ${Math.round((p.progress / this.ctx.level.pathLength) * 100)} % · ${Math.round(Math.abs(p.vx))} px/s${p.sprinting ? ' (Sprint)' : ''}`);
-    this.hud.stamina(p.stamina / this.ctx.stats.stamina, p.exhausted);
+    this.hud.corner(`Fortschritt ${Math.round((p.progress / this.ctx.level.pathLength) * 100)} % · ${Math.round(Math.abs(p.vx))} px/s`);
     if (p.status === 'finished' && !this.finished) {
       this.finished = true;
       this.hud.banner(`Ziel! ${elapsed.toFixed(2)} s – R für Neustart`);

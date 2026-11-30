@@ -11,7 +11,6 @@ export interface RouteSearchOptions {
   /** Ticks each macro action is held. */
   actionTicks?: number;
   maxTicks?: number;
-  allowSprint?: boolean;
   /** Plan from a given state/tick instead of the spawn (bots re-planning after a collision). */
   from?: { state: PlayerState; tick: number };
 }
@@ -31,26 +30,15 @@ interface Node {
   action: InputFrame | null;
 }
 
-const f = (left: boolean, right: boolean, jump: boolean, sprint: boolean): InputFrame => ({ left, right, jump, sprint });
+const f = (left: boolean, right: boolean, jump: boolean): InputFrame => ({ left, right, jump });
 
-function buildActions(allowSprint: boolean): InputFrame[] {
-  const actions = [
-    f(false, false, false, false),
-    f(false, false, true, false),
-    f(false, true, false, false),
-    f(false, true, true, false),
-    f(true, false, false, false),
-    f(true, false, true, false),
-  ];
-  if (allowSprint) actions.push(f(false, true, false, true), f(false, true, true, true), f(true, false, true, true));
-  return actions;
-}
+const ACTIONS: InputFrame[] = [f(false, false, false), f(false, false, true), f(false, true, false), f(false, true, true), f(true, false, false), f(true, false, true)];
 
 export function searchRoute(ctx: SimContext, options: RouteSearchOptions = {}): RouteSearchResult {
   const beamWidth = options.beamWidth ?? 64;
   const actionTicks = options.actionTicks ?? 6;
   const maxTicks = options.maxTicks ?? ctx.config.race.timeLimitSeconds * ctx.config.physics.tickRate;
-  const actions = buildActions(options.allowSprint ?? true);
+  const actions = ACTIONS;
 
   const startTick = options.from?.tick ?? 0;
   let beam: Node[] = [{ state: options.from ? clonePlayer(options.from.state) : createPlayer(ctx), parent: null, action: null }];
@@ -69,7 +57,7 @@ export function searchRoute(ctx: SimContext, options: RouteSearchOptions = {}): 
           continue;
         }
         const score = s.checkpoint * 1e6 + s.progress;
-        const key = [s.checkpoint, Math.round(s.x / 8), Math.round(s.y / 8), Math.round(s.vx / 40), Math.round(s.vy / 80), s.grounded, s.airJumpsUsed, s.exhausted].join('|');
+        const key = [s.checkpoint, Math.round(s.x / 8), Math.round(s.y / 8), Math.round(s.vx / 40), Math.round(s.vy / 80), s.grounded, s.airJumpsUsed].join('|');
         const prev = candidates.get(key);
         if (!prev || prev.score < score) candidates.set(key, { node: child, score });
       }

@@ -31,7 +31,7 @@ describe('stall section', () => {
       for (let t = 0; t < 2 * TICK; t++) {
         // Settle on the floor, jump, release near the apex and press again (the rocket tail's air jump).
         const jump = (t >= 3 && t < 25) || t > 27;
-        stepPlayer(p, { left: false, right: false, jump, sprint: false }, ctx, t);
+        stepPlayer(p, { left: false, right: false, jump }, ctx, t);
         if (p.grounded && p.y + config.physics.collider.height === F - 4 * 32) return true;
       }
       return false;
@@ -53,7 +53,7 @@ describe('weltall section', () => {
       p.x = 164 * 32;
       p.y = F - config.physics.collider.height;
       for (let t = 0; t < 8 * TICK; t++) {
-        stepPlayer(p, { left: false, right: true, jump: t >= 3, sprint: true }, ctx, t + 1000);
+        stepPlayer(p, { left: false, right: true, jump: t >= 3 }, ctx, t + 1000);
         if (p.status === 'dead') return false;
         // Landing on the asteroid does not count: the point is crossing on its own.
         if (p.grounded && p.groundPlatform) return false;

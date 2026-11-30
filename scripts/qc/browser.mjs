@@ -7,7 +7,7 @@
  *   const { page, close } = await open('/dev/sandbox?level=track');
  *   await teleport(page, 120);                        // tile x, standing on the floor row
  *   await shot(page, 'qc-out/buero-120.png');
- *   await hold(page, ['KeyD', 'ShiftLeft'], 1500);    // run right while sprinting for 1.5 s
+ *   await hold(page, ['KeyD', 'Space'], 1500);        // run right and jump for 1.5 s
  *   await close();
  *
  * The dev pages (/dev/...) need `npm run dev:web` on :5173; the full flow (login, shop, race) runs on :8080.

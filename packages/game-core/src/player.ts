@@ -8,10 +8,9 @@ export interface InputFrame {
   left: boolean;
   right: boolean;
   jump: boolean;
-  sprint: boolean;
 }
 
-export const NO_INPUT: InputFrame = Object.freeze({ left: false, right: false, jump: false, sprint: false });
+export const NO_INPUT: InputFrame = Object.freeze({ left: false, right: false, jump: false });
 
 export type PlayerStatus = 'alive' | 'dead' | 'finished';
 export type AnimationState = 'idle' | 'run' | 'jump' | 'fall';
@@ -29,10 +28,6 @@ export interface PlayerState {
   groundPlatform: string | null;
   groundSurface: Solid['surface'] | null;
   groundConveyorSpeed: number;
-  stamina: number;
-  exhausted: boolean;
-  sprinting: boolean;
-  timeSinceSprint: number;
   coyoteTimer: number;
   jumpBufferTimer: number;
   jumpHeld: boolean;
@@ -80,10 +75,6 @@ export function createPlayer(ctx: SimContext): PlayerState {
     groundPlatform: null,
     groundSurface: null,
     groundConveyorSpeed: 0,
-    stamina: ctx.stats.stamina,
-    exhausted: false,
-    sprinting: false,
-    timeSinceSprint: 0,
     coyoteTimer: 0,
     jumpBufferTimer: 0,
     jumpHeld: false,
@@ -142,21 +133,9 @@ export function stepPlayer(p: PlayerState, input: InputFrame, ctx: SimContext, t
   const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   if (dir !== 0) p.facing = dir > 0 ? 1 : -1;
 
-  // --- stamina and sprint; an exhausted chicken can still walk normally
-  if (p.exhausted && p.stamina >= stats.stamina * phys.sprintRestartFraction) p.exhausted = false;
-  p.sprinting = input.sprint && dir !== 0 && !p.exhausted && p.stamina > 0;
-  if (p.sprinting) {
-    p.stamina = Math.max(0, p.stamina - phys.sprintStaminaCostPerSecond * dt);
-    p.timeSinceSprint = 0;
-    if (p.stamina === 0) p.exhausted = true;
-  } else {
-    p.timeSinceSprint += dt;
-    if (p.timeSinceSprint >= phys.staminaRegenDelay) p.stamina = Math.min(stats.stamina, p.stamina + stats.stamina * phys.staminaRegenFraction * dt);
-  }
-
   // --- horizontal control: speed is the limit; fixed snappy acceleration, slippery ice unless ice grip
-  const targetVx = dir * stats.speed * mods.speedMultiplier * (p.sprinting ? phys.sprintMultiplier : 1);
-  // Braking (stop, turn, slow down from a sprint) is stronger than speeding up, which makes turns feel tight.
+  const targetVx = dir * stats.speed * mods.speedMultiplier;
+  // Braking (stop, turn, slow down after a boost) is stronger than speeding up, which makes turns feel tight.
   const braking = Math.abs(targetVx) < Math.abs(p.vx) || (p.vx !== 0 && Math.sign(targetVx) !== Math.sign(p.vx));
   let control: number;
   if (!p.grounded) control = phys.airAcceleration;
@@ -305,7 +284,6 @@ function die(p: PlayerState, ctx: SimContext): void {
   p.deaths++;
   p.vx = 0;
   p.vy = 0;
-  p.sprinting = false;
 }
 
 function respawn(p: PlayerState, ctx: SimContext): void {
@@ -315,10 +293,6 @@ function respawn(p: PlayerState, ctx: SimContext): void {
   p.progress = cp ? ctx.level.checkpointProgress[p.checkpoint - 1]! : ctx.level.spawnProgress;
   p.status = 'alive';
   p.respawnTimer = 0;
-  if (ctx.config.physics.refillStaminaOnRespawn) {
-    p.stamina = ctx.stats.stamina;
-    p.exhausted = false;
-  }
 }
 
 /** Spawn points mark the feet: horizontally centred, bottom edge on the point. */
@@ -336,8 +310,6 @@ function placeAtSpawn(p: PlayerState, ctx: SimContext, spawn: { x: number; y: nu
   p.jumpBufferTimer = 0;
   p.jumpRising = false;
   p.airJumpsUsed = 0;
-  p.timeSinceSprint = 0;
-  p.sprinting = false;
   p.gliding = false;
 }
 

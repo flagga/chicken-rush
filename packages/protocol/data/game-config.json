@@ -1,6 +1,6 @@
 {
   "$schema": "../schema/game-config.schema.json",
-  "version": "2026.11-draft.9",
+  "version": "2026.11-draft.10",
   "status": "draft",
   "economy": {
     "startingCoins": 0,
@@ -33,10 +33,10 @@
         "trainingPriceFactor": 0.6
       },
       {
-        "id": "stamina",
-        "label": "Ausdauer",
+        "id": "wings",
+        "label": "Flügelstärke",
         "base": 100,
-        "unit": "Einheiten",
+        "unit": "% Flügelschlag",
         "trainingPriceFactor": 0.8
       }
     ]
@@ -66,16 +66,10 @@
     "groundDeceleration": 3400,
     "airAcceleration": 1600,
     "iceAcceleration": 350,
-    "sprintMultiplier": 1.45,
-    "sprintStaminaCostPerSecond": 30,
-    "staminaRegenDelay": 0.5,
-    "staminaRegenFraction": 0.25,
-    "sprintRestartFraction": 0.15,
     "coyoteTime": 0.1,
     "jumpBuffer": 0.12,
     "jumpCutMultiplier": 0.5,
     "respawnDelay": 0.4,
-    "refillStaminaOnRespawn": true,
     "collider": {
       "width": 28,
       "height": 36
@@ -114,9 +108,9 @@
       "name": "Sporthelm",
       "slot": "head",
       "price": 400,
-      "description": "Ausdauer +15 %",
+      "description": "Flügelstärke +15 %",
       "attributeBonuses": {
-        "stamina": 0.15
+        "wings": 0.15
       }
     },
     {
@@ -124,9 +118,9 @@
       "name": "Sportschweif",
       "slot": "tail",
       "price": 500,
-      "description": "Ausdauer +20 %",
+      "description": "Flügelstärke +20 %",
       "attributeBonuses": {
-        "stamina": 0.2
+        "wings": 0.2
       }
     },
     {
@@ -203,9 +197,9 @@
       "name": "Sportbrille",
       "slot": "glasses",
       "price": 250,
-      "description": "Ausdauer +10 %",
+      "description": "Flügelstärke +10 %",
       "attributeBonuses": {
-        "stamina": 0.1
+        "wings": 0.1
       }
     },
     {
@@ -316,9 +310,10 @@
       "name": "Power-Mais",
       "price": 250,
       "category": "mobility",
-      "description": "Ausdauer vollständig auffüllen (höchstens 3 Stück)",
+      "description": "Flügelschlag sofort bereit und 4 s ohne Abklingzeit (höchstens 3 Stück)",
       "effect": {
-        "type": "refill_stamina"
+        "type": "flap_frenzy",
+        "duration": 4
       },
       "maxQuantity": 3
     },

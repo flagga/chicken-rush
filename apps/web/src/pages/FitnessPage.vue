@@ -26,7 +26,7 @@ const wasted = (id: AttributeId) => !!stats.value && stats.value.bonuses[id].raw
         <span class="text-xl font-bold tabular-nums"><img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ s.coins }}</span>
       </div>
       <p class="text-sm text-stone-600">
-        Jede Stufe bringt +{{ per }} %. Training und Ausrüstung zusammen höchstens +{{ capPct('speed') }} % Geschwindigkeit, +{{ capPct('jump') }} % Sprungkraft und +{{ capPct('stamina') }} % Ausdauer.
+        Jede Stufe bringt +{{ per }} %. Training und Ausrüstung zusammen höchstens +{{ capPct('speed') }} % Geschwindigkeit, +{{ capPct('jump') }} % Sprungkraft und +{{ capPct('wings') }} % Flügelstärke (weiterer, stärkerer und schnellerer Flügelschlag).
         Die zuletzt gekaufte Stufe kannst du zum vollen Preis zurückgeben.
       </p>
       <p v-if="s.locked" class="rounded bg-stone-200 p-2 text-sm">🔒 {{ s.locked }}</p>

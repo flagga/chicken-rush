@@ -102,7 +102,7 @@ for (const w of workers) {
     waiting.delete(m.id);
     if (!bot) return;
     bot.planning = false;
-    if (m.bits.length) bot.plan = { from: m.from, inputs: m.bits.map((b) => ({ left: (b & 1) > 0, right: (b & 2) > 0, jump: (b & 4) > 0, sprint: (b & 8) > 0 })) };
+    if (m.bits.length) bot.plan = { from: m.from, inputs: m.bits.map((b) => ({ left: (b & 1) > 0, right: (b & 2) > 0, jump: (b & 4) > 0 })) };
   });
 }
 

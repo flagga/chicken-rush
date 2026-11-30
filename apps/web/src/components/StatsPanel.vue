@@ -7,7 +7,11 @@ defineProps<{ stats: EffectiveStats }>();
 const label = (id: string) => gameConfig.attributes.list.find((a) => a.id === id)!.label;
 const pct = (n: number) => `+${Math.round(n * 100)} %`;
 const value = (s: EffectiveStats, id: string) =>
-  id === 'speed' ? `${Math.round(s.speed)} px/s` : id === 'jump' ? `${Math.round(s.jumpHeight)} px` : `${(s.stamina / gameConfig.physics.sprintStaminaCostPerSecond).toFixed(1)} s Sprint`;
+  id === 'speed'
+    ? `${Math.round(s.speed)} px/s`
+    : id === 'jump'
+      ? `${Math.round(s.jumpHeight)} px`
+      : `Flügelschlag ${Math.round(gameConfig.combat.flap.range * s.wingPower)} px weit, alle ${(gameConfig.combat.flap.cooldown / s.wingPower).toFixed(1)} s`;
 </script>
 
 <template>

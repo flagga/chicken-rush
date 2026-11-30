@@ -21,7 +21,8 @@ export interface EffectiveStats {
   bonuses: Record<AttributeId, AttributeBonus>;
   speed: number;
   jumpHeight: number;
-  stamina: number;
+  /** Flap multiplier (1 … 1.35): reach and knockback ×, cooldown ÷. */
+  wingPower: number;
   airJumps: number;
   absorbHits: number;
   iceGrip: boolean;
@@ -66,7 +67,7 @@ export function computeEffectiveStats(config: GameConfig, loadout: Loadout): Eff
     bonuses,
     speed: value.speed,
     jumpHeight: value.jump,
-    stamina: value.stamina,
+    wingPower: value.wings / config.attributes.list.find((a) => a.id === 'wings')!.base,
     airJumps: items.reduce((sum, item) => sum + item.airJumps, 0),
     absorbHits: items.reduce((sum, item) => sum + item.absorbHits, 0),
     iceGrip: items.some((item) => item.abilities.includes('iceGrip')),

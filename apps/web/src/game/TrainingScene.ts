@@ -135,7 +135,7 @@ export class TrainingScene extends Phaser.Scene {
     const y = jump ? p.y : Phaser.Math.Linear(this.prev.y, p.y, alpha);
     const c = me.combat;
     this.me.update(
-      { feetX: x + cw / 2, feetY: y + ch, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, sprinting: p.sprinting, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished', bubble: c.bubble > 0, shield: c.shield > 0, knockback: c.knockback > 0, nitro: c.nitro > 0, slowed: c.slowed > 0, parachute: c.parachute > 0, exhausted: p.exhausted },
+      { feetX: x + cw / 2, feetY: y + ch, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished', bubble: c.bubble > 0, shield: c.shield > 0, knockback: c.knockback > 0, nitro: c.nitro > 0, slowed: c.slowed > 0, parachute: c.parachute > 0 },
       dt,
     );
     const ratio = Math.min(1.6, Math.abs(p.vx) / me.ctx.stats.speed);
@@ -149,7 +149,7 @@ export class TrainingScene extends Phaser.Scene {
         this.dummies.set(d.id, view);
       }
       const s = d.state;
-      view.update({ feetX: s.x + cw / 2, feetY: s.y + ch, vx: s.vx, vy: s.vy, facing: -1, grounded: s.grounded, sprinting: false, gliding: false, dead: s.status === 'dead', knockback: d.combat.knockback > 0, slowed: d.combat.slowed > 0 }, dt);
+      view.update({ feetX: s.x + cw / 2, feetY: s.y + ch, vx: s.vx, vy: s.vy, facing: -1, grounded: s.grounded, gliding: false, dead: s.status === 'dead', knockback: d.combat.knockback > 0, slowed: d.combat.slowed > 0 }, dt);
     }
     this.combat.sync(this.world.projectiles, this.world.traps);
 
@@ -163,11 +163,10 @@ export class TrainingScene extends Phaser.Scene {
     const slots = this.slots();
     this.hud.time(elapsed);
     this.hud.info(`Checkpoint ${p.checkpoint}/${level.level.checkpoints.length} · Abstürze ${p.deaths}`);
-    this.hud.stamina(p.stamina / me.ctx.stats.stamina, p.exhausted);
     this.hud.items(
       slots.map((id, i) => ({ id, key: String(i + 1), count: me.inventory[id] ?? 0 })),
       { page: this.page, pages: Math.max(1, Math.ceil(all.length / 9)) },
-      { cooldown: c.flapCooldown, max: config.combat.flap.cooldown },
+      { cooldown: c.flapCooldown, max: config.combat.flap.cooldown / me.ctx.stats.wingPower },
     );
     this.hud.chips([c.reservedAirJumps > 0 ? 'Extra-Sprung bereit' : '', c.slowed > 0 ? 'Eingefroren!' : ''].filter(Boolean).join('  ·  '));
     this.hud.corner(all.length ? 'Training: Items werden nicht verbraucht · R = Neustart' : 'Keine Spezialitems – im Shop kaufen · R = Neustart');
@@ -191,7 +190,7 @@ export class TrainingScene extends Phaser.Scene {
         text = `${this.setup.config.specialItems.find((s) => s.id === e.item)?.name} benutzt`;
         this.hud.used(this.slots().indexOf(e.item));
       } else if (e.type === 'death' && e.id === ME) text = 'Rührei! Zurück zum Checkpoint';
-      else if (e.type === 'flap' && e.id === ME) this.me.flapAttack();
+      else if (e.type === 'flap' && e.id === ME) this.me.flapAttack(e.range);
       if (text) this.feed.push({ text, until: this.time.now + 3000 });
     }
     this.feed = this.feed.slice(-5);

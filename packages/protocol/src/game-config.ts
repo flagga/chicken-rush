@@ -7,7 +7,8 @@ import { z } from 'zod';
  */
 
 // Reduced from six to three attributes with more levels each (decision 2026-11-29).
-export const ATTRIBUTE_IDS = ['speed', 'jump', 'stamina'] as const;
+/** Wing power (Flügelstärke) replaced stamina on 2026-11-30 together with the sprint key. */
+export const ATTRIBUTE_IDS = ['speed', 'jump', 'wings'] as const;
 export const AttributeId = z.enum(ATTRIBUTE_IDS);
 export type AttributeId = z.infer<typeof AttributeId>;
 
@@ -57,7 +58,8 @@ const EquipmentItem = z.strictObject({
 
 const SpecialEffect = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('speed_boost'), duration: seconds, multiplier: positive, maxTotalMultiplier: positive }),
-  z.strictObject({ type: z.literal('refill_stamina') }),
+  /** Flap ready at once and without cooldown for `duration` seconds. */
+  z.strictObject({ type: z.literal('flap_frenzy'), duration: seconds }),
   z.strictObject({ type: z.literal('protection_bubble'), duration: seconds }),
   z.strictObject({ type: z.literal('extra_air_jump'), maxReserved: z.int().min(1) }),
   z.strictObject({ type: z.literal('parachute'), duration: seconds, maxFallSpeed: positive }),
@@ -102,19 +104,11 @@ const Physics = z.strictObject({
   airAcceleration: positive,
   /** Ground acceleration/braking on ice unless the chicken has ice grip. */
   iceAcceleration: positive,
-  sprintMultiplier: z.number().min(1),
-  sprintStaminaCostPerSecond: positive,
-  staminaRegenDelay: seconds,
-  /** Regeneration per second as a fraction of max stamina, so a bigger pool refills in the same time. */
-  staminaRegenFraction: fraction,
-  /** Fraction of max stamina required before an exhausted chicken can sprint again (avoids flicker). */
-  sprintRestartFraction: fraction,
   coyoteTime: seconds,
   jumpBuffer: seconds,
   /** Upward velocity multiplier when jump is released early; 1 disables variable jump height. */
   jumpCutMultiplier: fraction,
   respawnDelay: seconds,
-  refillStaminaOnRespawn: z.boolean(),
   collider: z.strictObject({ width: positive, height: positive }),
 });
 

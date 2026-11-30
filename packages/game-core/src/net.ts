@@ -9,7 +9,6 @@ export function encodeInput(seq: number, input: RaceInput): InputMessage {
   if (input.left) b |= INPUT_BITS.left;
   if (input.right) b |= INPUT_BITS.right;
   if (input.jump) b |= INPUT_BITS.jump;
-  if (input.sprint) b |= INPUT_BITS.sprint;
   if (input.flap) b |= INPUT_BITS.flap;
   return input.item ? { s: seq, b, i: input.item } : { s: seq, b };
 }
@@ -19,7 +18,6 @@ export function decodeInput(msg: InputMessage): RaceInput {
     left: (msg.b & INPUT_BITS.left) !== 0,
     right: (msg.b & INPUT_BITS.right) !== 0,
     jump: (msg.b & INPUT_BITS.jump) !== 0,
-    sprint: (msg.b & INPUT_BITS.sprint) !== 0,
     flap: (msg.b & INPUT_BITS.flap) !== 0,
     item: msg.i ?? null,
   };
@@ -88,7 +86,6 @@ export function playerFlags(p: RacePlayer): number {
   let f = 0;
   if (s.grounded) f |= PLAYER_FLAGS.grounded;
   if (s.facing < 0) f |= PLAYER_FLAGS.facingLeft;
-  if (s.sprinting) f |= PLAYER_FLAGS.sprinting;
   if (s.status === 'dead') f |= PLAYER_FLAGS.dead;
   if (s.status === 'finished') f |= PLAYER_FLAGS.finished;
   if (!p.connected) f |= PLAYER_FLAGS.disconnected;

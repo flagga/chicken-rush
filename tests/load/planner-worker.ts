@@ -11,7 +11,7 @@ const ctx: SimContext = { config, level, stats: computeEffectiveStats(config, { 
 
 parentPort!.on('message', (msg: { id: number; state: PlayerState; tick: number }) => {
   const r = searchRoute(ctx, { beamWidth: 24, maxTicks: 900, from: { state: msg.state, tick: msg.tick } });
-  // Bitmask per tick keeps the message small: left 1, right 2, jump 4, sprint 8.
-  const bits = r.inputs.map((i) => (i.left ? 1 : 0) | (i.right ? 2 : 0) | (i.jump ? 4 : 0) | (i.sprint ? 8 : 0));
+  // Bitmask per tick keeps the message small: left 1, right 2, jump 4.
+  const bits = r.inputs.map((i) => (i.left ? 1 : 0) | (i.right ? 2 : 0) | (i.jump ? 4 : 0));
   parentPort!.postMessage({ id: msg.id, from: msg.tick, bits });
 });

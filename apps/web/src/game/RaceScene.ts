@@ -145,7 +145,7 @@ export class RaceScene extends Phaser.Scene {
       const feetX = p.x + conn.renderOffset.x + cw / 2;
       const feetY = p.y + conn.renderOffset.y + ch;
       this.me.update(
-        { feetX, feetY, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, sprinting: p.sprinting, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished', bubble: (c?.bubble ?? 0) > 0, shield: (c?.shield ?? 0) > 0, knockback: (c?.knockback ?? 0) > 0, nitro: (c?.nitro ?? 0) > 0, slowed: (c?.slowed ?? 0) > 0, parachute: (c?.parachute ?? 0) > 0, exhausted: p.exhausted },
+        { feetX, feetY, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished', bubble: (c?.bubble ?? 0) > 0, shield: (c?.shield ?? 0) > 0, knockback: (c?.knockback ?? 0) > 0, nitro: (c?.nitro ?? 0) > 0, slowed: (c?.slowed ?? 0) > 0, parachute: (c?.parachute ?? 0) > 0 },
         dt,
       );
       this.levelView.setCheckpoints(p.checkpoint);
@@ -180,7 +180,6 @@ export class RaceScene extends Phaser.Scene {
           vy: r.vy,
           facing: has(r.flags, PLAYER_FLAGS.facingLeft) ? -1 : 1,
           grounded: has(r.flags, PLAYER_FLAGS.grounded),
-          sprinting: has(r.flags, PLAYER_FLAGS.sprinting),
           gliding: has(r.flags, PLAYER_FLAGS.gliding) || has(r.flags, PLAYER_FLAGS.parachute),
           dead: has(r.flags, PLAYER_FLAGS.dead),
           faded: has(r.flags, PLAYER_FLAGS.disconnected),
@@ -267,11 +266,10 @@ export class RaceScene extends Phaser.Scene {
       const all = this.itemSlots();
       hud.place(place, total);
       hud.info(`Platz ${place || '–'} von ${total} · Checkpoint ${p?.checkpoint ?? 0}/${conn.ctx.level.level.checkpoints.length}`);
-      hud.stamina((p?.stamina ?? conn.ctx.stats.stamina) / conn.ctx.stats.stamina, p?.exhausted ?? false);
       hud.items(
         this.pageSlots().map((id, i) => ({ id, key: String(i + 1), count: conn.inventory[id] ?? 0 })),
         { page: this.page, pages: Math.max(1, Math.ceil(all.length / SLOTS_PER_PAGE)) },
-        { cooldown: c?.flapCooldown ?? 0, max: conn.ctx.config.combat.flap.cooldown },
+        { cooldown: c?.flapCooldown ?? 0, max: conn.ctx.config.combat.flap.cooldown / conn.ctx.stats.wingPower },
       );
       hud.chips([(c?.reservedAirJumps ?? 0) > 0 ? 'Extra-Sprung bereit' : '', (c?.slowed ?? 0) > 0 ? 'Eingefroren!' : ''].filter(Boolean).join('  ·  '));
     }
@@ -309,7 +307,7 @@ export class RaceScene extends Phaser.Scene {
       }
       else if (e.type === 'item' && e.item === 'nitro') text = `🚀 ${name(e.id)} zündet Nitro!`;
       if (e.type === 'item' && e.id === this.conn.you) this.hud.used(this.pageSlots().indexOf(e.item));
-      else if (e.type === 'flap') (e.id === this.conn.you ? this.me : this.others.get(e.id))?.flapAttack();
+      else if (e.type === 'flap') (e.id === this.conn.you ? this.me : this.others.get(e.id))?.flapAttack(e.range);
       if (text) this.feedLines.push({ text, until: this.time.now + 5000 });
     }
     this.feedLines = this.feedLines.slice(-6);

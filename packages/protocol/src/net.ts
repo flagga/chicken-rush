@@ -14,7 +14,8 @@ export const MSG = {
 } as const;
 
 /** Buttons packed into one integer per input message. */
-export const INPUT_BITS = { left: 1, right: 2, jump: 4, sprint: 8, flap: 16 } as const;
+/** Buttons packed into one integer per input message (bit 8 was the sprint key, removed 2026-11-30). */
+export const INPUT_BITS = { left: 1, right: 2, jump: 4, flap: 16 } as const;
 
 /**
  * The only thing a client may send while racing: buttons for one tick, never positions, speeds or results.
@@ -31,7 +32,6 @@ export type InputMessage = z.infer<typeof InputMessageSchema>;
 export const PLAYER_FLAGS = {
   grounded: 1,
   facingLeft: 2,
-  sprinting: 4,
   dead: 8,
   finished: 16,
   disconnected: 32,

@@ -51,7 +51,7 @@ onUnmounted(() => game?.destroy(true));
     <section class="min-w-0 flex-1">
       <div ref="host" class="aspect-video max-h-[calc(100vh-8rem)] w-full overflow-hidden rounded border border-amber-300 bg-sky-100" />
       <p class="mt-2 text-sm text-stone-600">
-        A/D oder ←/→ laufen · Leertaste springen · Shift sprinten · R Neustart · C Collider anzeigen
+        A/D oder ←/→ laufen · Leertaste springen · R Neustart · C Collider anzeigen
       </p>
     </section>
 
@@ -93,7 +93,7 @@ onUnmounted(() => game?.destroy(true));
         <h2 class="mb-2 font-semibold">Effektive Werte</h2>
         <div>Geschwindigkeit {{ stats.speed.toFixed(0) }} px/s</div>
         <div>Sprunghöhe {{ stats.jumpHeight.toFixed(0) }} px</div>
-        <div>Ausdauer {{ stats.stamina.toFixed(0) }} ({{ (stats.stamina / gameConfig.physics.sprintStaminaCostPerSecond).toFixed(1) }} s Sprint)</div>
+        <div>Flügelstärke {{ Math.round(stats.wingPower * 100) }} % ({{ Math.round(gameConfig.combat.flap.range * stats.wingPower) }} px Reichweite)</div>
         <div>Luftsprünge {{ stats.airJumps }}</div>
         <div v-if="stats.glide">Kann gleiten</div>
         <div v-if="stats.iceGrip">Rutscht nicht auf Eis</div>

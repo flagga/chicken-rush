@@ -67,6 +67,32 @@ describe('race world', () => {
     expect(player(w, 'far').combat.hitsTaken).toBe(0);
   });
 
+  it('wing power reaches further, the flap event says how far, power corn removes the cooldown', () => {
+    // b's body starts 56 px in front of a's: out of the base reach (48 px), inside it with full wing power (×1.35 ≈ 65 px).
+    const reach = (equipped: string[], training: Record<string, number>) => {
+      const w = createWorld(config, flatLevel());
+      addPlayer(w, { id: 'a', name: 'a', loadout: { training, equipped }, inventory: { corn: 1 } }).state.x = 200;
+      addPlayer(w, { id: 'b', name: 'b', loadout: { training: {}, equipped: [] }, inventory: {} }).state.x = 200 + config.physics.collider.width + 56;
+      startRace(w);
+      run(w, 1, (id) => inp({ flap: id === 'a' }));
+      const range = (w.events.find((e) => e.type === 'flap') as { range: number } | undefined)?.range;
+      return { w, range, hit: player(w, 'b').combat.hitsTaken };
+    };
+    const weak = reach([], {});
+    expect(weak.range).toBeCloseTo(config.combat.flap.range);
+    expect(weak.hit).toBe(0);
+    const strong = reach(['sport_tail', 'sport_helmet'], { wings: 10 });
+    expect(strong.range).toBeCloseTo(config.combat.flap.range * 1.35);
+    expect(strong.hit).toBe(1);
+    // Corn: flap again right away although the cooldown would still run.
+    const w = strong.w;
+    run(w, 1, (id) => inp({ item: id === 'a' ? 'corn' : null }));
+    expect(player(w, 'a').combat.flapCooldown).toBe(0);
+    w.events = [];
+    run(w, 1, (id) => inp({ flap: id === 'a' }));
+    expect(w.events.filter((e) => e.type === 'flap')).toHaveLength(1);
+  });
+
   it('cannot flap backwards', () => {
     const w = world([{ id: 'a', x: 250 }, { id: 'b', x: 200 }]);
     startRace(w);

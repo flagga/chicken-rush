@@ -62,7 +62,6 @@ async function setReady(ready: boolean) {
         <ul class="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
           <li><kbd>A</kbd>/<kbd>D</kbd> oder <kbd>←</kbd>/<kbd>→</kbd> laufen</li>
           <li><kbd>Leertaste</kbd> springen (halten = höher, Fächerschweif: im Fall halten)</li>
-          <li><kbd>Shift</kbd> sprinten (kostet Ausdauer)</li>
           <li><kbd>F</kbd> Flügelschlag – schubst das Huhn vor dir</li>
           <li><kbd>1</kbd>–<kbd>9</kbd> Items, <kbd>Tab</kbd> nächste Item-Seite</li>
           <li>Absturz: zurück zum letzten Checkpoint, die Uhr läuft weiter</li>

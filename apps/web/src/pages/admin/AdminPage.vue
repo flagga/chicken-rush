@@ -269,7 +269,7 @@ const confirmRun = (text: string, fn: () => Promise<Overview>, ok?: string) => c
           <div class="mt-3 grid gap-1 sm:grid-cols-3">
             <div><strong>Angelegt:</strong> {{ Object.values(editing.equipment).map(itemName).join(', ') || '–' }}</div>
             <div><strong>Items:</strong> {{ editing.inventory.map((i) => `${itemName(i.itemId)} ×${i.quantity}`).join(', ') || '–' }}</div>
-            <div><strong>Training:</strong> Tempo {{ editing.training.speed }} · Sprung {{ editing.training.jump }} · Ausdauer {{ editing.training.stamina }}</div>
+            <div><strong>Training:</strong> Tempo {{ editing.training.speed }} · Sprung {{ editing.training.jump }} · Flügel {{ editing.training.wings }}</div>
           </div>
           <p class="mt-2 text-stone-500">Coins werden als Admin-Korrektur gebucht. Zurücksetzen erstattet jeden Kauf zum bezahlten Preis.</p>
         </div>

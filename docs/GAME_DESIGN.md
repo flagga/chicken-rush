@@ -63,7 +63,7 @@ Browser-Benachrichtigung bei neuer Runde, optionaler Hühnersound; bei fehlender
 
 Jeder besitzt genau ein Huhn: eigener Name, Farbe und Frisur kostenlos (keine kosmetischen Accessoires, Änderung 2026-11-29). Gekaufte und angelegte Ausrüstung ist am Huhn sichtbar; Helme verdecken die Frisur.
 
-Drei Attribute: Geschwindigkeit, Sprungkraft, Ausdauer (Entscheidung 2026-11-29: Regeneration, Beschleunigung und Agilität gestrichen, dafür mehr Stufen). Je zehn Trainingsstufen mit steigenden Kosten. Permanente Boni aus Training und Ausrüstung zusammen maximal +35 % pro Attribut. Keine negativen Ausrüstungseffekte. Zusätzlich gibt es qualitative Ausrüstungsfähigkeiten (z. B. Gleiten, Eisgriff, Doppelsprung) statt weiterer Prozentwerte.
+Drei Attribute: Geschwindigkeit, Sprungkraft, Flügelstärke (Entscheidung 2026-11-29: Regeneration, Beschleunigung und Agilität gestrichen, dafür mehr Stufen; 2026-11-30: Sprint-Taste und Ausdauer gestrichen, weil Erstspieler den Sprint nicht entdecken – Flügelstärke macht den Flügelschlag weiter, stärker und schneller wieder bereit). Je zehn Trainingsstufen mit steigenden Kosten. Permanente Boni aus Training und Ausrüstung zusammen maximal +35 % pro Attribut. Keine negativen Ausrüstungseffekte. Zusätzlich gibt es qualitative Ausrüstungsfähigkeiten (z. B. Gleiten, Eisgriff, Doppelsprung) statt weiterer Prozentwerte.
 
 Vier Ausrüstungsplätze mit je einer einheitlichen Form: Kopf (Helm), Schwanzfedern, Beine, Gesicht (Brille). Pro Platz ein funktionaler Gegenstand gleichzeitig. Besitz mehrerer Gegenstände möglich. Spezialgegenstände sind einmalig verwendbar, offensiv oder defensiv/mobilitätsfördernd, ohne Mengenlimit außer dem Budget. Gesamtes Sortiment ab Anfang verfügbar. Rückverkauf von Gegenständen und Trainingsstufen zum vollen Kaufpreis vor Rennstart. Trainingsverbrauch ist simuliert und verändert das reale Inventar nicht.
 
@@ -82,7 +82,7 @@ Jederzeit vor dem Finale verfügbar, als Solo-Modus mit identischer Steuerung un
 - Alternative Routen für unterschiedliche Builds; gemeinsame verpflichtende Kontrollpunkte verhindern Abkürzungen außerhalb der Strecke.
 - Absturz oder tödliche Falle: Respawn am letzten Checkpoint, keine zusätzliche explizite Zeitstrafe; Rennuhr läuft weiter.
 - Hühner kollidieren und können einander aktiv per kostenlosem Flügelschlag mit Cooldown wegstoßen.
-- Sprint manuell, verbraucht Ausdauer; automatische Regeneration. Doppelsprung ausschließlich durch Ausrüstung/Spezialgegenstand.
+- Kein Sprint (gestrichen 2026-11-30). Doppelsprung ausschließlich durch Ausrüstung/Spezialgegenstand. Der Flügelschlag zeigt beim Auslösen als Windstoß, wie weit er reicht.
 - Offensive Spezialgegenstände ausdrücklich erwünscht, hoher Chaosfaktor; keine sammelbaren Items, keine zufälligen Streckenereignisse. Bewegliche Hindernisse dürfen deterministisch animiert sein.
 - Nummerierte Tastatur-Schnelltasten für Items. Viele Inventareinträge über gruppierte Stapel und Seiten erreichbar (Vorschlag).
 - Verbindungsabbruch: Huhn bleibt am Ort, keine Eingabe mehr; Wiederverbindung innerhalb des Rennens möglich. Rennzeit läuft weiter.
@@ -91,7 +91,7 @@ Jederzeit vor dem Finale verfügbar, als Solo-Modus mit identischer Steuerung un
 
 ### Steuerung (Vorschlag)
 
-A/D oder Pfeiltasten: Bewegung; Leertaste: Sprung; Shift: Sprint; F: Flügelschlag; 1–9: Item; Tab: Inventarseite. Tastenbelegung und Hinweise in Training und Lobby. Kein Browser-Scrollen während aktivem Spiel. Audio abschaltbar.
+A/D oder Pfeiltasten: Bewegung; Leertaste: Sprung; F: Flügelschlag; 1–9: Item; Tab: Inventarseite. Tastenbelegung und Hinweise in Training und Lobby. Kein Browser-Scrollen während aktivem Spiel. Audio abschaltbar.
 
 ## 8. Strecke und Art Direction
 
@@ -125,7 +125,7 @@ Soundeffekte und Hintergrundmusik geplant, für MVP optional; Browser-Audio erst
 | Quizrangliste | Richtige Tipps, Platz, keine Guthaben oder fremden Builds |
 | Training | Solo-Parcours, Steuerung, aktuelle Werte und Testinventar |
 | Lobby | Teilnehmer, Ready/Unready, Lock-Hinweise |
-| Rennen | Kamerafahrt, Countdown, HUD (Platz, Zeit, Ausdauer, Inventar) |
+| Rennen | Kamerafahrt, Countdown, HUD (Platz, Zeit, Flügelschlag-Abklingzeit, Inventar) |
 | Ergebnis | Siegerpodest, vollständige Rangliste inkl. DNF |
 | Wrapped | Animierte Karten, freiwillige persönliche Auswertung |
 | Sammelkarte | PNG mit Huhn, Name, Ausrüstung und Rennplatzierung |

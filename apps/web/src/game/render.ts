@@ -23,7 +23,6 @@ export interface ChickenPose {
   vy: number;
   facing: 1 | -1;
   grounded: boolean;
-  sprinting: boolean;
   gliding: boolean;
   dead: boolean;
   /** Disconnected: shown see-through. */
@@ -35,7 +34,6 @@ export interface ChickenPose {
   /** Frozen by a shock freezer. */
   slowed?: boolean;
   parachute?: boolean;
-  exhausted?: boolean;
   /** Finished the race: plays the celebration. */
   celebrating?: boolean;
 }
@@ -53,6 +51,8 @@ export function rigAppearance(look: ChickenLook | undefined, fallbackColor: numb
 }
 
 const HEIGHT = chickenAssets.rig.canvas.height * chickenAssets.rig.displayScale;
+/** Half the collider width: the flap's reach starts at the front of the body (game-config physics.collider). */
+const BODY_HALF = 14;
 
 /**
  * A chicken in the world: the modular PNG rig (ChickenRig) plus everything that gives feedback around it — dust,
@@ -77,10 +77,7 @@ export class ChickenView {
   private prevVy = 0;
   /** Fastest fall since leaving the ground: sets how hard the landing is. */
   private fallSpeed = 0;
-  private pantTimer = 0;
   private trailTimer = 0;
-  private wasExhausted = false;
-  private wasSprinting = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -180,11 +177,6 @@ export class ChickenView {
       this.play('freeze', 0.8);
     }
     this.wasSlowed = !!pose.slowed;
-    // Own chicken only: a whoosh when the sprint starts, a tired cluck when stamina runs out.
-    if (this.local && pose.sprinting && !this.wasSprinting && pose.grounded) sfx('sprint_whoosh', { volume: 0.35, vary: true });
-    if (this.local && pose.exhausted && !this.wasExhausted) sfx('cluck_tired', { volume: 0.7 });
-    this.wasSprinting = pose.sprinting;
-    this.wasExhausted = !!pose.exhausted;
 
     const moving = pose.grounded && Math.abs(pose.vx) > 5;
     let anim = 'idle';
@@ -195,25 +187,18 @@ export class ChickenView {
     this.rig.play(anim, anim === 'hit' && !this.wasKnocked);
     if (anim === 'hit' && !this.wasKnocked && !pose.dead) this.dizzy();
     this.wasKnocked = anim === 'hit';
-    const tired = pose.exhausted ? 0.7 : 1;
-    this.rig.speed = anim === 'run' && this.rig.animation?.speedFromVelocity ? Phaser.Math.Clamp(Math.abs(pose.vx) / this.speedRef, 0.6, 2) * tired : 1;
+    this.rig.speed = anim === 'run' && this.rig.animation?.speedFromVelocity ? Phaser.Math.Clamp(Math.abs(pose.vx) / this.speedRef, 0.6, 2) : 1;
     this.rig.update(frameSeconds);
 
-    // Exhausted: little panting puffs at the beak. Sprinting: a dust trail.
-    this.pantTimer -= frameSeconds;
-    if (pose.exhausted && !pose.dead && this.pantTimer <= 0) {
-      puff(this.scene, x + pose.facing * 16, y - HEIGHT * 0.75, pose.facing);
-      this.pantTimer = 0.4;
-    }
+    // Nitro: a dust trail behind the chicken.
     this.trailTimer -= frameSeconds;
-    if (pose.sprinting && pose.grounded && moving && this.trailTimer <= 0) {
+    if (pose.nitro && pose.grounded && moving && this.trailTimer <= 0) {
       puff(this.scene, x - pose.facing * 10, y - 2, -pose.facing);
       this.trailTimer = 0.1;
     }
 
     // Overlays (inside the container, so they turn with the chicken).
-    const fast = pose.sprinting && Math.abs(pose.vx) > this.speedRef * 1.15;
-    this.overlay.lines?.setVisible(!pose.dead && (fast || !!pose.nitro)).setAlpha(pose.nitro ? 0.8 : 0.45);
+    this.overlay.lines?.setVisible(!pose.dead && !!pose.nitro).setAlpha(0.8);
     if (this.overlay.flame && this.overlay.flame.angle === 0) this.overlay.flame.setVisible(!!pose.nitro && !pose.dead).setScale(ART * Phaser.Math.FloatBetween(0.85, 1.1), ART);
     this.overlay.bubble?.setVisible(!!pose.bubble).setScale(ART * (0.95 + 0.03 * Math.sin(this.scene.time.now / 190)));
     this.overlay.shield?.setVisible(!!pose.shield && !pose.bubble).setAlpha(0.75 + 0.25 * Math.sin(this.scene.time.now / 150));
@@ -258,11 +243,28 @@ export class ChickenView {
     return { x: this.container.x, y: this.container.y };
   }
 
-  /** Wing flap attack (F): the chicken has no separate wings, so the tail feathers flick instead. */
-  flapAttack(): void {
+  /**
+   * Wing flap attack (F): the tail feathers flick and a gust sweeps out exactly as far as the flap reaches (`range` px in
+   * front of the body, from the simulation), so players see what it can hit.
+   */
+  flapAttack(range: number): void {
     const tail = this.rig.layers.find((l) => l.key === 'part:tail');
     if (tail) this.scene.tweens.add({ targets: tail.def, rotation: 40, duration: 90, yoyo: true, onComplete: () => (tail.def.rotation = 0) });
-    puff(this.scene, this.container.x + Math.sign(this.container.scaleX) * 22, this.container.y - HEIGHT * 0.5, Math.sign(this.container.scaleX));
+    const dir = Math.sign(this.container.scaleX) || 1;
+    const front = this.container.x + dir * BODY_HALF;
+    const midY = this.container.y - HEIGHT * 0.45;
+    const h = HEIGHT * 0.75;
+    // Gust: a fan of wind from the body to the edge of the reach, its front edge an arc at exactly `range`.
+    const g = this.scene.add.graphics().setDepth(6).setPosition(front, midY);
+    // Warm fill with a dark edge, so it reads on light and dark worlds alike.
+    g.fillStyle(0xfff3c4, 0.5).fillTriangle(0, -h * 0.25, range, -h / 2, range, h / 2).fillTriangle(0, -h * 0.25, 0, h * 0.25, range, h / 2);
+    g.lineStyle(5, 0x3b2352, 0.55).beginPath().arc(range - h / 2, 0, h / 2, -Math.PI / 3, Math.PI / 3).strokePath();
+    g.lineStyle(3, 0xffffff, 0.95).beginPath().arc(range - h / 2, 0, h / 2, -Math.PI / 3, Math.PI / 3).strokePath();
+    for (const dy of [-0.3, 0, 0.3]) g.lineStyle(2, 0xffffff, 0.85).lineBetween(range * 0.2, dy * h, range * 0.75, dy * h * 1.4);
+    g.setScale(dir * 0.25, 0.7);
+    this.scene.tweens.add({ targets: g, scaleX: dir, scaleY: 1, duration: 110, ease: 'Quad.Out' });
+    this.scene.tweens.add({ targets: g, alpha: 0, delay: 200, duration: 220, onComplete: () => g.destroy() });
+    puff(this.scene, front + dir * range, midY, dir);
     this.play('flap', 0.6);
   }
 

@@ -1,6 +1,6 @@
 # Chicken Rush – Game Balancing
 
-**Status:** Budget, drei Attribute (Geschwindigkeit, Sprungkraft, Ausdauer; Entscheidung 2026-11-29), zehn Stufen, +35 % permanente Attributobergrenze, vier Slots und unbegrenzte Spezialitems sind beschlossen. Alle konkreten Preise, physikalischen Parameter und Itemeffekte sind Startwerte für den Prototyp, keine getesteten Werte.
+**Status:** Budget, drei Attribute (Geschwindigkeit, Sprungkraft, Flügelstärke; Entscheidung 2026-11-29, Flügelstärke ersetzt Ausdauer seit 2026-11-30), zehn Stufen, +35 % permanente Attributobergrenze, vier Slots und unbegrenzte Spezialitems sind beschlossen. Alle konkreten Preise, physikalischen Parameter und Itemeffekte sind Startwerte für den Prototyp, keine getesteten Werte.
 
 ## 1. Wirtschaft
 
@@ -20,19 +20,19 @@ Reines gleichverteiltes Raten hat Erwartungswert 7,5 richtige Tipps und 1.750 Co
 
 ## 2. Attribute und Physik
 
-Drei Attribute, Werte relativ zum Standardhuhn. Permanente Boni additiv, danach begrenzen: `multiplier = 1 + min(cap, training_bonus + equipped_bonus)`. **Grenze pro Attribut (QC-Balancing 2026-11-30): Geschwindigkeit +20 %, Sprungkraft und Ausdauer +35 %.** Der Bot-Test zeigte, dass Tempo pro Coin 3- bis 10-mal mehr Zeit brachte als alles andere; die niedrigere Tempo-Grenze lenkt den Rest des Budgets in andere Attribute. Keine negativen Boni. Temporäre Spezialeffekte sind separat begrenzte Zustände.
+Drei Attribute, Werte relativ zum Standardhuhn. Permanente Boni additiv, danach begrenzen: `multiplier = 1 + min(cap, training_bonus + equipped_bonus)`. **Grenze pro Attribut (QC-Balancing 2026-11-30): Geschwindigkeit +20 %, Sprungkraft und Flügelstärke +35 %.** Der Bot-Test zeigte, dass Tempo pro Coin 3- bis 10-mal mehr Zeit brachte als alles andere; die niedrigere Tempo-Grenze lenkt den Rest des Budgets in andere Attribute. Keine negativen Boni. Temporäre Spezialeffekte sind separat begrenzte Zustände.
 
 | Attribut | Basiswert (Vorschlag) | Wirkung bei +35 % |
 |---|---:|---:|
 | Geschwindigkeit | 260 px/s | 312 px/s (Grenze +20 %) |
 | Sprungkraft | 100 px maximale Sprunghöhe | 135 px |
-| Ausdauer | 100 Einheiten (3,3 s Sprint) | 135 Einheiten (4,5 s Sprint) |
+| Flügelstärke | 100 % (Flügelschlag 48 px, Rückstoß 220 px/s, alle 2 s) | 135 % (65 px, 297 px/s, alle 1,5 s) |
 
-Beschleunigung, Luftsteuerung und Regeneration sind feste Steuerwerte für alle Hühner (gestrichen als Attribute am 2026-11-29). Startwerte, auf Spielgefühl getunt: Boden-Beschleunigung 2.600 px/s² (volles Tempo in ca. 0,1 s), Bremsen/Wenden 3.400 px/s², Luftsteuerung 1.600 px/s², Eis 350 px/s². Schwerkraft 1.500 px/s² beim Steigen, ×1,6 beim Fallen (weniger schwammig, Scheitelhöhe unverändert). Sprungimpuls `sqrt(2 * gravity * target_height)` plus Halbschritt-Korrektur. Sprint 1,45 × Laufgeschwindigkeit, Verbrauch 30/s; Regeneration nach 0,5 s ohne Sprint mit 25 % der maximalen Ausdauer pro Sekunde, sodass ein größerer Vorrat in derselben Zeit voll ist; erschöpfte Hühner laufen normal weiter. Variable Sprunghöhe (früh loslassen = niedriger), Coyote Time 100 ms, Jump Buffer 120 ms. Keine Ausrüstung notwendig, um Pflichtsprünge zu schaffen. Keine kosmetischen Collider-Unterschiede.
+Beschleunigung, Luftsteuerung und Regeneration sind feste Steuerwerte für alle Hühner (gestrichen als Attribute am 2026-11-29). Startwerte, auf Spielgefühl getunt: Boden-Beschleunigung 2.600 px/s² (volles Tempo in ca. 0,1 s), Bremsen/Wenden 3.400 px/s², Luftsteuerung 1.600 px/s², Eis 350 px/s². Schwerkraft 1.500 px/s² beim Steigen, ×1,6 beim Fallen (weniger schwammig, Scheitelhöhe unverändert). Sprungimpuls `sqrt(2 * gravity * target_height)` plus Halbschritt-Korrektur. Kein Sprint (Sprint-Taste und Ausdauer am 2026-11-30 gestrichen). Variable Sprunghöhe (früh loslassen = niedriger), Coyote Time 100 ms, Jump Buffer 120 ms. Keine Ausrüstung notwendig, um Pflichtsprünge zu schaffen. Keine kosmetischen Collider-Unterschiede.
 
 ## 3. Training
 
-Pro Attribut zehn Stufen, jeweils +3 Prozentpunkte. Training allein max. +30 %, Ausrüstung kann bis zur Gesamtgrenze ergänzen. **Preis = Leiterpreis × Faktor des Attributs, auf 10 gerundet: Geschwindigkeit ×2,5, Sprungkraft ×0,6, Ausdauer ×0,8** (`trainingPriceFactor`, gleiche Rechnung in Spiel und API). Die Tabelle zeigt die Leiter (Faktor 1). Rückgabe nur der zuletzt gekauften Stufe, exakt zum gezahlten Preis; kein Verbrauch im Trainingsmodus.
+Pro Attribut zehn Stufen, jeweils +3 Prozentpunkte. Training allein max. +30 %, Ausrüstung kann bis zur Gesamtgrenze ergänzen. **Preis = Leiterpreis × Faktor des Attributs, auf 10 gerundet: Geschwindigkeit ×2,5, Sprungkraft ×0,6, Flügelstärke ×0,8** (`trainingPriceFactor`, gleiche Rechnung in Spiel und API). Die Tabelle zeigt die Leiter (Faktor 1). Rückgabe nur der zuletzt gekauften Stufe, exakt zum gezahlten Preis; kein Verbrauch im Trainingsmodus.
 
 | Stufe | Bonus gesamt | Preis | Kumulierte Kosten |
 |---:|---:|---:|---:|
@@ -47,7 +47,7 @@ Pro Attribut zehn Stufen, jeweils +3 Prozentpunkte. Training allein max. +30 %, 
 | 9 | +27 % | 430 | 1.970 |
 | 10 | +30 % | 500 | 2.470 |
 
-Mit den Faktoren kostet volles Training 6.180 (Tempo), 1.490 (Sprung) bzw. 1.980 (Ausdauer) Coins, also deutlich mehr als das Maximalbudget: Spieler müssen sich entscheiden. UI zeigt Rohbonus, effektiven Bonus nach Cap, Grenznutzen und Rückerstattung. Kauf oberhalb der effektiven Grenze nicht verbieten, aber warnen.
+Mit den Faktoren kostet volles Training 6.180 (Tempo), 1.490 (Sprung) bzw. 1.980 (Flügelstärke) Coins, also deutlich mehr als das Maximalbudget: Spieler müssen sich entscheiden. UI zeigt Rohbonus, effektiven Bonus nach Cap, Grenznutzen und Rückerstattung. Kauf oberhalb der effektiven Grenze nicht verbieten, aber warnen.
 
 ## 4. Permanente Ausrüstung
 
@@ -56,8 +56,8 @@ Pro Slot ein angelegtes Item. Mehrere Items desselben Slots dürfen besessen wer
 | ID | Name | Slot | Effekt | Coins |
 |---|---|---|---|---:|
 | eggshell_helmet | Eierschalenhelm | Kopf (Helm) | Absorbiert ersten gegnerischen Treffer im Rennen | 300 |
-| sport_helmet | Sporthelm | Kopf (Helm) | Ausdauer +15 % | 400 |
-| sport_tail | Sportschweif | Schwanzfedern | Ausdauer +20 % | 500 |
+| sport_helmet | Sporthelm | Kopf (Helm) | Flügelstärke +15 % | 400 |
+| sport_tail | Sportschweif | Schwanzfedern | Flügelstärke +20 % | 500 |
 | fan_tail | Fächerschweif | Schwanzfedern | Leertaste im Fall halten: langsam gleiten (Fähigkeit) | 450 |
 | rocket_tail | Raketenschweif | Schwanzfedern | Ein zusätzlicher Luftsprung je Bodenberührung | 900 |
 | turbo_shoes | Turbo-Treter | Beine | Geschwindigkeit +10 % | 900 |
@@ -65,7 +65,7 @@ Pro Slot ein angelegtes Item. Mehrere Items desselben Slots dürfen besessen wer
 | bunny_slippers | Hasen-Hausschuhe | Beine | Geschwindigkeit +5 %, Sprunghöhe +10 % | 650 |
 | suction_shoes | Saugnapf-Schuhe | Beine | Kein Rutschen auf Eis (Fähigkeit) | 200 |
 | racing_glasses | Rennbrille | Gesicht (Brille) | Geschwindigkeit +6 % | 500 |
-| sport_glasses | Sportbrille | Gesicht (Brille) | Ausdauer +10 % | 250 |
+| sport_glasses | Sportbrille | Gesicht (Brille) | Flügelstärke +10 % | 250 |
 | lucky_glasses | Glücksbrille | Gesicht (Brille) | Sprunghöhe +10 % | 250 |
 
 Schutzhelm wird nicht bei tödlichen Streckenfallen oder Abgrund ausgelöst (Vorschlag); verhindert Knockback beim ersten gegnerischen Treffer, damit Checkpoint-Regeln konsistent bleiben. Der Raketenschweif ist eine qualitative Fähigkeit und kein prozentuales Attribut; zusätzliche Luftsprünge nicht unbegrenzt stapeln. Alle Items vollständig rückerstattbar vor Rennstart. Vollständigen Katalog kaufen ist bei ausreichendem Geld erlaubt, aber nicht mit 4.000 Coins garantiert; nur vier Slots gleichzeitig aktiv.
@@ -77,7 +77,7 @@ Einmalige Verwendung im Finale, Trainingsmodus mit Kopie des Inventars. Beliebig
 | ID | Item | Effektvorschlag | Coins |
 |---|---|---|---:|
 | nitro | Hühner-Nitro | 4 s +30 % aktuelle Laufgeschwindigkeit, eigener temporärer Cap | 250 |
-| corn | Power-Mais | Ausdauer vollständig auffüllen, höchstens 3 Stück | 250 |
+| corn | Power-Mais | Flügelschlag sofort bereit und 4 s ohne Abklingzeit, höchstens 3 Stück | 250 |
 | bubble | Schutzblase | 5 s Schutz gegen gegnerische Treffer | 300 |
 | angel_feather | Engelsfeder | Ein zusätzlicher Luftsprung, max. ein reservierter Extra-Sprung | 300 |
 | parachute | Mini-Fallschirm | Bis 3 s reduzierte Fallgeschwindigkeit | 250 |
@@ -94,6 +94,8 @@ Vorläufige Werte: normaler Flügelschlag frei, 2 s Cooldown, 48 px Reichweite, 
 
 ## 6. Beispiel-Builds
 
+> Die Bot-Zeiten unten stammen noch aus der Zeit mit Sprint; ohne Sprint sind alle Zeiten länger und müssen neu gemessen werden (nächste QC-Runde).
+
 Bot-Zeiten (Route-Bot, Summe der sieben Abschnitte, Stand 2026-11-30 nach dem QC-Balancing):
 
 | Build | Käufe | Coins | Bot-Zeit |
@@ -109,7 +111,7 @@ Tempo bleibt der stärkste Kauf pro Coin, ist aber bei +20 % gedeckelt (vorher �
 
 Rennzeit für durchschnittliche Spieler 180–300 s, maximal 480 s. Vorgeschlagene Zielzeiten: Büro 15–25 s, Stall 25–40 s, Aquarium 30–45 s, Weltall 30–45 s, Freistadt 35–55 s, Superhelden 30–50 s, Stall-Finale 15–40 s. Summe 180–300 s als Orientierung, keine harten Abschnittslimits. Jeder Abschnitt bietet eine zuverlässige Standardroute und ausgewählte alternative Routen für Builds. Kein zwingender Doppelsprung. Checkpoints an Übergängen und vor schwierigen Passagen; ungefähr alle 20–40 Sekunden bei typischem Tempo als erster Testwert. Respawn ohne zusätzliche künstliche Strafzeit. Keine zufälligen Ereignisse; bewegliche Hindernisse deterministisch.
 
-Schnelle Route braucht Speed/Ausdauer, hohe Route Sprunghöhe, technische Route Fähigkeiten (Gleiten, Eisgriff, Doppelsprung); sichere Route bleibt mit Standardhuhn erreichbar. Unterschiedliche Route auf gemeinsame Fortschrittssegmente abbilden. Für Standardhuhn Pflichtabgründe zunächst deutlich kürzer als theoretische Reichweite bei regulärem Lauf und Grundsprung gestalten; mit realer Kollisionsbox testen. Aquarium-/Weltall-Physikzonen nur verwenden, wenn sie in Training verständlich demonstriert werden. Kein Spawn-Camping; sichere Respawnpositionen und kurze Schutzphase.
+Schnelle Route braucht Speed, hohe Route Sprunghöhe, technische Route Fähigkeiten (Gleiten, Eisgriff, Doppelsprung); sichere Route bleibt mit Standardhuhn erreichbar. Unterschiedliche Route auf gemeinsame Fortschrittssegmente abbilden. Für Standardhuhn Pflichtabgründe zunächst deutlich kürzer als theoretische Reichweite bei regulärem Lauf und Grundsprung gestalten; mit realer Kollisionsbox testen. Aquarium-/Weltall-Physikzonen nur verwenden, wenn sie in Training verständlich demonstriert werden. Kein Spawn-Camping; sichere Respawnpositionen und kurze Schutzphase.
 
 ## 8. Playtest-Matrix und Anpassung
 
@@ -125,4 +127,4 @@ Schnelle Route braucht Speed/Ausdauer, hohe Route Sprunghöhe, technische Route 
 | Anfänger | Mehrheit erreicht Ziel innerhalb 8 min; Zielgröße zunächst 90 % im internen Test |
 | Training | Identische Physik, kein realer Verbrauch, kein Geldgewinn |
 
-Messe pro Build Zielzeit ohne PvP, mit PvP, Fehler/Respawns, Ausdauerleerstand, genutzte Items, Abschnittszeiten. Teste mindestens mehrere Anfänger und erfahrene Spieler mit zufällig zugewiesenen Budgets; unterscheide Können und Ausrüstungseffekt. Vorgeschlagener Richtwert: unter gleicher Steuerqualität etwa 10–20 % Zeitvorteil für starke Builds gegenüber Minimalbuild, nicht garantiert und nicht als feste Spielregel. Zuerst Streckenfeasibility und Bewegung tunen, danach Preise und Angriffseffekte. Konfigurationsversion vor Generalprobe einfrieren; nach finaler Freigabe keine stillen Änderungen während des Events.
+Messe pro Build Zielzeit ohne PvP, mit PvP, Fehler/Respawns, Treffer durch Flügelschläge, genutzte Items, Abschnittszeiten. Teste mindestens mehrere Anfänger und erfahrene Spieler mit zufällig zugewiesenen Budgets; unterscheide Können und Ausrüstungseffekt. Vorgeschlagener Richtwert: unter gleicher Steuerqualität etwa 10–20 % Zeitvorteil für starke Builds gegenüber Minimalbuild, nicht garantiert und nicht als feste Spielregel. Zuerst Streckenfeasibility und Bewegung tunen, danach Preise und Angriffseffekte. Konfigurationsversion vor Generalprobe einfrieren; nach finaler Freigabe keine stillen Änderungen während des Events.

@@ -31,7 +31,7 @@ class PreviewScene extends Phaser.Scene {
     view.container.setScale(2.2);
   }
   override update() {
-    view?.update({ feetX: 110, feetY: 150, vx: 0, vy: 0, facing: 1, grounded: true, sprinting: false, gliding: false, dead: false }, 1 / 60);
+    view?.update({ feetX: 110, feetY: 150, vx: 0, vy: 0, facing: 1, grounded: true, gliding: false, dead: false }, 1 / 60);
     view?.container.setScale(2.2);
   }
 }

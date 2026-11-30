@@ -6,7 +6,7 @@ import { NO_RACE_INPUT, type RaceInput } from '@chicken-rush/game-core';
  * and the browser does not scroll while playing. Controls per GAME_DESIGN §7.
  */
 export class KeyboardInput {
-  private readonly keys: Record<'left' | 'right' | 'a' | 'd' | 'jump' | 'sprint' | 'flap', Phaser.Input.Keyboard.Key>;
+  private readonly keys: Record<'left' | 'right' | 'a' | 'd' | 'jump' | 'flap', Phaser.Input.Keyboard.Key>;
   private jumpLatch = false;
   private flapLatch = false;
   private itemLatch: number | null = null;
@@ -20,7 +20,6 @@ export class KeyboardInput {
       a: kb.addKey(K.A),
       d: kb.addKey(K.D),
       jump: kb.addKey(K.SPACE),
-      sprint: kb.addKey(K.SHIFT),
       flap: kb.addKey(K.F),
     };
     kb.addCapture([K.SPACE, K.UP, K.DOWN, K.LEFT, K.RIGHT, K.TAB]);
@@ -51,7 +50,6 @@ export class KeyboardInput {
       left: k.left.isDown || k.a.isDown,
       right: k.right.isDown || k.d.isDown,
       jump: k.jump.isDown || this.jumpLatch,
-      sprint: k.sprint.isDown,
       flap: k.flap.isDown || this.flapLatch,
       item: this.itemLatch !== null ? itemForSlot(this.itemLatch) : null,
     };
