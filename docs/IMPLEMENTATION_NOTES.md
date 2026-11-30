@@ -106,9 +106,19 @@ Strömungen (GAME_DESIGN §8) gibt es noch nicht: Die Physik kennt keine seitlic
 
 Dafür neu im Renderer: Laser als Einheit aus animiertem Strahl und zwei Sendern, waagrecht oder senkrecht, auch bewegt. Der Schleier vor dem Hintergrund hängt jetzt von der Welt ab (im Weltall dunkel und schwach). HUD-Texte haben einen hellen Hintergrund, damit sie auch vor dunklem Himmel lesbar sind.
 
-**Gesamtstrecke** `levels/track.json` (`scripts/levels/track.ts`): Abschnitte hängen auf einer gemeinsamen Bodenreihe aneinander; noch fehlende Welten fehlen einfach. Derzeit Büro + Stall + Aquarium + Weltall mit Ziel und Zuschauer-Hühnern.
+**Freistadt** (`scripts/levels/freistadt.ts`, 220 Kacheln ≈ 7 000 px), normale Schwerkraft:
+- Marktgasse mit Wirtshausschild, Fässern und begehbarem Marktstand-Dach;
+- über einen Fassstapel auf die Stadtmauer (Zaunspitzen oben);
+- Abzweigung: oben Dachbalken mit 5 Kacheln Abstand (schneller, Sprint hilft), unten die Gasse mit rollendem Mühlrad-Stern, Brunnen und Zaunspitzen;
+- durch das Linzertor;
+- über die Feldaist im Lastenkorb mit einem Pfeiler in der Mitte;
+- über eine Fassstufe auf den Dachfirst und hinunter.
 
-**Zeiten des Route-Bots** (Standardhuhn, spielt nahezu optimal mit Sprint): Büro 12,5 s, Stall 23,6 s, Aquarium 24,1 s, Weltall 24,2 s, Strecke bisher 86,6 s. Hochgerechnet auf alle sieben Abschnitte ≈ 2,5 min für den Bot, für Menschen geschätzt 4–5 min. Passt zum Ziel von 3–5 min.
+3 Checkpoints. Der Test der Gesamtstrecke hat eine unerreichbare Stufe vor dem Dachfirst gefunden (4 Kacheln ohne Tritt); sie ist behoben.
+
+**Gesamtstrecke** `levels/track.json` (`scripts/levels/track.ts`): Abschnitte hängen auf einer gemeinsamen Bodenreihe aneinander; noch fehlende Welten fehlen einfach. Derzeit Büro + Stall + Aquarium + Weltall + Freistadt mit Ziel und Zuschauer-Hühnern.
+
+**Zeiten des Route-Bots** (Standardhuhn, spielt nahezu optimal mit Sprint): Büro 12,5 s, Stall 23,6 s, Aquarium 24,1 s, Weltall 24,2 s, Freistadt 23,0 s, Strecke bisher 110,8 s. Hochgerechnet auf alle sieben Abschnitte ≈ 2,5 min für den Bot, für Menschen geschätzt 4–5 min. Passt zum Ziel von 3–5 min.
 
 **Vorläufig:** Sprunghöhe für den oberen Weg, Förderbänder +100/−80/−90 px/s, Schleier 28 %. Lebendigere Hintergrundgrafik ist bei den Zeichnern angefragt.
 

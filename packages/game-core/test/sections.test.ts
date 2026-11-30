@@ -9,7 +9,7 @@ const stall = load('stall');
 const TICK = config.physics.tickRate;
 const F = 32 * 32;
 
-describe.each(['buero', 'stall', 'aquarium', 'weltall', 'track'])('%s', (id) => {
+describe.each(['buero', 'stall', 'aquarium', 'weltall', 'freistadt', 'track'])('%s', (id) => {
   it('a standard chicken without equipment can finish, reproducibly and without dying', () => {
     const ctx = ctxFor({}, load(id));
     const result = searchRoute(ctx, { beamWidth: 64 });
