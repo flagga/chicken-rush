@@ -111,6 +111,8 @@ function startGame(c: RaceConnection) {
   requestAnimationFrame(() => {
     game = new Phaser.Game(phaserConfig(host.value!));
     game.scene.add("race", RaceScene, true, { conn: c });
+    // QC scripts (scripts/qc/browser.mjs) reach the scene through this, as on the sandbox page.
+    if (import.meta.env.DEV) (window as unknown as { __game?: Phaser.Game }).__game = game;
   });
 }
 

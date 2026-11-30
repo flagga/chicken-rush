@@ -38,7 +38,7 @@ export class TrackScene extends Phaser.Scene {
   preload(): void {
     preloadChickenAtlas(this);
     preloadLevelArt(this);
-    preloadFx(this);
+    preloadFx(this, this.ctx.config.specialItems.map((s) => s.id));
   }
 
   init(data: { ctx: SimContext }): void {
@@ -61,7 +61,7 @@ export class TrackScene extends Phaser.Scene {
     this.chicken = new ChickenView(this, 0xfafafa, this.ctx.stats.speed, undefined, undefined, { local: true });
     this.colliderBox = this.add.rectangle(0, 0, 1, 1).setStrokeStyle(2, 0xff00ff).setOrigin(0, 0).setDepth(6).setVisible(false);
     preloadSfx();
-    this.hud = new Hud(this);
+    this.hud = new Hud(this, { progress: true });
 
     this.keyboard = new KeyboardInput(this);
     this.keyboard.onKey('R', () => this.resetRun());
@@ -80,7 +80,10 @@ export class TrackScene extends Phaser.Scene {
     this.accumulator += Math.min(deltaMs, 250);
     while (this.accumulator >= dtMs) {
       const input = this.keyboard.sample();
-      if (!this.started && (input.left || input.right || input.jump)) this.started = true;
+      if (!this.started && (input.left || input.right || input.jump)) {
+        this.started = true;
+        this.hud.showKeys(false);
+      }
       this.accumulator -= dtMs;
       if (!this.started) continue;
       this.prev = clonePlayer(this.player);
@@ -96,7 +99,8 @@ export class TrackScene extends Phaser.Scene {
     this.accumulator = 0;
     this.started = false;
     this.finished = false;
-    this.hud?.banner('Laufen oder springen zum Starten');
+    this.hud?.resetFinish();
+    this.hud?.showKeys(true);
     // Jump straight to the start instead of panning back across the whole track.
     this.cameras.main.centerOn(this.player.x, this.player.y);
   }
@@ -133,12 +137,15 @@ export class TrackScene extends Phaser.Scene {
     const cps = this.ctx.level.level.checkpoints.length;
     this.hud.time(elapsed);
     this.hud.info(`Checkpoint ${p.checkpoint}/${cps} · Abstürze ${p.deaths}`);
+    const { spawn, finish, checkpoints } = this.ctx.level.level;
+    const ratio = (px: number) => (px - spawn.x) / (finish.x - spawn.x || 1);
+    this.hud.progress([{ ratio: ratio(feetX), color: 0xffd54f, me: true }], checkpoints.map((cp) => ratio(cp.spawn.x)));
     this.hud.corner(`Fortschritt ${Math.round((p.progress / this.ctx.level.pathLength) * 100)} % · ${Math.round(Math.abs(p.vx))} px/s`);
     if (p.status === 'finished' && !this.finished) {
       this.finished = true;
-      this.hud.banner(`Ziel! ${elapsed.toFixed(2)} s – R für Neustart`);
+      this.hud.finish(`${elapsed.toFixed(2)} s`, null);
       confetti(this, feetX, top - 40);
       finishSound();
-    } else if (this.started && p.status !== 'finished') this.hud.banner('');
+    }
   }
 }

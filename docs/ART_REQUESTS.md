@@ -1,6 +1,6 @@
 # Grafik-Wünsche nach QC-Runde 2
 
-Diese Grafiken machen das Spiel verständlicher ohne Text und das Spielgefühl stärker. Die zugehörigen Effekte baue ich erst ein, wenn die PNGs da sind.
+Diese Grafiken machen das Spiel verständlicher ohne Text und das Spielgefühl stärker. **Stand:** Priorität A und B sind geliefert und eingebaut; offen ist nur der optionale Flügel.
 
 **Für alle Dateien gilt:**
 - PNG mit transparentem Hintergrund, in **doppelter Darstellungsgröße** (wie alle bisherigen Grafiken).

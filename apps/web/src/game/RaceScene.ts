@@ -5,11 +5,11 @@ import type { RaceEvent } from '@chicken-rush/game-core';
 import { DEFAULT_APPEARANCE, type Appearance } from './appearance';
 import { KeyboardInput } from './keyboard';
 import type { RaceConnection } from './net/RaceConnection';
-import { ChickenView, chickenColor, type ChickenLook } from './render';
+import { ChickenView, chickenColor, rigAppearance, type ChickenLook } from './render';
 import { LevelView, preloadLevelArt } from './level/LevelView';
 import { CombatView } from './CombatView';
 import { confetti, preloadFx, stars } from './fx';
-import { Hud } from './Hud';
+import { Hud, type ProgressPin } from './Hud';
 import { finishSound, preloadSfx } from '../audio';
 import { CameraLook, setupCamera } from './view';
 import { feedText } from './feed';
@@ -30,6 +30,7 @@ export class RaceScene extends Phaser.Scene {
   private celebrated = false;
   private feedLines: Array<{ text: string; until: number }> = [];
   private readonly camLook = new CameraLook();
+  private pins: ProgressPin[] = [];
 
   constructor() {
     super('race');
@@ -66,8 +67,14 @@ export class RaceScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.camTarget, true, 0.15, 0.12);
 
     preloadSfx();
-    this.hud = new Hud(this, { place: !this.conn.spectator, items: !this.conn.spectator });
+    this.hud = new Hud(this, { place: !this.conn.spectator, items: !this.conn.spectator, progress: true });
     this.keyboard = new KeyboardInput(this);
+  }
+
+  /** Position along the track for the progress bar: 0 at the start line, 1 at the finish. */
+  private ratio(x: number): number {
+    const { spawn, finish } = this.conn.ctx.level.level;
+    return (x - spawn.x) / (finish.x - spawn.x || 1);
   }
 
   /** Every special item has a fixed key (1–5, catalogue order), also when the player owns none of it. */
@@ -84,6 +91,10 @@ export class RaceScene extends Phaser.Scene {
       this.conn.tick(this.keyboard.sample((i) => (slots[i] && (this.conn.inventory[slots[i]] ?? 0) > 0 ? slots[i] : null)));
     }
     this.renderFrame(deltaMs / 1000);
+  }
+
+  private kindOf(itemId: string): string {
+    return this.conn.ctx.config.specialItems.find((s) => s.id === itemId)?.category ?? 'utility';
   }
 
   private get rate(): number {
@@ -136,8 +147,10 @@ export class RaceScene extends Phaser.Scene {
 
     const remotes = conn.remotePoses();
     const seen = new Set<string>();
+    const pins: ProgressPin[] = p && this.me ? [{ ratio: this.ratio(p.x + cw / 2), color: 0xffd54f, me: true }] : [];
     for (const r of remotes) {
       seen.add(r.id);
+      if (!has(r.flags, PLAYER_FLAGS.disconnected)) pins.push({ ratio: this.ratio(r.x + cw / 2), color: rigAppearance(conn.appearanceOf(r.id) ? this.look(r.id) : undefined, chickenColor(r.id)).color ?? 0xfafafa, me: false });
       let view = this.others.get(r.id);
       if (!view) {
         const look = conn.appearanceOf(r.id) ? this.look(r.id) : undefined;
@@ -165,6 +178,9 @@ export class RaceScene extends Phaser.Scene {
         dt,
       );
     }
+    this.pins = pins;
+    // "This is you" arrow as soon as other chickens are around.
+    this.me?.showArrow(this.others.size > 0);
     for (const [id, view] of this.others) {
       if (!seen.has(id)) {
         view.destroy();
@@ -216,12 +232,14 @@ export class RaceScene extends Phaser.Scene {
       const c = conn.combat;
       const place = conn.rankOrder.indexOf(conn.you!) + 1;
       hud.place(place);
-      hud.info(`Platz ${place || '–'} von ${total} · Checkpoint ${p?.checkpoint ?? 0}/${conn.ctx.level.level.checkpoints.length}`);
+      hud.info(total > 1 ? `von ${total}` : '');
       hud.items(
-        this.itemSlots.map((id, i) => ({ id, key: String(i + 1), count: conn.inventory[id] ?? 0 })),
+        this.itemSlots.map((id, i) => ({ id, kind: this.kindOf(id), key: String(i + 1), count: conn.inventory[id] ?? 0 })),
         { cooldown: c?.flapCooldown ?? 0, max: conn.ctx.config.combat.flap.cooldown / conn.ctx.stats.wingPower },
       );
     }
+    const lvl = conn.ctx.level.level;
+    hud.progress(this.pins, lvl.checkpoints.map((cp) => this.ratio(cp.spawn.x)));
     hud.corner(`Ping ${conn.pingMs} ms`);
 
     // Countdown with the delivered art, then banners for the other phases.
@@ -231,9 +249,11 @@ export class RaceScene extends Phaser.Scene {
     else if (this.inIntro()) banner = 'Gleich geht’s los!';
     else if (start !== null && now < start) step = Math.min(3, Math.ceil((start - now) / this.rate)) as 3 | 2 | 1;
     else if (start !== null && now < start + this.rate * 0.8) step = 'go';
-    else if (p?.status === 'finished') banner = `Ziel! Platz ${conn.rankOrder.indexOf(conn.you!) + 1}`;
+    else if (p?.status === 'finished') hud.finish(`${elapsed.toFixed(2)} s`, conn.rankOrder.indexOf(conn.you!) + 1 || null);
     else if (conn.phase === 'finished') banner = conn.results?.aborted ? 'Rennen abgebrochen' : 'Rennen beendet';
     hud.countdown(step);
+    // Controls as pictograms while waiting for the start (intro, countdown), gone once the race runs.
+    hud.showKeys(!conn.spectator && (conn.phase === 'lobby' || this.inIntro() || (start !== null && now < start)), this.itemSlots);
     hud.banner(banner);
 
     const t = this.time.now;

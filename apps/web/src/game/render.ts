@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { GameConfig } from '@chicken-rush/protocol';
 import { colorHex, type Appearance } from './appearance';
-import { ART, dust, feathers, fxKey, puff, shards, sparkles, splat } from './fx';
+import { airRing, ART, dust, feathers, fxKey, impact, playStrip, poof, puff, shards, sparkles, splash, splat, uiKey } from './fx';
 import { ChickenRig, type RigAppearance } from './rig/ChickenRig';
 import { chickenAssets } from './rig/chicken-assets';
 import { outlined, shake, viewRect } from './view';
@@ -54,6 +54,8 @@ const HEIGHT = chickenAssets.rig.canvas.height * chickenAssets.rig.displayScale;
 /** Collider (game-config physics.collider): the flap's reach starts at the front of the body. */
 const BODY_HALF = 14;
 const COLLIDER_H = 36;
+/** Scene data key under which the level view offers its water lookup. */
+export const WATER_LOOKUP = 'level:waterAt';
 
 /**
  * A chicken in the world: the modular PNG rig (ChickenRig) plus everything that gives feedback around it — dust,
@@ -68,6 +70,16 @@ export class ChickenView {
   private readonly local: boolean;
   private readonly overlay: Record<'shield' | 'freeze' | 'flame' | 'lines', Phaser.GameObjects.Image | null>;
   private readonly starRing: Phaser.GameObjects.Container;
+  /** Yellow arrow over the own chicken while others are around (set by the scene). */
+  private readonly arrow: Phaser.GameObjects.Image | null;
+  /** Hitstop: until this time the chicken stays where it was hit (pure feedback, the simulation goes on). */
+  private holdUntil = 0;
+  private held: { x: number; y: number } | null = null;
+  /** Tells a fall into water (splash) from other deaths; the level view registers the lookup in the scene's data. */
+  private isWater(x: number, y: number): boolean {
+    const lookup = this.scene.data.get(WATER_LOOKUP) as ((x: number, y: number) => boolean) | undefined;
+    return lookup?.(x, y) ?? false;
+  }
   private squash = 0;
   private stretch = 0;
   private pop = 1;
@@ -112,6 +124,7 @@ export class ChickenView {
     const front = [this.overlay.shield, this.overlay.freeze].filter((o): o is Phaser.GameObjects.Image => !!o);
     this.container = scene.add.container(0, 0, [...behind, this.rig.container, ...front, this.starRing]).setDepth(5);
     this.label = name ? scene.add.text(0, 0, name, outlined(11, { color: this.local ? '#ffd54f' : '#ffffff', strokeThickness: 3 })).setOrigin(0.5, 1).setDepth(6) : null;
+    this.arrow = this.local && scene.textures.exists(uiKey('you_arrow')) ? scene.add.image(0, 0, uiKey('you_arrow')).setScale(ART).setOrigin(0.5, 1).setDepth(6).setVisible(false) : null;
   }
 
   /** Look and visible equipment; can be changed live (editor preview). */
@@ -130,7 +143,18 @@ export class ChickenView {
     return this.rig.currentAppearance.items.includes('rocket_tail');
   }
 
+  /** Show the "this is you" arrow (the scene turns it on when other chickens are near). */
+  showArrow(on: boolean): void {
+    this.arrow?.setVisible(on);
+  }
+
   update(pose: ChickenPose, frameSeconds: number): void {
+    // Hitstop: hold the pose for a few frames after a hit, then catch up with the simulation.
+    if (this.scene.time.now < this.holdUntil && this.held) {
+      this.container.setPosition(this.held.x, this.held.y);
+      return;
+    }
+    this.held = null;
     const { feetX: x, feetY: y } = pose;
     if (!pose.grounded) this.fallSpeed = Math.max(this.fallSpeed, pose.vy);
     this.airTime = pose.grounded ? 0 : this.airTime + frameSeconds;
@@ -159,6 +183,7 @@ export class ChickenView {
       // A jump in mid-air: rocket tail thrust or an angel feather.
       this.stretch = 1;
       this.play(this.rocket ? 'airjump_rocket' : 'airjump_feather', 0.7);
+      airRing(this.scene, x, y + 2);
       if (this.rocket) {
         dust(this.scene, x, y + 4, 0.5);
         this.overlay.flame?.setVisible(true).setAngle(-90).setPosition(0, 0);
@@ -172,13 +197,18 @@ export class ChickenView {
     // Death: feathers fly, a splat stays; respawn pops the chicken back in with sparkles.
     if (pose.dead && !this.wasDead) {
       feathers(this.scene, x, y - HEIGHT * 0.5, 14, this.fallbackColor);
-      splat(this.scene, x, y);
+      if (this.isWater(x, y)) splash(this.scene, x, y);
+      else {
+        splat(this.scene, x, y);
+        poof(this.scene, x, y);
+      }
       this.play(Math.random() < 0.5 ? 'squawk_1' : 'squawk_2');
       this.play('egg_splat', 0.6);
       if (this.local) shake(this.scene, 120, 0.005);
     } else if (!pose.dead && this.wasDead) {
       this.pop = 0;
       sparkles(this.scene, x, y - HEIGHT * 0.5, 10);
+      poof(this.scene, x, y);
       this.play('respawn', 0.7);
     }
     this.wasDead = pose.dead;
@@ -238,7 +268,10 @@ export class ChickenView {
       (s as Phaser.GameObjects.Image).setPosition(Math.cos(a) * 16, Math.sin(a) * 5);
     });
     // The name moves up while the dizzy stars circle, so they do not cover it.
-    this.label?.setPosition(x, y - HEIGHT * (this.starRing.visible ? 1.2 : 0.98)).setAlpha(pose.faded || pose.dead ? 0.4 : 1);
+    const labelY = y - HEIGHT * (this.starRing.visible ? 1.2 : 0.98);
+    this.label?.setPosition(x, labelY).setAlpha(pose.faded || pose.dead ? 0.4 : 1);
+    // The arrow bobs a little above the name.
+    this.arrow?.setPosition(x, labelY - 14 - 3 * Math.sin(this.scene.time.now / 160)).setAlpha(pose.dead ? 0 : 1);
   }
 
   /** Stars circling the head for a moment (after a hit). */
@@ -247,14 +280,27 @@ export class ChickenView {
     this.scene.time.delayedCall(900, () => this.starRing.setVisible(false));
   }
 
-  /** Hit by an opponent's item: a quick blink and a few feathers on top of the knockback animation. */
-  hit(): void {
+  /**
+   * Hit by an opponent: the chicken freezes for a moment (hitstop) and flashes white, an impact star shows where the
+   * hit landed, feathers fly, the gackern follows a beat after the hit sound.
+   */
+  hit(from?: { x: number; y: number }): void {
     const { x, y } = this.container;
+    this.hold(90);
+    this.rig.flash(true);
+    this.scene.time.delayedCall(80, () => this.rig.flash(false));
+    const ix = from ? x + Math.sign(from.x - x) * 12 : x;
+    impact(this.scene, ix, y - HEIGHT * 0.5, 0xff7a1a);
     feathers(this.scene, x, y - HEIGHT * 0.5, 6, this.fallbackColor);
     this.play('hit');
-    this.play(Math.random() < 0.5 ? 'squawk_1' : 'squawk_2', 0.7);
-    this.scene.tweens.add({ targets: this.rig.container, alpha: 0.25, duration: 60, yoyo: true, repeat: 2, onComplete: () => this.rig.container.setAlpha(1) });
+    this.scene.time.delayedCall(60, () => this.play(Math.random() < 0.5 ? 'squawk_1' : 'squawk_2', 0.7));
     if (this.local) shake(this.scene, 120, 0.004);
+  }
+
+  /** Freeze the view where it is for `ms` (hitstop; also the attacker for a shorter moment). */
+  hold(ms: number): void {
+    this.holdUntil = this.scene.time.now + ms;
+    this.held = { x: this.container.x, y: this.container.y };
   }
 
   /** Feet position (bottom centre) of the last update, for effects placed at the chicken. */
@@ -274,17 +320,9 @@ export class ChickenView {
     const front = this.container.x + dir * BODY_HALF;
     const midY = this.container.y - COLLIDER_H / 2;
     const h = COLLIDER_H + 16;
-    // Gust: a fan of wind from the body to the edge of the reach, its front edge an arc at exactly `range`.
-    const g = this.scene.add.graphics().setDepth(6).setPosition(front, midY);
-    // Warm fill with a dark edge, so it reads on light and dark worlds alike.
-    g.fillStyle(0xfff3c4, 0.5).fillTriangle(0, -h * 0.25, range, -h / 2, range, h / 2).fillTriangle(0, -h * 0.25, 0, h * 0.25, range, h / 2);
-    // The arc's outer edge is exactly at `range` (stroke inside).
-    g.lineStyle(5, 0x3b2352, 0.55).beginPath().arc(range - h / 2 - 3, 0, h / 2, -Math.PI / 3, Math.PI / 3).strokePath();
-    g.lineStyle(3, 0xffffff, 0.95).beginPath().arc(range - h / 2 - 3, 0, h / 2, -Math.PI / 3, Math.PI / 3).strokePath();
-    for (const dy of [-0.3, 0, 0.3]) g.lineStyle(2, 0xffffff, 0.85).lineBetween(range * 0.2, dy * h, range * 0.75, dy * h * 1.4);
-    g.setScale(dir * 0.25, 0.7);
-    this.scene.tweens.add({ targets: g, scaleX: dir, scaleY: 1, duration: 110, ease: 'Quad.Out' });
-    this.scene.tweens.add({ targets: g, alpha: 0, delay: 200, duration: 220, onComplete: () => g.destroy() });
+    // Gust art stretched from the body front to exactly the reach (its front edge is the right border of the art).
+    const gust = playStrip(this.scene, 'gust_3f', front, midY, { depth: 6 });
+    if (gust) gust.setOrigin(0, 0.5).setDisplaySize(range, h).setFlipX(dir < 0).setX(dir < 0 ? front - range : front);
     puff(this.scene, front + dir * range, midY, dir);
     this.play('flap', 0.6);
   }
@@ -292,5 +330,6 @@ export class ChickenView {
   destroy(): void {
     this.container.destroy();
     this.label?.destroy();
+    this.arrow?.destroy();
   }
 }

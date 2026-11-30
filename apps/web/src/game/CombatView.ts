@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { RaceEvent } from '@chicken-rush/game-core';
 import type { GameConfig } from '@chicken-rush/protocol';
-import { ART, dust, feathers, fxKey, iconKey, shards, sparkles, splat } from './fx';
+import { airRing, ART, dust, feathers, fxKey, iconKey, impact, shards, sparkles, splat } from './fx';
 import type { ChickenView } from './render';
 import { viewRect } from './view';
 import { sfxAt, type Sfx } from '../audio';
@@ -69,11 +69,15 @@ export class CombatView {
     if (e.type === 'hit') {
       const target = this.viewOf(e.target);
       if (!target) return;
-      target.hit();
+      const attacker = this.viewOf(e.by);
+      target.hit(attacker?.feet);
+      // A flap hit also stops the attacker for a moment: the hit feels like it lands.
+      if (e.source === 'flap') attacker?.hold(50);
       if (e.source === 'freeze') shards(this.scene, target.feet.x, target.feet.y - 28);
     } else if (e.type === 'blocked') {
       const target = this.viewOf(e.target);
       if (!target) return;
+      impact(this.scene, target.feet.x, target.feet.y - 28, KIND_COLOR.defense!);
       sparkles(this.scene, target.feet.x, target.feet.y - 28, 12, 180);
       this.play('shield_block', target.feet.x, target.feet.y);
     } else if (e.type === 'item') {
@@ -84,7 +88,10 @@ export class CombatView {
       if (sound) this.play(sound, x, y);
       this.itemBadge(e.item, x, y);
       if (e.item === 'nitro') dust(this.scene, x, y, 0.8);
-      else if (e.item === 'angel_feather') feathers(this.scene, x, y, 6);
+      else if (e.item === 'angel_feather') {
+        feathers(this.scene, x, y, 6);
+        airRing(this.scene, x, y + 2);
+      }
     }
   }
 

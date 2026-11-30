@@ -204,18 +204,18 @@
   "decorations": [
     {
       "kind": "label",
-      "label": "Leertaste = springen (halten = höher)",
-      "x": 160,
-      "y": 776,
-      "w": 333,
+      "label": "[A] [D] [_]",
+      "x": 192,
+      "y": 1000,
+      "w": 99,
       "h": 24
     },
     {
       "kind": "label",
-      "label": "Dummy: F = Flügel, 1–5 = Items",
-      "x": 544,
-      "y": 872,
-      "w": 270,
+      "label": "[F] icon:power_flap [1] icon:egg",
+      "x": 512,
+      "y": 1000,
+      "w": 288,
       "h": 24
     },
     {
@@ -248,35 +248,11 @@
       "h": 28
     },
     {
-      "kind": "label",
-      "label": "Abgrund: mit Anlauf",
-      "x": 768,
-      "y": 808,
-      "w": 171,
-      "h": 24
-    },
-    {
       "kind": "stall_deco_hay_pile",
       "x": 1312,
       "y": 997,
       "w": 63,
       "h": 27
-    },
-    {
-      "kind": "label",
-      "label": "Förderband: dagegen anlaufen",
-      "x": 1568,
-      "y": 808,
-      "w": 252,
-      "h": 24
-    },
-    {
-      "kind": "label",
-      "label": "Hohe Route: braucht Sprungkraft",
-      "x": 1440,
-      "y": 744,
-      "w": 279,
-      "h": 24
     },
     {
       "kind": "stall_deco_chicken_ladder",
@@ -293,30 +269,6 @@
       "h": 54
     },
     {
-      "kind": "label",
-      "label": "Eis: rutschig",
-      "x": 1888,
-      "y": 904,
-      "w": 117,
-      "h": 24
-    },
-    {
-      "kind": "label",
-      "label": "Säge: Timing abwarten",
-      "x": 2208,
-      "y": 808,
-      "w": 189,
-      "h": 24
-    },
-    {
-      "kind": "label",
-      "label": "Plattform: mitfahren",
-      "x": 2688,
-      "y": 840,
-      "w": 180,
-      "h": 24
-    },
-    {
       "kind": "stall_deco_hay_pile",
       "x": 2560,
       "y": 997,
@@ -329,14 +281,6 @@
       "y": 981,
       "w": 40.5,
       "h": 28
-    },
-    {
-      "kind": "label",
-      "label": "Stacheln",
-      "x": 3136,
-      "y": 904,
-      "w": 72,
-      "h": 24
     },
     {
       "kind": "stall_deco_hay_pile",

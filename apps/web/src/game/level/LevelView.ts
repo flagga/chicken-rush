@@ -111,6 +111,7 @@ export class LevelView {
     this.checkpointGfx = scene.add.graphics().setDepth(DEPTH.checkpoint);
     this.ensureAnimations();
     this.buildBackgrounds();
+    scene.data.set('level:waterAt', (x: number, y: number) => this.waterAt(x, y));
     this.buildPits();
     this.ensureDangerGlow();
     for (const s of this.level.solids) this.buildSolid(s);
@@ -443,13 +444,54 @@ export class LevelView {
   private buildDecorations(): void {
     for (const d of this.level.decorations) {
       if (d.kind === 'label') {
-        if (d.label) this.scene.add.text(d.x, d.y, d.label, outlined(15)).setDepth(DEPTH.decoBack);
+        if (d.label && !this.buildSign(d.label, d.x, d.y + d.h)) this.scene.add.text(d.x, d.y, d.label, outlined(15)).setDepth(DEPTH.decoBack);
         continue;
       }
       const folder = this.has(COMMON_ART, d.kind) ? COMMON_ART : d.kind.split('_')[0]!;
       if (!this.has(folder, d.kind)) continue;
       this.image(folder, d.kind, d.x, d.y, d.layer === 'front' ? DEPTH.decoFront : DEPTH.decoBack, { w: d.w, h: d.h }).setFlipX(d.flipX);
     }
+  }
+
+  /**
+   * Pictogram sign standing on the floor at (x, bottom): a wooden board with key caps and icons instead of words.
+   * Tokens (space separated): `[X]` key cap, `[_]` space bar, `icon:<name>` item icon, anything else as a symbol.
+   * Returns false when the label has no pictogram tokens or the art is missing (then it stays a text label).
+   */
+  private buildSign(label: string, x: number, bottom: number): boolean {
+    const s = this.scene;
+    const tokens = label.split(' ').filter(Boolean);
+    if (!tokens.some((t) => t.startsWith('[') || t.startsWith('icon:')) || !this.has(COMMON_ART, 'sign_board') || !s.textures.exists('ui:key_cap')) return false;
+    const KEY = 22;
+    const parts: Phaser.GameObjects.GameObject[] = [];
+    let cx = 0;
+    for (const t of tokens) {
+      if (t === '[_]' && s.textures.exists('ui:key_wide')) {
+        parts.push(s.add.image(cx, 0, 'ui:key_wide').setOrigin(0, 0.5).setDisplaySize(KEY * 2.6, KEY));
+        cx += KEY * 2.6;
+      } else if (t.startsWith('[')) {
+        parts.push(s.add.image(cx, 0, 'ui:key_cap').setOrigin(0, 0.5).setDisplaySize(KEY, KEY));
+        parts.push(s.add.text(cx + KEY / 2, -1, t.slice(1, -1), outlined(12, { color: '#3b2352', strokeThickness: 0 })).setOrigin(0.5));
+        cx += KEY;
+      } else if (t.startsWith('icon:')) {
+        if (!s.textures.exists(`icon:${t.slice(5)}`)) continue;
+        const icon = s.add.image(cx, 0, `icon:${t.slice(5)}`).setOrigin(0, 0.5);
+        icon.setScale(KEY / Math.max(icon.width, icon.height));
+        parts.push(icon);
+        cx += KEY;
+      } else {
+        const sym = s.add.text(cx, 0, t, outlined(15)).setOrigin(0, 0.5);
+        parts.push(sym);
+        cx += sym.width;
+      }
+      cx += 4;
+    }
+    const content = cx - 4;
+    const w = Math.max(64, content + 22);
+    const h = 52;
+    this.image(COMMON_ART, 'sign_board', x, bottom - h, DEPTH.decoBack, { w, h });
+    s.add.container(x + (w - content) / 2, bottom - h / 2, parts).setDepth(DEPTH.decoBack);
+    return true;
   }
 
   private buildFinish(): void {
@@ -481,6 +523,11 @@ export class LevelView {
   }
 
   // ---- per frame
+
+  /** Whether a point is in water (a chicken dying there splashes instead of the usual poof). */
+  waterAt(x: number, y: number): boolean {
+    return this.level.hazards.some((h) => h.kind === 'water' && x >= h.x && x <= h.x + h.w && y >= h.y - 8 && y <= h.y + h.h + 40);
+  }
 
   /** Reached checkpoints (count) for the flags; cheap to call every frame. */
   setCheckpoints(reached: number): void {

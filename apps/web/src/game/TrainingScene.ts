@@ -64,11 +64,12 @@ export class TrainingScene extends Phaser.Scene {
     setupCamera(this, level.level.bounds).setBackgroundColor('#bfe6ff');
     this.levelView = new LevelView(this, level);
     preloadSfx();
-    this.hud = new Hud(this, { items: true });
+    this.hud = new Hud(this, { items: true, progress: true });
     this.keyboard = new KeyboardInput(this);
     this.keyboard.onKey('R', () => this.reset());
     this.me = new ChickenView(this, 0xffffff, config.attributes.list[0]!.base, 'Du', { config, appearance: this.setup.appearance }, { local: true });
     this.combat = new CombatView(this, config, (id) => (id === ME ? this.me : this.dummies.get(id)));
+    this.me.showArrow(true);
     this.cameras.main.startFollow(this.me.container, true, 0.15, 0.12, 0, 40);
     this.reset();
   }
@@ -89,7 +90,8 @@ export class TrainingScene extends Phaser.Scene {
     this.finished = false;
     this.accumulator = 0;
     this.feed = [];
-    this.hud.banner('Laufen oder springen zum Starten');
+    this.hud.resetFinish();
+    this.hud.showKeys(true, this.slots());
     this.cameras.main.centerOn(this.prev.x, this.prev.y);
   }
 
@@ -109,7 +111,10 @@ export class TrainingScene extends Phaser.Scene {
     while (this.accumulator >= dtMs) {
       this.accumulator -= dtMs;
       const input = this.keyboard.sample((i) => slots[i] ?? null);
-      if (!this.started && (input.left || input.right || input.jump)) this.started = true;
+      if (!this.started && (input.left || input.right || input.jump)) {
+        this.started = true;
+        this.hud.showKeys(false);
+      }
       if (!this.started) continue;
       this.prev = clonePlayer(this.me$.state);
       stepWorld(this.world, new Map([[ME, input]]));
@@ -156,18 +161,21 @@ export class TrainingScene extends Phaser.Scene {
     const slots = this.slots();
     const owned = slots.some((id) => (this.setup.inventory[id] ?? 0) > 0);
     this.hud.time(elapsed);
-    this.hud.info(`Checkpoint ${p.checkpoint}/${level.level.checkpoints.length} · Abstürze ${p.deaths}`);
+    this.hud.info(p.deaths > 0 ? `💀 ${p.deaths}` : '');
+    const { spawn, finish } = level.level;
+    const ratio = (px: number) => (px - spawn.x) / (finish.x - spawn.x || 1);
+    this.hud.progress([{ ratio: ratio(x + cw / 2), color: 0xffd54f, me: true }], level.level.checkpoints.map((cp) => ratio(cp.spawn.x)));
     this.hud.items(
-      slots.map((id, i) => ({ id, key: String(i + 1), count: me.inventory[id] ?? 0 })),
+      slots.map((id, i) => ({ id, kind: config.specialItems[i]!.category, key: String(i + 1), count: me.inventory[id] ?? 0 })),
       { cooldown: c.flapCooldown, max: config.combat.flap.cooldown / me.ctx.stats.wingPower },
     );
     this.hud.corner(owned ? 'Training: Items werden nicht verbraucht · R = Neustart' : 'Keine Spezialitems – im Shop kaufen · R = Neustart');
     if (p.status === 'finished' && !this.finished) {
       this.finished = true;
-      this.hud.banner(`Ziel! ${elapsed.toFixed(2)} s – R für Neustart`);
+      this.hud.finish(`${elapsed.toFixed(2)} s`, null);
       confetti(this, x + cw / 2, y - 40);
       finishSound();
-    } else if (this.started && p.status !== 'finished') this.hud.banner('');
+    }
     const now = this.time.now;
     this.feed = this.feed.filter((l) => l.until > now);
     this.hud.feed(this.feed.map((l) => l.text));

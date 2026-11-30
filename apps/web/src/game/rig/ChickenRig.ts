@@ -46,6 +46,9 @@ export interface LayerView {
 export class ChickenRig {
   /** Origin = the feet; children use canvas px relative to the feet, the container scales to world px. */
   readonly container: Phaser.GameObjects.Container;
+  /** While true, the whole chicken is drawn solid white (hit flash). */
+  whiteFlash = false;
+  private flashed = false;
   readonly debug: Phaser.GameObjects.Graphics;
   layers: LayerView[] = [];
   animationName = 'idle';
@@ -234,8 +237,29 @@ export class ChickenRig {
         l.mask.setVisible(visible && this.appearance.color !== null && !!maskTexture);
         if (this.appearance.color !== null) l.mask.setTint(this.appearance.color);
       }
+      // Hit flash: everything solid white for a moment, then back to the normal colours.
+      if (this.whiteFlash) {
+        l.image.setTintFill(0xffffff);
+        l.mask?.setTintFill(0xffffff);
+      } else if (this.flashed) l.image.clearTint();
     }
+    this.flashed = this.whiteFlash;
     this.drawDebug();
+  }
+
+  /** Hit flash: the whole chicken solid white right now (not only from the next update, which a hitstop delays). */
+  flash(on: boolean): void {
+    this.whiteFlash = on;
+    for (const l of this.layers) {
+      if (on) {
+        l.image.setTintFill(0xffffff);
+        l.mask?.setTintFill(0xffffff);
+      } else {
+        l.image.clearTint();
+        if (this.appearance.color !== null) l.mask?.setTint(this.appearance.color);
+      }
+    }
+    this.flashed = on;
   }
 
   /** Bone/attachment world position in container (canvas, feet-relative) coordinates, for the preview overlays. */

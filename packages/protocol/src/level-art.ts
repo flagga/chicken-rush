@@ -75,6 +75,7 @@ export const COMMON_PIECES: Record<string, { w: number; h: number }> = {
   start_gate: { w: 160, h: 160 },
   finish_gate: { w: 160, h: 192 },
   finish_crowd: { w: 320, h: 96 },
+  sign_board: { w: 64, h: 48 },
 };
 
 export const TRANSITION_SIZE = { width: 3840, height: 1080 } as const;

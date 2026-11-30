@@ -6,7 +6,19 @@ import { outlined } from './view';
  * fire-and-forget: they clean themselves up.
  */
 const FX = ['bubble', 'dust', 'egg', 'egg_splat', 'feather', 'freeze', 'nitro_flame', 'sparkle', 'speedlines', 'star'];
-const UI = ['coin', 'countdown_1', 'countdown_2', 'countdown_3', 'countdown_go', 'panel', 'place_badge'];
+const UI = [
+  'coin', 'countdown_1', 'countdown_2', 'countdown_3', 'countdown_go', 'panel', 'place_badge',
+  'slot_attack', 'slot_defense', 'slot_utility', 'slot_flap', 'you_arrow', 'progress_bar', 'progress_pin', 'progress_flag', 'finish_ribbon', 'key_cap', 'key_wide',
+];
+/** Animated effects: sprite strips (frame size in PNG px, frames per second). */
+const STRIPS: Record<string, { w: number; h: number; fps: number }> = {
+  impact_4f: { w: 128, h: 128, fps: 20 },
+  poof_6f: { w: 192, h: 192, fps: 18 },
+  gust_3f: { w: 256, h: 128, fps: 20 },
+  splash_4f: { w: 128, h: 128, fps: 14 },
+  confetti_4f: { w: 32, h: 24, fps: 10 },
+};
+const SINGLE_FX = ['airjump_ring'];
 
 export const fxKey = (name: string) => `fx:${name}`;
 export const uiKey = (name: string) => `ui:${name}`;
@@ -19,9 +31,17 @@ const CONFETTI = [0xffd54f, 0xff7043, 0x4fc3f7, 0x81c784, 0xba68c8, 0xffffff];
 /** Queue effect, UI and item-icon art. Call from `preload()`. */
 export function preloadFx(scene: Phaser.Scene, itemIds: string[] = []): void {
   const load = (key: string, url: string) => !scene.textures.exists(key) && scene.load.image(key, url);
-  for (const n of FX) load(fxKey(n), `/art/fx/fx_${n}.png`);
+  for (const n of [...FX, ...SINGLE_FX]) load(fxKey(n), `/art/fx/fx_${n}.png`);
+  for (const [n, f] of Object.entries(STRIPS)) {
+    if (!scene.textures.exists(fxKey(n))) scene.load.spritesheet(fxKey(n), `/art/fx/fx_${n}.png`, { frameWidth: f.w, frameHeight: f.h });
+  }
+  scene.load.once(Phaser.Loader.Events.COMPLETE, () => {
+    for (const [n, f] of Object.entries(STRIPS)) {
+      if (scene.textures.exists(fxKey(n)) && !scene.anims.exists(fxKey(n))) scene.anims.create({ key: fxKey(n), frames: scene.anims.generateFrameNumbers(fxKey(n)), frameRate: f.fps });
+    }
+  });
   for (const n of UI) load(uiKey(n), `/art/ui/ui_${n}.png`);
-  for (const id of itemIds) load(iconKey(id), `/art/icons/icon_${id}.png`);
+  for (const id of [...itemIds, 'power_flap']) load(iconKey(id), `/art/icons/icon_${id}.png`);
 }
 
 const ready = (scene: Phaser.Scene, name: string) => scene.textures.exists(fxKey(name));
@@ -111,4 +131,58 @@ export function shards(scene: Phaser.Scene, x: number, y: number): void {
 export function floatText(scene: Phaser.Scene, x: number, y: number, text: string, color = '#ffffff'): void {
   const t = scene.add.text(x, y, text, outlined(16, { color })).setOrigin(0.5, 1).setDepth(9).setScale(0.6);
   scene.tweens.chain({ targets: t, tweens: [{ scale: 1, duration: 160, ease: 'Back.Out' }, { y: y - 46, alpha: 0, duration: 700, delay: 250 }], onComplete: () => t.destroy() });
+}
+
+/** Plays an animated strip once at a world position and removes it; returns the sprite for extra tweaks. */
+export function playStrip(scene: Phaser.Scene, name: keyof typeof STRIPS, x: number, y: number, opts: { scale?: number; tint?: number; depth?: number; originY?: number } = {}): Phaser.GameObjects.Sprite | null {
+  if (!scene.anims.exists(fxKey(name))) return null;
+  const s = scene.add.sprite(x, y, fxKey(name)).setScale(ART * (opts.scale ?? 1)).setDepth(opts.depth ?? DEPTH + 1).setOrigin(0.5, opts.originY ?? 0.5);
+  if (opts.tint !== undefined) s.setTint(opts.tint);
+  s.play(fxKey(name)).once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => s.destroy());
+  return s;
+}
+
+/** Impact star where a hit lands (tinted: orange = hit, blue = blocked). */
+export function impact(scene: Phaser.Scene, x: number, y: number, tint: number): void {
+  const s = playStrip(scene, 'impact_4f', x, y, { tint, depth: 8 });
+  s?.setScale(ART * 0.8);
+  if (s) scene.tweens.add({ targets: s, scale: ART * 1.25, duration: 200, ease: 'Quad.Out' });
+}
+
+/** Puff of smoke (death, reappearing at the checkpoint). */
+export function poof(scene: Phaser.Scene, x: number, y: number): void {
+  playStrip(scene, 'poof_6f', x, y, { originY: 0.75 });
+}
+
+/** Water splash where a chicken fell in. */
+export function splash(scene: Phaser.Scene, x: number, y: number): void {
+  playStrip(scene, 'splash_4f', x, y, { originY: 0.85, scale: 1.2 });
+}
+
+/** Ring of air under the feet (double jump, jump feather). */
+export function airRing(scene: Phaser.Scene, x: number, y: number): void {
+  if (!ready(scene, 'airjump_ring')) return;
+  const img = scene.add.image(x, y, fxKey('airjump_ring')).setDepth(DEPTH).setScale(ART * 0.3);
+  scene.tweens.add({ targets: img, scale: ART, alpha: 0, duration: 260, ease: 'Quad.Out', onComplete: () => img.destroy() });
+}
+
+/** Confetti over the whole screen (finish), in a screen-fixed layer at design coordinates. */
+export function screenConfetti(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, width: number): void {
+  if (!scene.textures.exists(fxKey('confetti_4f'))) return;
+  const emitter = scene.add.particles(0, -20, fxKey('confetti_4f'), {
+    emitting: false,
+    x: { min: 0, max: width },
+    frame: [0, 1, 2, 3],
+    speedY: { min: 120, max: 260 },
+    speedX: { min: -60, max: 60 },
+    gravityY: 120,
+    rotate: { start: 0, end: 540 },
+    scale: { min: ART * 0.9, max: ART * 1.3 },
+    lifespan: 2600,
+    tint: CONFETTI,
+  });
+  layer.add(emitter);
+  emitter.explode(70);
+  scene.time.delayedCall(800, () => emitter.explode(40));
+  scene.time.delayedCall(3600, () => emitter.destroy());
 }
