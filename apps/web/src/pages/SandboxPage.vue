@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { phaserConfig } from '../game/view';
 import Phaser from 'phaser';
 import { ATTRIBUTE_IDS, EQUIPMENT_SLOTS, type AttributeId, type EquipmentSlot } from '@chicken-rush/protocol';
 import { computeEffectiveStats, type SimContext } from '@chicken-rush/game-core';
@@ -29,14 +30,7 @@ function context(): SimContext {
 }
 
 onMounted(() => {
-  game = new Phaser.Game({
-    type: Phaser.AUTO,
-    parent: host.value,
-    width: 960,
-    height: 540,
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY },
-    disableContextMenu: true,
-  });
+  game = new Phaser.Game(phaserConfig(host.value!));
   game.scene.add('track', TrackScene, true, { ctx: context() });
   // Dev aid for automated screenshots: lets a test place the chicken anywhere.
   if (import.meta.env.DEV) (window as unknown as { __game?: Phaser.Game }).__game = game;

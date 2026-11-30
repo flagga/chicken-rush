@@ -39,12 +39,12 @@ async function save() {
       <p v-if="loadout.state.locked" class="rounded bg-stone-200 p-2 text-sm">🔒 {{ loadout.state.locked }}</p>
       <p v-if="loadout.error" class="rounded bg-red-50 p-2 text-sm text-red-700">{{ loadout.error }}</p>
 
-      <label class="block rounded border border-amber-200 bg-white p-3">
+      <label class="block card p-3">
         <span class="font-semibold">Name deines Huhns</span>
         <input v-model="draft.chickenName" :maxlength="c.maxChickenNameLength" class="mt-1 w-full rounded border px-2 py-1" placeholder="z. B. Cluck Norris" />
       </label>
 
-      <section class="rounded border border-amber-200 bg-white p-3">
+      <section class="card p-3">
         <h2 class="mb-2 font-semibold">Farbe</h2>
         <div class="flex flex-wrap gap-2">
           <button
@@ -59,15 +59,15 @@ async function save() {
         </div>
       </section>
 
-      <section class="rounded border border-amber-200 bg-white p-3">
+      <section class="card p-3">
         <h2 class="mb-2 font-semibold">Frisur</h2>
         <div class="flex flex-wrap gap-2">
-          <button v-for="h in c.hairstyles" :key="h.id" class="rounded border px-3 py-1" :class="draft.hair === h.id ? 'border-amber-500 bg-amber-100 font-semibold' : ''" @click="draft.hair = h.id">{{ h.label }}</button>
+          <button v-for="h in c.hairstyles" :key="h.id" class="btn-ghost" :class="draft.hair === h.id ? 'border-amber-500 bg-amber-100 font-semibold' : ''" @click="draft.hair = h.id">{{ h.label }}</button>
         </div>
         <p v-if="hairHidden" class="mt-2 text-xs text-stone-500">Wird gerade von deinem Helm verdeckt.</p>
       </section>
 
-      <button :disabled="!dirty || loadout.busy || !!loadout.state.locked" class="rounded bg-amber-500 px-4 py-2 font-semibold text-white disabled:opacity-40" @click="save">Speichern</button>
+      <button :disabled="!dirty || loadout.busy || !!loadout.state.locked" class="btn" @click="save">Speichern</button>
     </div>
     <aside><ChickenPreview :appearance="appearance" /></aside>
   </main>

@@ -1,9 +1,12 @@
 import Phaser from 'phaser';
 import { preloadChickenAtlas } from './rig/ChickenRig';
 import { clonePlayer, createPlayer, stepPlayer, type PlayerState, type SimContext } from '@chicken-rush/game-core';
-import { ChickenView, dust } from './render';
+import { ChickenView } from './render';
 import { LevelView, preloadLevelArt } from './level/LevelView';
 import { KeyboardInput } from './keyboard';
+import { confetti, preloadFx } from './fx';
+import { Hud } from './Hud';
+import { setupCamera } from './view';
 
 /**
  * Solo renderer for the shared simulation (sandbox / later training). Phaser only draws and samples the keyboard;
@@ -24,9 +27,8 @@ export class TrackScene extends Phaser.Scene {
   private levelView!: LevelView;
   private chicken!: ChickenView;
   private colliderBox!: Phaser.GameObjects.Rectangle;
-  private hud!: Phaser.GameObjects.Text;
-  private staminaBar!: Phaser.GameObjects.Graphics;
-  private banner!: Phaser.GameObjects.Text;
+  private hud!: Hud;
+  private finished = false;
 
   constructor() {
     super('track');
@@ -35,6 +37,7 @@ export class TrackScene extends Phaser.Scene {
   preload(): void {
     preloadChickenAtlas(this);
     preloadLevelArt(this);
+    preloadFx(this);
   }
 
   init(data: { ctx: SimContext }): void {
@@ -45,27 +48,18 @@ export class TrackScene extends Phaser.Scene {
   setContext(ctx: SimContext): void {
     this.ctx = ctx;
     this.chicken?.destroy();
-    this.chicken = new ChickenView(this, 0xfafafa, ctx.stats.speed);
+    this.chicken = new ChickenView(this, 0xfafafa, ctx.stats.speed, undefined, undefined, { local: true });
     this.cameras.main.startFollow(this.chicken.container, true, 0.15, 0.12, 0, 40);
     this.resetRun();
   }
 
   create(): void {
     const { level } = this.ctx.level;
-    this.cameras.main.setBounds(0, 0, level.bounds.width, level.bounds.height);
-    this.cameras.main.setBackgroundColor('#bfe6ff');
+    setupCamera(this, level.bounds).setBackgroundColor('#bfe6ff');
     this.levelView = new LevelView(this, this.ctx.level);
-    this.chicken = new ChickenView(this, 0xfafafa, this.ctx.stats.speed);
+    this.chicken = new ChickenView(this, 0xfafafa, this.ctx.stats.speed, undefined, undefined, { local: true });
     this.colliderBox = this.add.rectangle(0, 0, 1, 1).setStrokeStyle(2, 0xff00ff).setOrigin(0, 0).setDepth(6).setVisible(false);
-
-    this.staminaBar = this.add.graphics().setScrollFactor(0).setDepth(10);
-    this.hud = this.add.text(12, 10, '', { fontFamily: 'monospace', fontSize: '14px', color: '#1b1b1b', backgroundColor: '#ffffffcc', padding: { x: 6, y: 3 } }).setScrollFactor(0).setDepth(10);
-    this.banner = this.add
-      .text(this.scale.width / 2, 80, '', { fontFamily: 'sans-serif', fontSize: '28px', color: '#1b1b1b', backgroundColor: '#fff8e1', padding: { x: 16, y: 8 } })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(10)
-      .setVisible(false);
+    this.hud = new Hud(this);
 
     this.keyboard = new KeyboardInput(this);
     this.keyboard.onKey('R', () => this.resetRun());
@@ -89,10 +83,6 @@ export class TrackScene extends Phaser.Scene {
       if (!this.started) continue;
       this.prev = clonePlayer(this.player);
       stepPlayer(this.player, input, this.ctx, this.tick++);
-      if (this.player.grounded && this.player.sprinting && this.tick % 6 === 0) {
-        const { width, height } = this.ctx.config.physics.collider;
-        dust(this, this.player.x + width / 2 - this.player.facing * 10, this.player.y + height, 1);
-      }
     }
     this.render(this.started ? this.accumulator / dtMs : 1, deltaMs / 1000);
   }
@@ -103,7 +93,8 @@ export class TrackScene extends Phaser.Scene {
     this.tick = 0;
     this.accumulator = 0;
     this.started = false;
-    this.banner?.setText('Laufen oder springen zum Starten').setVisible(true);
+    this.finished = false;
+    this.hud?.banner('Laufen oder springen zum Starten');
     // Jump straight to the start instead of panning back across the whole track.
     this.cameras.main.centerOn(this.player.x, this.player.y);
   }
@@ -117,7 +108,7 @@ export class TrackScene extends Phaser.Scene {
     const y = teleported ? p.y : Phaser.Math.Linear(this.prev.y, p.y, alpha);
 
     this.chicken.update(
-      { feetX: x + cw / 2, feetY: y + ch, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, sprinting: p.sprinting, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished' },
+      { feetX: x + cw / 2, feetY: y + ch, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, sprinting: p.sprinting, gliding: p.gliding, dead: p.status === 'dead', exhausted: p.exhausted, celebrating: p.status === 'finished' },
       frameSeconds,
     );
     this.colliderBox.setPosition(x, y).setSize(cw, ch);
@@ -129,26 +120,23 @@ export class TrackScene extends Phaser.Scene {
 
     this.levelView.update((this.tick - 1 + alpha) / this.ctx.config.physics.tickRate);
     this.levelView.setCheckpoints(p.checkpoint);
-    this.drawHud();
+    this.drawHud(x + cw / 2, y);
   }
 
-  private drawHud(): void {
+  /** HUD values; `feetX`/`top` place the finish confetti. */
+  private drawHud(feetX: number, top: number): void {
     const p = this.player;
     const rate = this.ctx.config.physics.tickRate;
     const elapsed = (p.finishTick ?? this.tick) / rate;
     const cps = this.ctx.level.level.checkpoints.length;
-    this.hud.setText(
-      [
-        `Zeit ${elapsed.toFixed(2)} s   Checkpoint ${p.checkpoint}/${cps}   Abstürze ${p.deaths}`,
-        `Fortschritt ${Math.round((p.progress / this.ctx.level.pathLength) * 100)} %   Speed ${Math.round(Math.abs(p.vx))} px/s${p.sprinting ? ' (Sprint)' : ''}`,
-      ].join('\n'),
-    );
-    const max = this.ctx.stats.stamina;
-    this.staminaBar.clear().fillStyle(0x000000, 0.25).fillRect(12, 60, 200, 10).fillStyle(p.exhausted ? 0xe53935 : 0x43a047).fillRect(12, 60, (200 * p.stamina) / max, 10);
-    if (p.status === 'finished' && !this.banner.text.startsWith('Ziel')) {
-      this.banner.setText(`Ziel! ${elapsed.toFixed(2)} s – R für Neustart`).setVisible(true);
-    } else if (this.started && p.status !== 'finished' && this.banner.visible) {
-      this.banner.setVisible(false);
-    }
+    this.hud.time(elapsed);
+    this.hud.info(`Checkpoint ${p.checkpoint}/${cps} · Abstürze ${p.deaths}`);
+    this.hud.corner(`Fortschritt ${Math.round((p.progress / this.ctx.level.pathLength) * 100)} % · ${Math.round(Math.abs(p.vx))} px/s${p.sprinting ? ' (Sprint)' : ''}`);
+    this.hud.stamina(p.stamina / this.ctx.stats.stamina, p.exhausted);
+    if (p.status === 'finished' && !this.finished) {
+      this.finished = true;
+      this.hud.banner(`Ziel! ${elapsed.toFixed(2)} s – R für Neustart`);
+      confetti(this, feetX, top - 40);
+    } else if (this.started && p.status !== 'finished') this.hud.banner('');
   }
 }

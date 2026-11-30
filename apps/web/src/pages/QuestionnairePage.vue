@@ -45,7 +45,7 @@ async function submit() {
       <strong v-if="submitted">Bereits abgegeben.</strong>
     </p>
     <ol class="space-y-4">
-      <li v-for="q in questions" :key="q.id" class="rounded border border-amber-200 bg-white p-3">
+      <li v-for="q in questions" :key="q.id" class="card p-3">
         <p class="mb-2 font-semibold">{{ q.position }}. {{ q.prompt }}</p>
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
@@ -63,7 +63,7 @@ async function submit() {
     </ol>
     <div v-if="!submitted" class="sticky bottom-0 mt-4 flex items-center justify-between rounded border border-amber-300 bg-amber-50 p-3">
       <span>{{ done }} / {{ questions.length }} beantwortet</span>
-      <button :disabled="done < questions.length || busy" class="rounded bg-amber-500 px-4 py-2 font-semibold text-white disabled:opacity-50" @click="submit">Abgeben</button>
+      <button :disabled="done < questions.length || busy" class="btn" @click="submit">Abgeben</button>
     </div>
     <p v-if="error" class="mt-2 text-sm text-red-600">{{ error }}</p>
   </main>

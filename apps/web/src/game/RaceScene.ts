@@ -7,6 +7,10 @@ import { KeyboardInput } from './keyboard';
 import type { RaceConnection } from './net/RaceConnection';
 import { ChickenView, chickenColor, type ChickenLook } from './render';
 import { LevelView, preloadLevelArt } from './level/LevelView';
+import { CombatView } from './CombatView';
+import { confetti, preloadFx, stars } from './fx';
+import { Hud } from './Hud';
+import { setupCamera, VIEW } from './view';
 
 const has = (flags: number, f: number) => (flags & f) !== 0;
 const BLOCKED_BY: Record<string, string> = { bubble: 'Schutzblase', shield: 'Schild', helmet: 'Eierschalenhelm', protection: 'Schutzphase' };
@@ -29,16 +33,12 @@ export class RaceScene extends Phaser.Scene {
   private accumulator = 0;
   private me: ChickenView | null = null;
   private others = new Map<string, ChickenView>();
-  private eggs = new Map<number, Phaser.GameObjects.Arc>();
-  private bananas = new Map<number, Phaser.GameObjects.Ellipse>();
-  private parachute!: Phaser.GameObjects.Arc;
+  private combat!: CombatView;
   private camTarget!: Phaser.GameObjects.Zone;
   private levelView!: LevelView;
-  private hud!: Phaser.GameObjects.Text;
-  private staminaBar!: Phaser.GameObjects.Graphics;
-  private banner!: Phaser.GameObjects.Text;
-  private feed!: Phaser.GameObjects.Text;
+  private hud!: Hud;
   private feathers!: Phaser.GameObjects.Graphics;
+  private celebrated = false;
   private feedLines: Array<{ text: string; until: number }> = [];
   private lookAhead = 0;
   private slots: string[] | null = null;
@@ -51,6 +51,7 @@ export class RaceScene extends Phaser.Scene {
   preload(): void {
     preloadChickenAtlas(this);
     preloadLevelArt(this);
+    preloadFx(this, this.conn.ctx.config.specialItems.map((s) => s.id));
   }
 
   init(data: { conn: RaceConnection }): void {
@@ -66,29 +67,21 @@ export class RaceScene extends Phaser.Scene {
 
   create(): void {
     const level = this.conn.ctx.level;
-    this.cameras.main.setBounds(0, 0, level.level.bounds.width, level.level.bounds.height);
-    this.cameras.main.setBackgroundColor('#bfe6ff');
+    setupCamera(this, level.level.bounds).setBackgroundColor('#bfe6ff');
     this.levelView = new LevelView(this, level);
     const you = this.conn.you;
     if (you) {
       const dev = !this.conn.appearanceOf(you);
-      this.me = new ChickenView(this, chickenColor(you), this.conn.ctx.stats.speed, 'Du', dev ? undefined : this.look(you));
+      this.me = new ChickenView(this, chickenColor(you), this.conn.ctx.stats.speed, 'Du', dev ? undefined : this.look(you), { local: true });
     }
-    this.parachute = this.add.arc(0, 0, 22, 180, 360, false, 0xff7043).setDepth(6).setVisible(false);
+    this.combat = new CombatView(this, (id) => (id === this.conn.you ? (this.me ?? undefined) : this.others.get(id)));
     this.camTarget = this.add.zone(level.level.spawn.x, level.level.spawn.y, 1, 1);
     this.cameras.main.startFollow(this.camTarget, true, 0.15, 0.12);
 
-    const style = { fontFamily: 'monospace', fontSize: '14px', color: '#1b1b1b', backgroundColor: '#ffffffcc', padding: { x: 6, y: 3 } };
-    this.hud = this.add.text(12, 10, '', style).setScrollFactor(0).setDepth(10);
-    this.staminaBar = this.add.graphics().setScrollFactor(0).setDepth(10);
-    this.feathers = this.add.graphics().setScrollFactor(0).setDepth(9);
-    this.feed = this.add.text(this.scale.width - 12, 10, '', { ...style, align: 'right', fontSize: '13px' }).setOrigin(1, 0).setScrollFactor(0).setDepth(10);
-    this.banner = this.add
-      .text(this.scale.width / 2, 110, '', { fontFamily: 'sans-serif', fontSize: '40px', color: '#1b1b1b', backgroundColor: '#fff8e1', padding: { x: 18, y: 8 } })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(10)
-      .setVisible(false);
+    this.feathers = this.add.graphics();
+    this.hud = new Hud(this, { place: !this.conn.spectator, items: !this.conn.spectator });
+    // Feather storm sits in the HUD layer (screen coordinates), below the HUD texts.
+    this.hud.layer.addAt(this.feathers, 0);
     this.keyboard = new KeyboardInput(this);
     this.keyboard.onKey('TAB', () => {
       const pages = Math.max(1, Math.ceil(this.itemSlots().length / SLOTS_PER_PAGE));
@@ -149,9 +142,15 @@ export class RaceScene extends Phaser.Scene {
       const c = conn.combat;
       const feetX = p.x + conn.renderOffset.x + cw / 2;
       const feetY = p.y + conn.renderOffset.y + ch;
-      this.me.update({ feetX, feetY, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, sprinting: p.sprinting, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished', bubble: (c?.bubble ?? 0) > 0, shield: (c?.shield ?? 0) > 0, knockback: (c?.knockback ?? 0) > 0 }, dt);
-      this.parachute.setVisible((c?.parachute ?? 0) > 0).setPosition(feetX, feetY - 58);
+      this.me.update(
+        { feetX, feetY, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, sprinting: p.sprinting, gliding: p.gliding, dead: p.status === 'dead', celebrating: p.status === 'finished', bubble: (c?.bubble ?? 0) > 0, shield: (c?.shield ?? 0) > 0, knockback: (c?.knockback ?? 0) > 0, nitro: (c?.nitro ?? 0) > 0, slowed: (c?.slowed ?? 0) > 0, parachute: (c?.parachute ?? 0) > 0, exhausted: p.exhausted },
+        dt,
+      );
       this.levelView.setCheckpoints(p.checkpoint);
+      if (p.status === 'finished' && !this.celebrated) {
+        this.celebrated = true;
+        confetti(this, feetX, feetY - 60);
+      }
       if (p.status !== 'finished') {
         const ratio = Math.min(1.6, Math.abs(p.vx) / conn.ctx.stats.speed);
         this.lookAhead = Phaser.Math.Linear(this.lookAhead, p.facing * 140 * Math.min(1, ratio + 0.3), Math.min(1, dt * 2.5));
@@ -181,7 +180,10 @@ export class RaceScene extends Phaser.Scene {
           sprinting: has(r.flags, PLAYER_FLAGS.sprinting),
           gliding: has(r.flags, PLAYER_FLAGS.gliding) || has(r.flags, PLAYER_FLAGS.parachute),
           dead: has(r.flags, PLAYER_FLAGS.dead),
-          faded: has(r.flags, PLAYER_FLAGS.disconnected) || has(r.flags, PLAYER_FLAGS.slowed),
+          faded: has(r.flags, PLAYER_FLAGS.disconnected),
+          slowed: has(r.flags, PLAYER_FLAGS.slowed),
+          nitro: has(r.flags, PLAYER_FLAGS.nitro),
+          parachute: has(r.flags, PLAYER_FLAGS.parachute),
           celebrating: has(r.flags, PLAYER_FLAGS.finished),
           bubble: has(r.flags, PLAYER_FLAGS.bubble),
           shield: has(r.flags, PLAYER_FLAGS.shield),
@@ -220,31 +222,11 @@ export class RaceScene extends Phaser.Scene {
     }
     if (followX !== null && followY !== null) this.camTarget.setPosition(followX, followY);
 
-    this.syncShapes(this.eggs, conn.projectiles(), (e) => this.add.circle(e.x, e.y, 6, 0xfff8e1).setStrokeStyle(2, 0x8d6e63).setDepth(7));
-    this.syncShapes(this.bananas, conn.traps(), (t) => this.add.ellipse(t.x, t.y + 6, 24, 10, 0xffeb3b).setStrokeStyle(2, 0x9e9d24).setDepth(4));
+    this.combat.sync(conn.projectiles(), conn.traps());
 
     this.levelView.update(this.nowTick() / this.rate);
     this.drawFeathers();
     this.drawHud();
-  }
-
-  private syncShapes<T extends Phaser.GameObjects.Shape>(store: Map<number, T>, items: Array<{ id: number; x: number; y: number }>, create: (i: { x: number; y: number }) => T): void {
-    const live = new Set<number>();
-    for (const i of items) {
-      live.add(i.id);
-      let shape = store.get(i.id);
-      if (!shape) {
-        shape = create(i);
-        store.set(i.id, shape);
-      } else {
-        shape.setPosition(i.x, shape instanceof Phaser.GameObjects.Ellipse ? i.y + 6 : i.y);
-      }
-    }
-    for (const [id, shape] of store) {
-      if (live.has(id)) continue;
-      shape.destroy();
-      store.delete(id);
-    }
   }
 
   /** Feather storm: feathers along the screen edges only; the own chicken stays visible. */
@@ -252,7 +234,7 @@ export class RaceScene extends Phaser.Scene {
     const g = this.feathers.clear();
     const v = this.conn.combat?.vision ?? 0;
     if (v <= 0) return;
-    const { width, height } = this.scale;
+    const { width, height } = VIEW;
     const t = this.time.now / 300;
     g.fillStyle(0xffffff, Math.min(0.85, v));
     for (let i = 0; i < 40; i++) {
@@ -272,51 +254,58 @@ export class RaceScene extends Phaser.Scene {
     const now = this.nowTick();
     const elapsed = start !== null && now > start ? ((p?.finishTick ?? now) - start) / this.rate : 0;
     const total = conn.rankOrder.length;
+    const hud = this.hud;
+    hud.time(elapsed);
     if (conn.spectator) {
-      this.hud.setText(`Zuschauermodus   Zeit ${elapsed.toFixed(1)} s   ${total} Hühner`);
+      hud.info(`Zuschauermodus · ${total} Hühner`);
     } else {
+      const c = conn.combat;
       const place = conn.rankOrder.indexOf(conn.you!) + 1;
       const all = this.itemSlots();
-      const pageSlots = this.pageSlots();
-      const pages = Math.max(1, Math.ceil(all.length / SLOTS_PER_PAGE));
-      const flapCd = conn.combat?.flapCooldown ?? 0;
-      const extra = [(conn.combat?.reservedAirJumps ?? 0) > 0 ? 'Extra-Sprung bereit' : '', (conn.combat?.slowed ?? 0) > 0 ? 'eingefroren!' : ''].filter(Boolean).join('  ');
-      this.hud.setText(
-        [
-          `Platz ${place || '–'}/${total}   Zeit ${elapsed.toFixed(1)} s   Ping ${conn.pingMs} ms`,
-          `Checkpoint ${p?.checkpoint ?? 0}/${conn.ctx.level.level.checkpoints.length}   Flügel (F) ${flapCd > 0 ? flapCd.toFixed(1) + ' s' : 'bereit'}   ${extra}`,
-          all.length
-            ? pageSlots.map((id, i) => `${i + 1}:${conn.ctx.config.specialItems.find((s) => s.id === id)!.name}×${conn.inventory[id] ?? 0}`).join('  ') + (pages > 1 ? `   [Tab: Seite ${this.page + 1}/${pages}]` : '')
-            : 'Keine Items',
-        ].join('\n'),
+      hud.place(place, total);
+      hud.info(`Platz ${place || '–'} von ${total} · Checkpoint ${p?.checkpoint ?? 0}/${conn.ctx.level.level.checkpoints.length}`);
+      hud.stamina((p?.stamina ?? conn.ctx.stats.stamina) / conn.ctx.stats.stamina, p?.exhausted ?? false);
+      hud.items(
+        this.pageSlots().map((id, i) => ({ id, key: String(i + 1), count: conn.inventory[id] ?? 0 })),
+        { page: this.page, pages: Math.max(1, Math.ceil(all.length / SLOTS_PER_PAGE)) },
+        { cooldown: c?.flapCooldown ?? 0, max: conn.ctx.config.combat.flap.cooldown },
       );
-      const max = conn.ctx.stats.stamina;
-      this.staminaBar.clear().fillStyle(0x000000, 0.25).fillRect(12, 78, 200, 10).fillStyle(p?.exhausted ? 0xe53935 : 0x43a047).fillRect(12, 78, (200 * (p?.stamina ?? max)) / max, 10);
+      hud.chips([(c?.reservedAirJumps ?? 0) > 0 ? 'Extra-Sprung bereit' : '', (c?.slowed ?? 0) > 0 ? 'Eingefroren!' : ''].filter(Boolean).join('  ·  '));
     }
+    hud.corner(`Ping ${conn.pingMs} ms`);
 
+    // Countdown with the delivered art, then banners for the other phases.
+    let step: 3 | 2 | 1 | 'go' | null = null;
     let banner = '';
     if (conn.phase === 'lobby') banner = 'Warten auf alle Hühner …';
     else if (this.inIntro()) banner = 'Gleich geht’s los!';
-    else if (start !== null && now < start) banner = String(Math.ceil((start - now) / this.rate));
-    else if (start !== null && now < start + this.rate * 0.8) banner = 'LOS!';
+    else if (start !== null && now < start) step = Math.min(3, Math.ceil((start - now) / this.rate)) as 3 | 2 | 1;
+    else if (start !== null && now < start + this.rate * 0.8) step = 'go';
     else if (p?.status === 'finished') banner = `Ziel! Platz ${conn.rankOrder.indexOf(conn.you!) + 1}`;
     else if (conn.phase === 'finished') banner = conn.results?.aborted ? 'Rennen abgebrochen' : 'Rennen beendet';
-    this.banner.setText(banner).setVisible(banner !== '');
+    hud.countdown(step);
+    hud.banner(banner);
 
     const t = this.time.now;
     this.feedLines = this.feedLines.filter((l) => l.until > t);
-    this.feed.setText(this.feedLines.map((l) => l.text).join('\n'));
+    hud.feed(this.feedLines.map((l) => l.text));
   }
 
   private onRaceEvents(events: RaceEvent[]): void {
     const name = (id: string) => (id === this.conn.you ? 'Du' : this.conn.labelOf(id));
     for (const e of events) {
+      this.combat.onEvent(e);
       let text = '';
       if (e.type === 'hit') text = (HIT_TEXT[e.source] ?? HIT_TEXT.flap!)(name(e.by), name(e.target));
       else if (e.type === 'blocked') text = `🛡 ${name(e.target)} blockt (${BLOCKED_BY[e.with]})`;
       else if (e.type === 'death') text = `🍳 ${name(e.id)} wurde zu Rührei!`;
-      else if (e.type === 'finish') text = `🏁 ${name(e.id)} ist im Ziel (${(e.ms / 1000).toFixed(2)} s)`;
+      else if (e.type === 'finish') {
+        text = `🏁 ${name(e.id)} ist im Ziel (${(e.ms / 1000).toFixed(2)} s)`;
+        const view = this.others.get(e.id);
+        if (view) stars(this, view.feet.x, view.feet.y - 40, 4);
+      }
       else if (e.type === 'item' && e.item === 'nitro') text = `🚀 ${name(e.id)} zündet Nitro!`;
+      if (e.type === 'item' && e.id === this.conn.you) this.hud.used(this.pageSlots().indexOf(e.item));
       else if (e.type === 'flap') (e.id === this.conn.you ? this.me : this.others.get(e.id))?.flapAttack();
       if (text) this.feedLines.push({ text, until: this.time.now + 5000 });
     }

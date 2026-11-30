@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { phaserConfig } from '../game/view';
 import Phaser from 'phaser';
 import type { ResultsMessage } from '@chicken-rush/game-core';
 import { onMounted, onUnmounted, ref, shallowRef } from 'vue';
@@ -49,7 +50,7 @@ async function connect() {
     conn.value = c;
     status.value = 'race';
     requestAnimationFrame(() => {
-      game = new Phaser.Game({ type: Phaser.AUTO, parent: host.value, width: 960, height: 540, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY }, disableContextMenu: true });
+      game = new Phaser.Game(phaserConfig(host.value!));
       game.scene.add('race', RaceScene, true, { conn: c });
     });
   } catch (e) {
@@ -71,7 +72,7 @@ const fmt = (ms: number | null) => (ms === null ? '–' : `${Math.floor(ms / 600
 <template>
   <main class="p-4">
     <p v-if="status === 'loading'">Verbinde …</p>
-    <div v-else-if="status === 'none'" class="mx-auto max-w-xl rounded border border-amber-200 bg-white p-4">
+    <div v-else-if="status === 'none'" class="mx-auto max-w-xl card p-4">
       <p>Gerade läuft kein Rennen.</p>
       <p v-if="message" class="mt-2 text-sm text-red-600">{{ message }}</p>
       <RouterLink to="/lobby" class="mt-2 inline-block underline">Zur Lobby</RouterLink>
@@ -86,7 +87,7 @@ const fmt = (ms: number | null) => (ms === null ? '–' : `${Math.floor(ms / 600
           <template v-else>A/D ←/→ · Leertaste · Shift · F Flügelschlag · 1–9 Items · Tab Seite</template>
         </p>
       </div>
-      <aside v-if="results" class="w-full shrink-0 rounded border border-amber-200 bg-white p-3 text-sm lg:w-72">
+      <aside v-if="results" class="w-full shrink-0 card p-3 text-sm lg:w-72">
         <h2 class="mb-2 font-semibold">{{ results.aborted ? 'Rennen abgebrochen' : 'Zieleinlauf (vorläufig)' }}</h2>
         <table class="w-full tabular-nums">
           <tr v-for="s in results.standings" :key="s.id" :class="s.id === conn?.you ? 'font-semibold' : ''">

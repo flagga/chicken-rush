@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { api, ApiError } from '../../api';
+import { EVENT_STATE_LABEL } from '../../labels';
 
 interface Overview {
   event: { name: string; state: string; paused: boolean; timezone: string; eventDate: string | null; raceTime: string | null; rosterFrozenAt: string | null; rounds: Array<{ index: number; time: string | null; override: string | null; open: boolean }> };
@@ -86,7 +87,7 @@ const confirmRun = (text: string, fn: () => Promise<Overview>, ok?: string) => c
       <p v-if="error" class="rounded bg-red-50 p-2 text-sm text-red-700">{{ error }}</p>
 
       <section class="rounded border bg-white p-4">
-        <h2 class="mb-2 font-semibold">Event: {{ data.event.state }}<span v-if="data.event.paused"> (pausiert)</span></h2>
+        <h2 class="mb-2 font-semibold">Event: {{ EVENT_STATE_LABEL[data.event.state] ?? data.event.state }}<span v-if="data.event.paused"> (pausiert)</span></h2>
         <p class="mb-3 text-sm text-stone-600">{{ stats.total }} Teilnehmer · {{ stats.claimed }} angemeldet · {{ stats.questionnaire }} Fragebögen abgegeben</p>
         <div class="flex flex-wrap gap-2">
           <button v-if="data.event.state === 'setup'" class="rounded bg-amber-500 px-3 py-1 text-white" @click="confirmRun('Event öffnen? Danach sind die Fragen gesperrt.', post('/admin/event/open'), 'Event geöffnet: Anmeldung und Fragebogen sind freigegeben.')">

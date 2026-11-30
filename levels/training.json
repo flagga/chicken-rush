@@ -1,0 +1,358 @@
+{
+  "$schema": "../packages/protocol/schema/level.schema.json",
+  "id": "training",
+  "version": 1,
+  "name": "Trainingsplatz",
+  "kind": "training",
+  "bounds": {
+    "width": 3584,
+    "height": 1152
+  },
+  "spawn": {
+    "x": 128,
+    "y": 1024
+  },
+  "solids": [
+    {
+      "x": 0,
+      "y": 1024,
+      "w": 800,
+      "h": 128
+    },
+    {
+      "x": 384,
+      "y": 960,
+      "w": 64,
+      "h": 64,
+      "look": "stall_haybale"
+    },
+    {
+      "x": 896,
+      "y": 1024,
+      "w": 512,
+      "h": 128
+    },
+    {
+      "x": 1408,
+      "y": 1024,
+      "w": 448,
+      "h": 128,
+      "surface": "conveyor",
+      "conveyorSpeed": -80
+    },
+    {
+      "x": 1600,
+      "y": 960,
+      "w": 64,
+      "h": 64,
+      "look": "stall_haybale"
+    },
+    {
+      "x": 1440,
+      "y": 896,
+      "w": 128,
+      "h": 16,
+      "oneWay": true
+    },
+    {
+      "x": 1632,
+      "y": 896,
+      "w": 128,
+      "h": 16,
+      "oneWay": true
+    },
+    {
+      "x": 1856,
+      "y": 1024,
+      "w": 256,
+      "h": 128,
+      "surface": "ice"
+    },
+    {
+      "x": 2112,
+      "y": 1024,
+      "w": 576,
+      "h": 128
+    },
+    {
+      "x": 2976,
+      "y": 1024,
+      "w": 608,
+      "h": 128
+    }
+  ],
+  "movingPlatforms": [
+    {
+      "id": "moving-3",
+      "x": 2720,
+      "y": 992,
+      "w": 128,
+      "h": 16,
+      "motion": {
+        "path": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 128,
+            "y": 0
+          }
+        ],
+        "period": 3
+      }
+    }
+  ],
+  "hazards": [
+    {
+      "id": "saw-2",
+      "x": 2280,
+      "y": 968,
+      "w": 48,
+      "h": 48,
+      "kind": "saw",
+      "motion": {
+        "path": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": -96
+          }
+        ],
+        "period": 2.4
+      }
+    },
+    {
+      "id": "spikes-4",
+      "x": 3168,
+      "y": 1008,
+      "w": 64,
+      "h": 16,
+      "kind": "spikes"
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "cp-1",
+      "order": 1,
+      "x": 896,
+      "y": 576,
+      "w": 40,
+      "h": 448,
+      "spawn": {
+        "x": 936,
+        "y": 1024
+      }
+    },
+    {
+      "id": "cp-2",
+      "order": 2,
+      "x": 2144,
+      "y": 576,
+      "w": 40,
+      "h": 448,
+      "spawn": {
+        "x": 2184,
+        "y": 1024
+      }
+    },
+    {
+      "id": "cp-3",
+      "order": 3,
+      "x": 3008,
+      "y": 576,
+      "w": 40,
+      "h": 448,
+      "spawn": {
+        "x": 3048,
+        "y": 1024
+      }
+    }
+  ],
+  "finish": {
+    "x": 3328,
+    "y": 832,
+    "w": 64,
+    "h": 192
+  },
+  "progressPath": [
+    {
+      "x": 128,
+      "y": 1006
+    },
+    {
+      "x": 1408,
+      "y": 1006
+    },
+    {
+      "x": 2112,
+      "y": 1006
+    },
+    {
+      "x": 2976,
+      "y": 1006
+    },
+    {
+      "x": 3584,
+      "y": 1006
+    }
+  ],
+  "zones": [],
+  "decorations": [
+    {
+      "kind": "label",
+      "label": "Leertaste = springen (halten = höher)",
+      "x": 160,
+      "y": 776,
+      "w": 333,
+      "h": 24
+    },
+    {
+      "kind": "label",
+      "label": "Dummy: F = Flügel, 1–9 = Items",
+      "x": 544,
+      "y": 872,
+      "w": 270,
+      "h": 24
+    },
+    {
+      "kind": "stall_deco_barn_door",
+      "x": 32,
+      "y": 906.5,
+      "w": 68,
+      "h": 117.5
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": -13,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 82,
+      "y": 997,
+      "w": 63,
+      "h": 27,
+      "flipX": true
+    },
+    {
+      "kind": "stall_deco_egg_nest",
+      "x": 395.75,
+      "y": 934,
+      "w": 40.5,
+      "h": 28
+    },
+    {
+      "kind": "label",
+      "label": "Abgrund: mit Anlauf",
+      "x": 768,
+      "y": 808,
+      "w": 171,
+      "h": 24
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 1312,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "label",
+      "label": "Förderband: dagegen anlaufen",
+      "x": 1568,
+      "y": 808,
+      "w": 252,
+      "h": 24
+    },
+    {
+      "kind": "label",
+      "label": "Hohe Route: braucht Sprungkraft",
+      "x": 1440,
+      "y": 744,
+      "w": 279,
+      "h": 24
+    },
+    {
+      "kind": "stall_deco_chicken_ladder",
+      "x": 1333.857142857143,
+      "y": 888,
+      "w": 148.14285714285714,
+      "h": 136
+    },
+    {
+      "kind": "stall_deco_lantern",
+      "x": 1681,
+      "y": 906,
+      "w": 30,
+      "h": 54
+    },
+    {
+      "kind": "label",
+      "label": "Eis: rutschig",
+      "x": 1888,
+      "y": 904,
+      "w": 117,
+      "h": 24
+    },
+    {
+      "kind": "label",
+      "label": "Säge: Timing abwarten",
+      "x": 2208,
+      "y": 808,
+      "w": 189,
+      "h": 24
+    },
+    {
+      "kind": "label",
+      "label": "Plattform: mitfahren",
+      "x": 2688,
+      "y": 840,
+      "w": 180,
+      "h": 24
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 2560,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    },
+    {
+      "kind": "stall_deco_egg_nest",
+      "x": 2571.25,
+      "y": 981,
+      "w": 40.5,
+      "h": 28
+    },
+    {
+      "kind": "label",
+      "label": "Stacheln",
+      "x": 3136,
+      "y": 904,
+      "w": 72,
+      "h": 24
+    },
+    {
+      "kind": "stall_deco_hay_pile",
+      "x": 3424,
+      "y": 997,
+      "w": 63,
+      "h": 27
+    }
+  ],
+  "regions": [
+    {
+      "id": "stall-1",
+      "world": "stall",
+      "x": 0,
+      "w": 3584,
+      "horizon": 1088
+    }
+  ]
+}

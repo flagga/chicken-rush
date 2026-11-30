@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { phaserConfig } from '../game/view';
 import Phaser from 'phaser';
 import { onMounted, onUnmounted, ref } from 'vue';
 import StatsPanel from '../components/StatsPanel.vue';
-import { gameConfig, testTrack } from '../game/data';
+import { gameConfig, trainingLevel } from '../game/data';
 import { TrainingScene } from '../game/TrainingScene';
 import { appearanceOf, asLoadout, loadout, refreshLoadout, statsOf } from '../loadout';
 
@@ -13,15 +14,8 @@ onMounted(async () => {
   await refreshLoadout();
   const s = loadout.state!;
   const inventory = Object.fromEntries(s.inventory.filter((i) => gameConfig.specialItems.some((x) => x.id === i.itemId)).map((i) => [i.itemId, i.quantity]));
-  game = new Phaser.Game({
-    type: Phaser.AUTO,
-    parent: host.value,
-    width: 960,
-    height: 540,
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY },
-    disableContextMenu: true,
-  });
-  game.scene.add('training', TrainingScene, true, { setup: { config: gameConfig, level: testTrack, loadout: asLoadout(s), inventory, appearance: appearanceOf(s) } });
+  game = new Phaser.Game(phaserConfig(host.value!));
+  game.scene.add('training', TrainingScene, true, { setup: { config: gameConfig, level: trainingLevel, loadout: asLoadout(s), inventory, appearance: appearanceOf(s) } });
 });
 onUnmounted(() => game?.destroy(true));
 </script>
@@ -38,7 +32,7 @@ onUnmounted(() => game?.destroy(true));
     </section>
     <aside v-if="loadout.state" class="w-full shrink-0 space-y-3 lg:w-72">
       <StatsPanel :stats="statsOf(loadout.state)" />
-      <RouterLink to="/shop" class="block rounded border border-amber-300 bg-white p-3 text-sm hover:bg-amber-50">🛒 Ausrüstung ändern</RouterLink>
+      <RouterLink to="/shop" class="block card card-link p-3 text-sm">🛒 Ausrüstung ändern</RouterLink>
     </aside>
   </main>
 </template>

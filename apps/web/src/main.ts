@@ -2,7 +2,13 @@ import { createApp } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 import App from './App.vue';
 import { loadSession, session } from './session';
+import '@fontsource/fredoka/500.css';
+import '@fontsource/fredoka/600.css';
 import './style.css';
+
+// Canvas text does not trigger web-font loading by itself: load the game font up front for the HUD.
+void document.fonts?.load('600 16px Fredoka');
+void document.fonts?.load('500 16px Fredoka');
 
 const router = createRouter({
   history: createWebHistory(),

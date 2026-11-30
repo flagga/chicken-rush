@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { movedRect, type CompiledLevel } from '@chicken-rush/game-core';
 import { ART_SCALE, BACKGROUND_LAYERS, COMMON_ART, TILE, WORLD_PIECES, type Hazard, type LevelArtManifest, type MovingPlatform, type Solid } from '@chicken-rush/protocol';
+import { floatText, sparkles, stars } from '../fx';
+import { outlined, screenLayer, VIEW, viewRect } from '../view';
 
 /**
  * Draws a level from the delivered track art (docs/LEVEL_ART_SPEC.md): ground tiles, planks, object blocks, hazards,
@@ -138,11 +140,14 @@ export class LevelView {
   // ---- static parts
 
   private buildBackgrounds(): void {
-    const { width, height } = this.scene.scale;
+    const { width, height } = VIEW;
+    // Screen-fixed backgrounds in design coordinates; sorted by depth inside the layer (far < mid < near < transition < haze).
+    const bgLayer = screenLayer(this.scene, DEPTH.bgFar);
     for (const r of this.level.regions) {
       const layers = BACKGROUND_LAYERS.filter((l) => this.scene.textures.exists(bgKey(r.world, l))).map((layer) => {
         const depth = layer === 'far' ? DEPTH.bgFar : layer === 'mid' ? DEPTH.bgMid : DEPTH.bgNear;
-        const sprite = this.scene.add.tileSprite(0, 0, width, height, bgKey(r.world, layer)).setOrigin(0, 0).setScrollFactor(0).setDepth(depth);
+        const sprite = this.scene.add.tileSprite(0, 0, width, height, bgKey(r.world, layer)).setOrigin(0, 0).setDepth(depth);
+        bgLayer.add(sprite);
         // Scale from the source image: the tile sprite renders through its own canvas of the sprite's size.
         const src = this.scene.textures.get(bgKey(r.world, layer)).getSourceImage();
         sprite.setTileScale(width / src.width, height / src.height);
@@ -150,7 +155,8 @@ export class LevelView {
       });
       if (!layers.length) continue;
       const h = HAZE[r.world] ?? HAZE.default!;
-      const haze = this.scene.add.rectangle(0, 0, width, height, h.color, h.alpha).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.haze);
+      const haze = this.scene.add.rectangle(0, 0, width, height, h.color, h.alpha).setOrigin(0, 0).setDepth(DEPTH.haze);
+      bgLayer.add(haze);
       this.backgrounds.push({ x: r.x, w: r.w, horizon: r.horizon ?? this.level.bounds.height, haze, layers });
     }
     // Transition art where one world's region ends and the next begins (left half old world, right half new).
@@ -160,10 +166,12 @@ export class LevelView {
       const b = regions[i + 1]!;
       const name = `transition_${a.world}_${b.world}`;
       if (a.world === b.world || !this.scene.textures.exists(transitionKey(name))) continue;
-      const image = this.scene.add.image(0, 0, transitionKey(name)).setOrigin(0.5, 0).setScrollFactor(0).setDepth(DEPTH.transition);
+      const image = this.scene.add.image(0, 0, transitionKey(name)).setOrigin(0.5, 0).setDepth(DEPTH.transition);
       image.setDisplaySize((image.width / image.height) * height, height);
+      bgLayer.add(image);
       this.transitions.push({ boundary: (a.x + a.w + b.x) / 2, image });
     }
+    bgLayer.sort('depth');
   }
 
   private buildSolid(s: Solid): void {
@@ -346,7 +354,7 @@ export class LevelView {
   private buildDecorations(): void {
     for (const d of this.level.decorations) {
       if (d.kind === 'label') {
-        if (d.label) this.scene.add.text(d.x, d.y, d.label, { fontFamily: 'sans-serif', fontSize: '16px', color: '#37474f' }).setDepth(DEPTH.decoBack);
+        if (d.label) this.scene.add.text(d.x, d.y, d.label, outlined(15)).setDepth(DEPTH.decoBack);
         continue;
       }
       const folder = this.has(COMMON_ART, d.kind) ? COMMON_ART : d.kind.split('_')[0]!;
@@ -360,10 +368,18 @@ export class LevelView {
     if (this.has(COMMON_ART, 'finish_gate')) {
       const gate = { w: 160, h: 192 };
       this.image(COMMON_ART, 'finish_gate', f.x + f.w / 2 - gate.w / 2, f.y + f.h - gate.h, DEPTH.decoBack, gate);
+      this.cheerCrowd();
       return;
     }
     const g = this.placeholderStatic;
     for (let i = 0; i < f.h / 10; i++) for (let j = 0; j < f.w / 10; j++) g.fillStyle((i + j) % 2 ? 0x000000 : 0xffffff, 0.8).fillRect(f.x + j * 10, f.y + i * 10, 10, 10);
+  }
+
+  /** The crowd at the finish hops up and down (two groups slightly out of step). */
+  private cheerCrowd(): void {
+    this.scene.children.list
+      .filter((o): o is Phaser.GameObjects.Image => o instanceof Phaser.GameObjects.Image && o.frame.name === 'finish_crowd')
+      .forEach((img, i) => this.scene.tweens.add({ targets: img, y: img.y - 5, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: i * 130 }));
   }
 
   private buildCheckpoints(): void {
@@ -380,11 +396,25 @@ export class LevelView {
   /** Reached checkpoints (count) for the flags; cheap to call every frame. */
   setCheckpoints(reached: number): void {
     if (reached === this.reached) return;
+    // Just crossed the next one (not on the first call or a reset): sparkles, stars and the flag shooting up.
+    const crossed = this.reached >= 0 && reached === this.reached + 1 ? this.level.checkpoints[reached - 1] : undefined;
     this.reached = reached;
+    if (crossed) {
+      const top = crossed.spawn.y - 90;
+      sparkles(this.scene, crossed.spawn.x, top, 12, 160);
+      stars(this.scene, crossed.spawn.x, top, 3);
+      floatText(this.scene, crossed.spawn.x, top - 8, `Checkpoint ${reached}/${this.level.checkpoints.length}`, '#ffe082');
+    }
     if (this.checkpointFlags.length) {
       this.checkpointFlags.forEach((f, i) => {
         f.idle.setVisible(i >= reached);
         f.active.setVisible(i < reached);
+        if (crossed && i === reached - 1) {
+          const bottom = f.active.y + f.active.displayHeight;
+          const h = f.active.displayHeight;
+          f.active.setScale(f.active.scaleX, 0).setY(bottom);
+          this.scene.tweens.add({ targets: f.active, scaleY: h / f.active.height, y: bottom - h, duration: 260, ease: 'Back.Out' });
+        }
       });
       return;
     }
@@ -433,16 +463,17 @@ export class LevelView {
 
   private updateBackgrounds(): void {
     const cam = this.scene.cameras.main;
-    const cx = cam.scrollX + cam.width / 2;
+    const view = viewRect(cam);
+    const cx = view.cx;
     for (const t of this.transitions) {
       // Screen offset of the art's centre: positive while the boundary is still ahead (the old world's half shows).
       const offset = (t.boundary - cx) * TRANSITION_PARALLAX;
       // Fully shown while it covers the screen with room to spare, gone by the time its edge would enter the screen,
       // so no hard vertical edge ever slides through the picture.
-      const slack = (t.image.displayWidth - cam.width) / 2;
-      const fade = Math.min(slack, cam.width / 4);
+      const slack = (t.image.displayWidth - VIEW.width) / 2;
+      const fade = Math.min(slack, VIEW.width / 4);
       const alpha = Phaser.Math.Clamp((slack - Math.abs(offset)) / fade, 0, 1);
-      t.image.setVisible(alpha > 0).setAlpha(alpha).setX(cam.width / 2 + offset);
+      t.image.setVisible(alpha > 0).setAlpha(alpha).setX(VIEW.width / 2 + offset);
     }
     if (!this.backgrounds.length) return;
     const weights = this.backgrounds.map((b) => {
@@ -458,10 +489,10 @@ export class LevelView {
         sprite.setVisible(alpha > 0).setAlpha(alpha);
         if (alpha === 0) continue;
         const p = PARALLAX[layer]!;
-        sprite.tilePositionX = (cam.scrollX * p.x) / sprite.tileScaleX;
+        sprite.tilePositionX = (view.left * p.x) / sprite.tileScaleX;
         // The art's bottom edge follows the floor line (horizon) on screen, damped per layer; the far sky stays put.
         // Never above the screen's bottom edge, or the layer's lower border shows as a stripe in pits.
-        sprite.y = Math.max(0, p.y * (b.horizon - cam.scrollY - cam.height));
+        sprite.y = Math.max(0, p.y * (b.horizon - view.bottom));
       }
     });
   }

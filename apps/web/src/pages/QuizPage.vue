@@ -47,7 +47,7 @@ async function submit(q: Question) {
     <p class="text-stone-600">Was haben deine Kollegen geantwortet? Pro Frage drei Tipps, gemeinsam abgeben. 100 Coins pro Treffer, 200 für jede vollständige Runde.</p>
     <p v-if="error" class="rounded bg-red-50 p-2 text-sm text-red-700">{{ error }}</p>
 
-    <section v-for="round in rounds" :key="round.index" class="rounded border border-amber-200 bg-white p-4">
+    <section v-for="round in rounds" :key="round.index" class="card p-4">
       <h2 class="mb-2 text-lg font-semibold">
         Runde {{ round.index }}
         <span v-if="!round.open" class="text-sm font-normal text-stone-500">– öffnet {{ round.opensAt ? 'um ' + formatTime(round.opensAt, session.event?.timezone ?? 'Europe/Vienna') : 'später' }}</span>
@@ -72,7 +72,7 @@ async function submit(q: Question) {
               </button>
             </div>
           </div>
-          <button :disabled="!ready(q) || busy === q.id" class="rounded bg-amber-500 px-4 py-2 font-semibold text-white disabled:opacity-50" @click="submit(q)">
+          <button :disabled="!ready(q) || busy === q.id" class="btn" @click="submit(q)">
             Tipps abgeben
           </button>
         </div>

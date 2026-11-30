@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { phaserConfig } from '../game/view';
 import Phaser from 'phaser';
 import type { ResultsMessage, RosterEntry } from '@chicken-rush/game-core';
 import { onMounted, onUnmounted, reactive, ref, shallowRef } from 'vue';
@@ -108,14 +109,7 @@ onMounted(async () => {
 function startGame(c: RaceConnection) {
   status.value = 'race';
   requestAnimationFrame(() => {
-    game = new Phaser.Game({
-      type: Phaser.AUTO,
-      parent: host.value,
-      width: 960,
-      height: 540,
-      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY },
-      disableContextMenu: true,
-    });
+    game = new Phaser.Game(phaserConfig(host.value!));
     game.scene.add("race", RaceScene, true, { conn: c });
   });
 }

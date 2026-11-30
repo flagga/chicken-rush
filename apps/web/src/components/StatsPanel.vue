@@ -11,7 +11,7 @@ const value = (s: EffectiveStats, id: string) =>
 </script>
 
 <template>
-  <div class="rounded border border-amber-200 bg-white p-3 text-sm tabular-nums">
+  <div class="card p-3 text-sm tabular-nums">
     <h2 class="mb-2 font-semibold">Dein Huhn</h2>
     <div v-for="id in ATTRIBUTE_IDS" :key="id" class="mb-1">
       <div class="flex justify-between">

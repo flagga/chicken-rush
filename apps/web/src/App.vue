@@ -10,20 +10,20 @@ const devLinks = computed(() => import.meta.env.DEV || route.path.startsWith('/a
 
 <template>
   <div class="flex min-h-screen flex-col">
-    <header class="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-amber-200 bg-amber-100 px-4 py-2">
-      <RouterLink to="/" class="font-bold">🐔 Chicken Rush</RouterLink>
+    <header class="flex flex-wrap items-center gap-x-6 gap-y-1 border-b-4 border-[#24142f] bg-ink px-4 py-2 text-white">
+      <RouterLink to="/" class="text-xl font-semibold text-amber-300 [text-shadow:0_2px_0_#24142f]">🐔 Chicken Rush</RouterLink>
       <nav v-if="session.me" class="flex gap-4 text-sm">
-        <RouterLink to="/" class="hover:underline" exact-active-class="font-semibold">Übersicht</RouterLink>
-        <RouterLink to="/quiz" class="hover:underline" active-class="font-semibold">Quiz</RouterLink>
-        <RouterLink to="/rangliste" class="hover:underline" active-class="font-semibold">Rangliste</RouterLink>
-        <RouterLink to="/shop" class="hover:underline" active-class="font-semibold">Shop</RouterLink>
-        <RouterLink to="/fitness" class="hover:underline" active-class="font-semibold">Fitness</RouterLink>
-        <RouterLink to="/huhn" class="hover:underline" active-class="font-semibold">Huhn</RouterLink>
-        <RouterLink to="/training" class="hover:underline" active-class="font-semibold">Training</RouterLink>
-        <RouterLink v-if="['lobby', 'racing'].includes(session.event?.state ?? '')" to="/lobby" class="font-semibold text-green-700 hover:underline">Lobby</RouterLink>
-        <RouterLink v-if="session.event?.state === 'published'" to="/ergebnis" class="font-semibold text-green-700 hover:underline">Ergebnis</RouterLink>
+        <RouterLink to="/" class="hover:underline" exact-active-class="font-semibold text-amber-300">Übersicht</RouterLink>
+        <RouterLink to="/quiz" class="hover:underline" active-class="font-semibold text-amber-300">Quiz</RouterLink>
+        <RouterLink to="/rangliste" class="hover:underline" active-class="font-semibold text-amber-300">Rangliste</RouterLink>
+        <RouterLink to="/shop" class="hover:underline" active-class="font-semibold text-amber-300">Shop</RouterLink>
+        <RouterLink to="/fitness" class="hover:underline" active-class="font-semibold text-amber-300">Fitness</RouterLink>
+        <RouterLink to="/huhn" class="hover:underline" active-class="font-semibold text-amber-300">Huhn</RouterLink>
+        <RouterLink to="/training" class="hover:underline" active-class="font-semibold text-amber-300">Training</RouterLink>
+        <RouterLink v-if="['lobby', 'racing'].includes(session.event?.state ?? '')" to="/lobby" class="font-semibold text-green-300 hover:underline">Lobby</RouterLink>
+        <RouterLink v-if="session.event?.state === 'published'" to="/ergebnis" class="font-semibold text-green-300 hover:underline">Ergebnis</RouterLink>
       </nav>
-      <span v-if="session.me" class="ml-auto text-sm tabular-nums">{{ session.me.name }} · 🪙 {{ session.me.coins }}</span>
+      <span v-if="session.me" class="ml-auto flex items-center gap-2 text-sm tabular-nums">{{ session.me.name }} · <img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ session.me.coins }}</span>
     </header>
     <RouterLink v-if="session.newRound" to="/quiz" class="block bg-green-600 px-4 py-2 text-center font-semibold text-white">
       🐣 Quizrunde {{ session.newRound }} ist freigeschaltet – jetzt tippen!

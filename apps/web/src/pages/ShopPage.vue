@@ -36,52 +36,57 @@ async function sellEquipment(item: EquipmentItem) {
     <div class="space-y-4">
       <div class="flex items-baseline justify-between">
         <h1 class="text-2xl font-bold">Shop</h1>
-        <span class="text-xl font-bold tabular-nums">🪙 {{ s.coins }}</span>
+        <span class="text-xl font-bold tabular-nums"><img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ s.coins }}</span>
       </div>
       <p class="text-sm text-stone-600">Alles ist bis zum Rennstart zum vollen Preis zurückgebbar. Pro Slot ist ein Teil angelegt.</p>
+      <p v-if="!s.locked && s.coins === 0 && !s.inventory.length" class="card bg-amber-50 p-3 text-sm">
+        Noch keine Coins? Die gibt es im <RouterLink to="/quiz" class="font-semibold underline">Quiz</RouterLink>: 100 pro richtigem Tipp, 200 für jede abgeschlossene Runde.
+      </p>
       <p v-if="s.locked" class="rounded bg-stone-200 p-2 text-sm">🔒 {{ s.locked }}</p>
       <p v-if="loadout.error" class="rounded bg-red-50 p-2 text-sm text-red-700">{{ loadout.error }}</p>
 
-      <section v-for="slot in EQUIPMENT_SLOTS" :key="slot" class="rounded border border-amber-200 bg-white p-3">
+      <section v-for="slot in EQUIPMENT_SLOTS" :key="slot" class="card p-3">
         <h2 class="mb-2 font-semibold">{{ SLOT_LABEL[slot] }}</h2>
-        <div v-for="item in gameConfig.equipment.filter((e) => e.slot === slot)" :key="item.id" class="flex flex-wrap items-center gap-2 border-t py-2 first:border-0">
+        <div v-for="item in gameConfig.equipment.filter((e) => e.slot === slot)" :key="item.id" class="flex flex-wrap items-center gap-3 border-t border-amber-100 py-2 first:border-0">
+          <img :src="`/art/icons/icon_${item.id}.png`" :alt="item.name" class="item-icon" />
           <div class="min-w-0 flex-1">
             <div class="font-semibold">{{ item.name }} <span v-if="isEquipped(item)" class="text-xs font-normal text-green-700">angelegt</span></div>
             <div class="text-sm text-stone-600">{{ item.description }}</div>
             <div v-if="preview(item) && !isEquipped(item)" class="text-xs text-amber-700">{{ preview(item) }}</div>
           </div>
-          <span class="w-20 text-right tabular-nums">🪙 {{ item.price }}</span>
+          <span class="w-20 text-right tabular-nums"><img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ item.price }}</span>
           <template v-if="!owned(item.id)">
-            <button :disabled="!!s.locked || loadout.busy || s.coins < item.price" class="w-28 rounded bg-amber-500 px-2 py-1 text-sm font-semibold text-white disabled:opacity-40" @click="buy(item.id)">Kaufen</button>
+            <button :disabled="!!s.locked || loadout.busy || s.coins < item.price" class="w-28 btn btn-sm" @click="buy(item.id)">Kaufen</button>
           </template>
           <template v-else>
-            <button v-if="!isEquipped(item)" :disabled="!!s.locked || loadout.busy" class="w-28 rounded bg-green-600 px-2 py-1 text-sm text-white disabled:opacity-40" @click="equip(item.slot, item.id)">Anlegen</button>
-            <button v-else :disabled="!!s.locked || loadout.busy" class="w-28 rounded border px-2 py-1 text-sm disabled:opacity-40" @click="equip(item.slot, null)">Ablegen</button>
-            <button :disabled="!!s.locked || loadout.busy" class="rounded border px-2 py-1 text-sm disabled:opacity-40" @click="sellEquipment(item)">Zurückgeben</button>
+            <button v-if="!isEquipped(item)" :disabled="!!s.locked || loadout.busy" class="w-28 btn btn-sm btn-green" @click="equip(item.slot, item.id)">Anlegen</button>
+            <button v-else :disabled="!!s.locked || loadout.busy" class="w-28 btn-ghost text-sm" @click="equip(item.slot, null)">Ablegen</button>
+            <button :disabled="!!s.locked || loadout.busy" class="btn-ghost text-sm" @click="sellEquipment(item)">Zurückgeben</button>
           </template>
         </div>
       </section>
 
-      <section class="rounded border border-amber-200 bg-white p-3">
+      <section class="card p-3">
         <h2 class="mb-1 font-semibold">Spezialitems</h2>
         <p class="mb-2 text-sm text-stone-600">Einmal im Rennen benutzbar (Tasten 1–9), beliebig viele kaufbar. Im Training testest du sie mit einer Kopie.</p>
-        <div v-for="item in gameConfig.specialItems" :key="item.id" class="flex flex-wrap items-center gap-2 border-t py-2 first:border-0">
+        <div v-for="item in gameConfig.specialItems" :key="item.id" class="flex flex-wrap items-center gap-3 border-t border-amber-100 py-2 first:border-0">
+          <img :src="`/art/icons/icon_${item.id}.png`" :alt="item.name" class="item-icon" />
           <div class="min-w-0 flex-1">
             <div class="font-semibold">{{ item.name }}</div>
             <div class="text-sm text-stone-600">{{ item.description }}</div>
           </div>
-          <span class="w-20 text-right tabular-nums">🪙 {{ item.price }}</span>
-          <button :disabled="!!s.locked || loadout.busy || !owned(item.id)" class="h-8 w-8 rounded border disabled:opacity-40" @click="sell(item.id)">−</button>
+          <span class="w-20 text-right tabular-nums"><img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ item.price }}</span>
+          <button :disabled="!!s.locked || loadout.busy || !owned(item.id)" class="btn-ghost h-8 w-8 !p-0" @click="sell(item.id)">−</button>
           <span class="w-6 text-center tabular-nums">{{ owned(item.id) }}</span>
-          <button :disabled="!!s.locked || loadout.busy || s.coins < item.price" class="h-8 w-8 rounded bg-amber-500 font-bold text-white disabled:opacity-40" @click="buy(item.id)">+</button>
+          <button :disabled="!!s.locked || loadout.busy || s.coins < item.price" class="btn btn-sm h-8 w-8 !px-0" @click="buy(item.id)">+</button>
         </div>
       </section>
     </div>
     <aside class="space-y-4">
       <ChickenPreview :appearance="appearanceOf(s)" />
       <StatsPanel :stats="stats" />
-      <RouterLink to="/fitness" class="block rounded border border-amber-300 bg-white p-3 text-sm hover:bg-amber-50">🏋️ Zum Fitnessstudio</RouterLink>
-      <RouterLink to="/training" class="block rounded border border-amber-300 bg-white p-3 text-sm hover:bg-amber-50">🏃 Build im Training testen</RouterLink>
+      <RouterLink to="/fitness" class="block card card-link p-3 text-sm">🏋️ Zum Fitnessstudio</RouterLink>
+      <RouterLink to="/training" class="block card card-link p-3 text-sm">🏃 Build im Training testen</RouterLink>
     </aside>
   </main>
 </template>

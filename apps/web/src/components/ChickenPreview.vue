@@ -15,10 +15,17 @@ let view: ChickenView | undefined;
 class PreviewScene extends Phaser.Scene {
   preload() {
     preloadChickenAtlas(this);
+    for (const layer of ['far', 'mid']) if (!this.textures.exists(`preview:${layer}`)) this.load.image(`preview:${layer}`, `/art/level/stall_bg_${layer}.png`);
   }
   create() {
-    this.cameras.main.setBackgroundColor('#e1f5fe');
-    this.add.rectangle(110, 150, 220, 20, 0x7cb342).setOrigin(0.5, 0);
+    // Rendered at 2× (camera zoom) so the chicken stays sharp; a piece of the stall behind it, a soft shadow below.
+    this.cameras.main.setZoom(2).centerOn(110, 90).setBackgroundColor('#fde7c0');
+    for (const layer of ['far', 'mid']) {
+      if (!this.textures.exists(`preview:${layer}`)) continue;
+      const img = this.add.image(110, 180, `preview:${layer}`).setOrigin(0.5, 1);
+      img.setScale(Math.max(220 / img.width, 180 / img.height) * (layer === 'mid' ? 1.6 : 1.2));
+    }
+    this.add.ellipse(110, 152, 70, 12, 0x3b2352, 0.25);
     // No name label: the preview is scaled up and the name is edited right next to it.
     view = new ChickenView(this, 0xffffff, 260, undefined, { config: gameConfig, appearance: props.appearance });
     view.container.setScale(2.2);
@@ -30,7 +37,7 @@ class PreviewScene extends Phaser.Scene {
 }
 
 onMounted(() => {
-  game = new Phaser.Game({ type: Phaser.AUTO, parent: host.value, width: 220, height: 180, scene: PreviewScene, banner: false });
+  game = new Phaser.Game({ type: Phaser.AUTO, parent: host.value, width: 440, height: 360, scene: PreviewScene, banner: false, scale: { mode: Phaser.Scale.FIT } });
 });
 watch(
   () => props.appearance,
@@ -41,5 +48,5 @@ onUnmounted(() => game?.destroy(true));
 </script>
 
 <template>
-  <div ref="host" class="overflow-hidden rounded border border-amber-200" />
+  <div ref="host" class="card aspect-[11/9] w-full overflow-hidden" />
 </template>

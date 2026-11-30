@@ -21,7 +21,7 @@ const wasted = (id: AttributeId) => !!stats.value && stats.value.bonuses[id].raw
     <div class="space-y-4">
       <div class="flex items-baseline justify-between">
         <h1 class="text-2xl font-bold">Fitnessstudio</h1>
-        <span class="text-xl font-bold tabular-nums">🪙 {{ s.coins }}</span>
+        <span class="text-xl font-bold tabular-nums"><img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ s.coins }}</span>
       </div>
       <p class="text-sm text-stone-600">
         Jede Stufe bringt +{{ per }} %, Training und Ausrüstung zusammen höchstens +{{ Math.round(gameConfig.attributes.permanentCap * 100) }} % pro Attribut.
@@ -29,10 +29,10 @@ const wasted = (id: AttributeId) => !!stats.value && stats.value.bonuses[id].raw
       </p>
       <p v-if="s.locked" class="rounded bg-stone-200 p-2 text-sm">🔒 {{ s.locked }}</p>
       <p v-if="loadout.error" class="rounded bg-red-50 p-2 text-sm text-red-700">{{ loadout.error }}</p>
-      <section v-for="id in ATTRIBUTE_IDS" :key="id" class="rounded border border-amber-200 bg-white p-4">
+      <section v-for="id in ATTRIBUTE_IDS" :key="id" class="card p-4">
         <div class="mb-2 flex items-baseline justify-between">
           <h2 class="text-lg font-semibold">{{ label(id) }}</h2>
-          <span class="text-sm text-stone-600">Stufe {{ s.training[id] }} / {{ prices.length }} · investiert 🪙 {{ spent(s.training[id]) }}</span>
+          <span class="text-sm text-stone-600">Stufe {{ s.training[id] }} / {{ prices.length }} · investiert <img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ spent(s.training[id]) }}</span>
         </div>
         <div class="mb-3 flex gap-1">
           <div v-for="l in prices.length" :key="l" class="h-3 flex-1 rounded" :class="l <= s.training[id] ? 'bg-amber-500' : 'bg-stone-200'" />
@@ -41,14 +41,14 @@ const wasted = (id: AttributeId) => !!stats.value && stats.value.bonuses[id].raw
           <button
             v-if="s.training[id] < prices.length"
             :disabled="!!s.locked || loadout.busy || s.coins < prices[s.training[id]]!"
-            class="rounded bg-amber-500 px-3 py-1 font-semibold text-white disabled:opacity-40"
+            class="btn btn-sm"
             @click="upgrade(id)"
           >
-            Stufe {{ s.training[id] + 1 }} trainieren · 🪙 {{ prices[s.training[id]] }}
+            Stufe {{ s.training[id] + 1 }} trainieren · <img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ prices[s.training[id]] }}
           </button>
           <span v-else class="text-sm font-semibold text-green-700">Maximal trainiert</span>
-          <button v-if="s.training[id] > 0" :disabled="!!s.locked || loadout.busy" class="rounded border px-3 py-1 text-sm disabled:opacity-40" @click="refundLevel(id)">
-            Stufe {{ s.training[id] }} zurückgeben (+🪙 {{ prices[s.training[id] - 1] }})
+          <button v-if="s.training[id] > 0" :disabled="!!s.locked || loadout.busy" class="btn-ghost text-sm disabled:opacity-40" @click="refundLevel(id)">
+            Stufe {{ s.training[id] }} zurückgeben (+<img src="/art/ui/ui_coin.png" class="coin" alt="Coins" /> {{ prices[s.training[id] - 1] }})
           </button>
           <span v-if="wasted(id) && s.training[id] < prices.length" class="text-xs text-red-600">⚠ Grenze schon erreicht – die nächste Stufe bringt mit deiner Ausrüstung nichts mehr.</span>
         </div>

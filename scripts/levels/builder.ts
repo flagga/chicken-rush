@@ -193,6 +193,12 @@ export class LevelBuilder {
     return this;
   }
 
+  /** A short text sign (training ground), its bottom on row `floor`. */
+  label(text: string, tx: number, floor: number): this {
+    this.level.decorations!.push({ kind: 'label', label: text, x: px(tx), y: px(floor) - 24, w: text.length * 9, h: 24 });
+    return this;
+  }
+
   /** Deco standing on row `floor` (or hanging from it with `hang`), size from the delivered PNG. */
   deco(kind: string, tx: number, floor: number, opts: DecoOpts = {}): this {
     const base = decoSize(kind);

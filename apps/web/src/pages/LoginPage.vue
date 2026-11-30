@@ -47,7 +47,7 @@ async function claim(id: number) {
         <li v-for="p in shown" :key="p.id">
           <button
             :disabled="p.claimed || busy"
-            class="w-full rounded border border-amber-300 bg-white px-3 py-2 text-left hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50"
+            class="w-full card card-link px-3 py-2 text-left disabled:cursor-not-allowed disabled:opacity-50"
             @click="claim(p.id)"
           >
             {{ p.name }} <span v-if="p.claimed" class="text-xs text-stone-500">(angemeldet)</span>

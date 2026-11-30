@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import type { GameConfig } from '@chicken-rush/protocol';
 import { colorHex, type Appearance } from './appearance';
+import { ART, dust, feathers, fxKey, puff, shards, sparkles, splat } from './fx';
 import { ChickenRig, type RigAppearance } from './rig/ChickenRig';
 import { chickenAssets } from './rig/chicken-assets';
+import { outlined } from './view';
 
 const CHICKEN_PALETTE = [0xfafafa, 0xffe082, 0xffab91, 0xb39ddb, 0x90caf9, 0xa5d6a7, 0xf48fb1, 0xbcaaa4, 0xffcc80, 0x80deea];
 
@@ -10,21 +12,6 @@ export function chickenColor(id: string): number {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   return CHICKEN_PALETTE[h % CHICKEN_PALETTE.length]!;
-}
-
-export function dust(scene: Phaser.Scene, x: number, y: number, count: number): void {
-  for (let i = 0; i < count; i++) {
-    const puff = scene.add.circle(x, y - 2, Phaser.Math.Between(3, 6), 0xffffff, 0.8).setDepth(4);
-    scene.tweens.add({
-      targets: puff,
-      x: x + Phaser.Math.Between(-28, 28),
-      y: y - Phaser.Math.Between(4, 18),
-      alpha: 0,
-      scale: 0.3,
-      duration: Phaser.Math.Between(250, 450),
-      onComplete: () => puff.destroy(),
-    });
-  }
 }
 
 /** What a chicken looks like this frame; feet position (bottom centre) in world px. */
@@ -38,10 +25,16 @@ export interface ChickenPose {
   sprinting: boolean;
   gliding: boolean;
   dead: boolean;
+  /** Disconnected: shown see-through. */
   faded?: boolean;
   bubble?: boolean;
   shield?: boolean;
   knockback?: boolean;
+  nitro?: boolean;
+  /** Frozen by a shock freezer. */
+  slowed?: boolean;
+  parachute?: boolean;
+  exhausted?: boolean;
   /** Finished the race: plays the celebration. */
   celebrating?: boolean;
 }
@@ -58,19 +51,33 @@ export function rigAppearance(look: ChickenLook | undefined, fallbackColor: numb
   return { color: colorHex(config, a.color), hair: a.hair, items: a.equipment };
 }
 
+const HEIGHT = chickenAssets.rig.canvas.height * chickenAssets.rig.displayScale;
+
 /**
- * A chicken in the world: the modular PNG rig (ChickenRig) plus game-side extras (name label, protection aura,
- * landing dust, squash). Chooses the animation from the simulation state; the collider is never affected.
+ * A chicken in the world: the modular PNG rig (ChickenRig) plus everything that gives feedback around it — dust,
+ * squash and stretch, item overlays (bubble, shield, ice, parachute, nitro flame), speed lines, dizzy stars, death
+ * feathers and the respawn pop. Chooses the animation from the simulation state; the collider is never affected.
  */
 export class ChickenView {
   readonly container: Phaser.GameObjects.Container;
   readonly rig: ChickenRig;
-  private readonly aura: Phaser.GameObjects.Arc;
   private readonly label: Phaser.GameObjects.Text | null;
   private readonly fallbackColor: number;
+  private readonly local: boolean;
+  private readonly overlay: Record<'bubble' | 'shield' | 'freeze' | 'parachute' | 'flame' | 'lines', Phaser.GameObjects.Image | null>;
+  private readonly starRing: Phaser.GameObjects.Container;
   private squash = 0;
+  private stretch = 0;
+  private pop = 1;
   private wasGrounded = true;
   private wasKnocked = false;
+  private wasDead = false;
+  private wasSlowed = false;
+  private prevVy = 0;
+  /** Fastest fall since leaving the ground: sets how hard the landing is. */
+  private fallSpeed = 0;
+  private pantTimer = 0;
+  private trailTimer = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -78,16 +85,30 @@ export class ChickenView {
     private readonly speedRef: number,
     name?: string,
     look?: ChickenLook,
+    opts: { local?: boolean } = {},
   ) {
     this.fallbackColor = color;
+    this.local = opts.local ?? false;
     this.rig = new ChickenRig(scene, chickenAssets);
     this.rig.setAppearance(rigAppearance(look, color));
-    const height = chickenAssets.rig.canvas.height * chickenAssets.rig.displayScale;
-    this.aura = scene.add.circle(0, -height * 0.45, height * 0.6).setStrokeStyle(3, 0x4fc3f7, 0.9).setVisible(false);
-    this.container = scene.add.container(0, 0, [this.rig.container, this.aura]).setDepth(5);
-    this.label = name
-      ? scene.add.text(0, 0, name, { fontFamily: 'sans-serif', fontSize: '12px', color: '#1b1b1b', backgroundColor: '#ffffffaa', padding: { x: 3, y: 1 } }).setOrigin(0.5, 1).setDepth(6)
-      : null;
+    const img = (name: string, x: number, y: number, scale = ART) => (scene.textures.exists(fxKey(name)) ? scene.add.image(x, y, fxKey(name)).setScale(scale).setVisible(false) : null);
+    this.overlay = {
+      lines: img('speedlines', -34, -HEIGHT * 0.45),
+      flame: img('nitro_flame', -30, -HEIGHT * 0.3),
+      bubble: img('bubble', 0, -HEIGHT * 0.45, ART * 0.95),
+      shield: img('shield', 6, -HEIGHT * 0.45, ART * 0.8),
+      freeze: img('freeze', 0, -HEIGHT * 0.45, ART * 0.8),
+      parachute: img('parachute', 0, -HEIGHT * 1.25, ART * 0.75),
+    };
+    this.overlay.flame?.setOrigin(1, 0.5).setPosition(-8, -HEIGHT * 0.3);
+    this.overlay.lines?.setOrigin(1, 0.5).setPosition(-10, -HEIGHT * 0.45);
+    this.starRing = scene.add.container(0, -HEIGHT * 1.02).setVisible(false);
+    const ringStars = scene.textures.exists(fxKey('star')) ? [0, 1, 2].map(() => scene.add.image(0, 0, fxKey('star')).setScale(ART * 0.5)) : [];
+    this.starRing.add(ringStars);
+    const behind = [this.overlay.lines, this.overlay.flame].filter((o): o is Phaser.GameObjects.Image => !!o);
+    const front = [this.overlay.bubble, this.overlay.shield, this.overlay.freeze, this.overlay.parachute].filter((o): o is Phaser.GameObjects.Image => !!o);
+    this.container = scene.add.container(0, 0, [...behind, this.rig.container, ...front, this.starRing]).setDepth(5);
+    this.label = name ? scene.add.text(0, 0, name, outlined(11, { color: this.local ? '#ffd54f' : '#ffffff', strokeThickness: 3 })).setOrigin(0.5, 1).setDepth(6) : null;
   }
 
   /** Look and visible equipment; can be changed live (editor preview). */
@@ -95,41 +116,126 @@ export class ChickenView {
     this.rig.setAppearance(rigAppearance(look, this.fallbackColor));
   }
 
+  private get rocket(): boolean {
+    return this.rig.currentAppearance.items.includes('rocket_tail');
+  }
+
   update(pose: ChickenPose, frameSeconds: number): void {
+    const { feetX: x, feetY: y } = pose;
+    if (!pose.grounded) this.fallSpeed = Math.max(this.fallSpeed, pose.vy);
+
+    // Landing: dust and squash scaled by how fast the chicken came down; a hard landing shakes the own camera.
     if (!this.wasGrounded && pose.grounded && !pose.dead) {
-      this.squash = 0.6;
-      dust(this.scene, pose.feetX, pose.feetY, 6);
+      const strength = Phaser.Math.Clamp((this.fallSpeed - 250) / 700, 0, 1);
+      this.squash = 0.35 + 0.65 * strength;
+      dust(this.scene, x, y, 0.2 + strength * 0.8);
+      if (this.local && strength > 0.75) this.scene.cameras.main.shake(80, 0.0025);
+      this.fallSpeed = 0;
     } else if (this.wasGrounded && !pose.grounded && pose.vy < 0) {
-      dust(this.scene, pose.feetX, pose.feetY, 4);
+      dust(this.scene, x, y, 0.1);
+      this.stretch = 1;
+      this.fallSpeed = 0;
+    } else if (!pose.grounded && !pose.dead && pose.vy < this.prevVy - 250 && pose.vy < 0) {
+      // A jump in mid-air: rocket tail thrust or an angel feather.
+      this.stretch = 1;
+      if (this.rocket) {
+        dust(this.scene, x, y + 4, 0.5);
+        this.overlay.flame?.setVisible(true).setAngle(-90).setPosition(0, 0);
+        this.scene.time.delayedCall(160, () => this.overlay.flame?.setAngle(0).setPosition(-8, -HEIGHT * 0.3));
+      } else feathers(this.scene, x, y - 10, 5);
+      this.fallSpeed = 0;
     }
     this.wasGrounded = pose.grounded;
+    this.prevVy = pose.vy;
+
+    // Death: feathers fly, a splat stays; respawn pops the chicken back in with sparkles.
+    if (pose.dead && !this.wasDead) {
+      feathers(this.scene, x, y - HEIGHT * 0.5, 14, this.fallbackColor);
+      splat(this.scene, x, y);
+      if (this.local) this.scene.cameras.main.shake(120, 0.005);
+    } else if (!pose.dead && this.wasDead) {
+      this.pop = 0;
+      sparkles(this.scene, x, y - HEIGHT * 0.5, 10);
+    }
+    this.wasDead = pose.dead;
+    if (pose.slowed && !this.wasSlowed) shards(this.scene, x, y - HEIGHT * 0.5);
+    this.wasSlowed = !!pose.slowed;
 
     const moving = pose.grounded && Math.abs(pose.vx) > 5;
     let anim = 'idle';
     if (pose.celebrating) anim = 'celebrate';
     else if (pose.knockback || pose.dead) anim = 'hit';
-    else if (!pose.grounded) anim = pose.gliding && this.rig.assets.animations.animations.glide ? 'glide' : pose.vy < 0 ? 'jump' : 'fall';
+    else if (!pose.grounded) anim = (pose.gliding || pose.parachute) && this.rig.assets.animations.animations.glide ? 'glide' : pose.vy < 0 ? 'jump' : 'fall';
     else if (moving) anim = 'run';
     this.rig.play(anim, anim === 'hit' && !this.wasKnocked);
+    if (anim === 'hit' && !this.wasKnocked && !pose.dead) this.dizzy();
     this.wasKnocked = anim === 'hit';
-    this.rig.speed = anim === 'run' && this.rig.animation?.speedFromVelocity ? Phaser.Math.Clamp(Math.abs(pose.vx) / this.speedRef, 0.6, 2) : 1;
+    const tired = pose.exhausted ? 0.7 : 1;
+    this.rig.speed = anim === 'run' && this.rig.animation?.speedFromVelocity ? Phaser.Math.Clamp(Math.abs(pose.vx) / this.speedRef, 0.6, 2) * tired : 1;
     this.rig.update(frameSeconds);
 
+    // Exhausted: little panting puffs at the beak. Sprinting: a dust trail.
+    this.pantTimer -= frameSeconds;
+    if (pose.exhausted && !pose.dead && this.pantTimer <= 0) {
+      puff(this.scene, x + pose.facing * 16, y - HEIGHT * 0.75, pose.facing);
+      this.pantTimer = 0.4;
+    }
+    this.trailTimer -= frameSeconds;
+    if (pose.sprinting && pose.grounded && moving && this.trailTimer <= 0) {
+      puff(this.scene, x - pose.facing * 10, y - 2, -pose.facing);
+      this.trailTimer = 0.1;
+    }
+
+    // Overlays (inside the container, so they turn with the chicken).
+    const fast = pose.sprinting && Math.abs(pose.vx) > this.speedRef * 1.15;
+    this.overlay.lines?.setVisible(!pose.dead && (fast || !!pose.nitro)).setAlpha(pose.nitro ? 0.8 : 0.45);
+    if (this.overlay.flame && this.overlay.flame.angle === 0) this.overlay.flame.setVisible(!!pose.nitro && !pose.dead).setScale(ART * Phaser.Math.FloatBetween(0.85, 1.1), ART);
+    this.overlay.bubble?.setVisible(!!pose.bubble).setScale(ART * (0.95 + 0.03 * Math.sin(this.scene.time.now / 190)));
+    this.overlay.shield?.setVisible(!!pose.shield && !pose.bubble).setAlpha(0.75 + 0.25 * Math.sin(this.scene.time.now / 150));
+    this.overlay.freeze?.setVisible(!!pose.slowed).setAlpha(0.85);
+    this.overlay.parachute?.setVisible(!!pose.parachute && !pose.grounded).setAngle(6 * Math.sin(this.scene.time.now / 260));
+
     this.squash *= Math.pow(0.0005, frameSeconds);
-    const squashY = 1 - 0.2 * this.squash;
-    this.container.setPosition(pose.feetX, pose.feetY);
-    this.container.setScale(pose.facing * (2 - squashY), squashY);
-    this.container.setAlpha(pose.dead || pose.faded ? 0.4 : 1);
-    this.aura.setVisible(Boolean(pose.bubble || pose.shield)).setStrokeStyle(3, pose.bubble ? 0x4fc3f7 : 0xffd54f, 0.9);
-    const height = chickenAssets.rig.canvas.height * chickenAssets.rig.displayScale;
-    this.label?.setPosition(pose.feetX, pose.feetY - height * 0.95).setAlpha(pose.faded ? 0.5 : 1);
+    this.stretch *= Math.pow(0.0004, frameSeconds);
+    this.pop = Math.min(1, this.pop + frameSeconds * 5);
+    const popScale = this.pop < 1 ? Phaser.Math.Easing.Back.Out(this.pop) : 1;
+    const sy = (1 - 0.22 * this.squash + 0.12 * this.stretch) * popScale;
+    const sx = (2 - (1 - 0.22 * this.squash + 0.12 * this.stretch)) * popScale;
+    this.container.setPosition(x, y);
+    this.container.setScale(pose.facing * sx, sy);
+    this.container.setAlpha(pose.dead ? 0 : pose.faded ? 0.4 : 1);
+    // Stars orbit on a flat ellipse around the head.
+    this.starRing.list.forEach((s, i) => {
+      const a = this.scene.time.now / 160 + (i * Math.PI * 2) / 3;
+      (s as Phaser.GameObjects.Image).setPosition(Math.cos(a) * 16, Math.sin(a) * 5);
+    });
+    this.label?.setPosition(x, y - HEIGHT * 0.98).setAlpha(pose.faded || pose.dead ? 0.4 : 1);
   }
 
-  /** Wing flap attack: a quick extra wing swing on top of the current animation. */
+  /** Stars circling the head for a moment (after a hit). */
+  private dizzy(): void {
+    this.starRing.setVisible(true);
+    this.scene.time.delayedCall(900, () => this.starRing.setVisible(false));
+  }
+
+  /** Hit by an opponent's item: a quick blink and a few feathers on top of the knockback animation. */
+  hit(): void {
+    const { x, y } = this.container;
+    feathers(this.scene, x, y - HEIGHT * 0.5, 6, this.fallbackColor);
+    this.scene.tweens.add({ targets: this.rig.container, alpha: 0.25, duration: 60, yoyo: true, repeat: 2, onComplete: () => this.rig.container.setAlpha(1) });
+    if (this.local) this.scene.cameras.main.shake(120, 0.004);
+  }
+
+  /** Feet position (bottom centre) of the last update, for effects placed at the chicken. */
+  get feet(): { x: number; y: number } {
+    return { x: this.container.x, y: this.container.y };
+  }
+
   /** Wing flap attack (F): the chicken has no separate wings, so the tail feathers flick instead. */
   flapAttack(): void {
     const tail = this.rig.layers.find((l) => l.key === 'part:tail');
     if (tail) this.scene.tweens.add({ targets: tail.def, rotation: 40, duration: 90, yoyo: true, onComplete: () => (tail.def.rotation = 0) });
+    puff(this.scene, this.container.x + Math.sign(this.container.scaleX) * 22, this.container.y - HEIGHT * 0.5, Math.sign(this.container.scaleX));
   }
 
   destroy(): void {
