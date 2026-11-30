@@ -44,7 +44,7 @@ Nach dem **ersten** Push ist das Paket privat. Öffentlich stellen: GitHub → *
 
 ```sh
 cd deploy/mittwald
-cp .env.example .env      # ausfüllen: IMAGE, APP_URL, ADMIN_PASSWORD; ALLOW_DEV_TICKETS bleibt 0
+cp .env.example .env      # ausfüllen: IMAGE, APP_URL, ADMIN_PASSWORD (alle drei, sonst kommen sie leer an)
 mw stack deploy
 ```
 

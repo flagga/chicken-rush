@@ -1,15 +1,17 @@
 # Stack definition for mittwald container hosting (`mw stack deploy` reads docker-compose compatible files).
 # Values come from deploy/mittwald/.env (template: .env.example), see docs/DEPLOYMENT_MITTWALD.md.
+# Only plain ${VAR}: the mittwald CLI does not understand Compose's ${VAR:?error} / ${VAR:-default} forms and would
+# send them literally. A variable missing from .env therefore arrives empty: fill in all three.
 services:
   app:
-    image: ${IMAGE:?set IMAGE to the pushed chicken-rush image}
+    image: ${IMAGE}
     ports:
       - "8080:8080/tcp"
     environment:
-      APP_URL: ${APP_URL:?set APP_URL, e.g. https://chicken-rush.example.com}
-      # 1 lets anyone with the URL join the dev race (/dev/race). Must be 0 for the real event.
-      ALLOW_DEV_TICKETS: ${ALLOW_DEV_TICKETS:-0}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD for the /admin login}
+      APP_URL: ${APP_URL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      # 1 lets anyone with the URL join the dev race (/dev/race). Must stay 0 for the real event.
+      ALLOW_DEV_TICKETS: "0"
     volumes:
       - chicken-rush-data:/var/lib/chicken-rush
     deploy:
