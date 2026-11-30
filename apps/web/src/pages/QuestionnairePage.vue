@@ -113,9 +113,7 @@ async function seal() {
           </button>
         </div>
         <div v-else class="flex h-full flex-col items-center justify-center gap-4">
-          <button class="wax-seal" :class="{ pressed: submitted || sealing, ready: done === questions.length }" :disabled="submitted || done < questions.length" @click="seal">
-            <span>🐾</span>
-          </button>
+          <button class="wax-seal" :class="{ pressed: submitted || sealing, ready: done === questions.length }" :disabled="submitted || done < questions.length" aria-label="Stallbuch versiegeln" @click="seal" />
           <p v-if="!submitted && done < questions.length" class="text-stone-500">Noch {{ questions.length - done }} {{ questions.length - done === 1 ? 'Seite' : 'Seiten' }} offen</p>
           <p v-if="error" class="text-sm text-red-600">{{ error }}</p>
         </div>
@@ -133,30 +131,29 @@ async function seal() {
   display: grid;
   grid-template-columns: 1fr 1fr;
   min-height: 26rem;
-  border: 4px solid var(--color-ink);
-  border-radius: 1rem 1rem 1.25rem 1.25rem;
-  background: #8a4b22;
-  padding: 0.6rem;
-  box-shadow: 0 6px 0 var(--color-ink);
+  background: url("/art/ui/ui_book_spread.png") center / 100% 100% no-repeat;
+  padding: 5% 4%;
   perspective: 1600px;
 }
 .page {
-  padding: 1.75rem 2rem;
-  background: linear-gradient(90deg, #fffaf0, #fbf0d9);
-}
-.page.left {
-  border-radius: 0.6rem 0 0 0.6rem;
-  box-shadow: inset -18px 0 24px -14px rgb(0 0 0 / 0.28);
+  min-width: 0;
+  padding: 1rem clamp(0.75rem, 3vw, 2rem);
+  overflow-wrap: anywhere;
 }
 .page.right {
-  border-radius: 0 0.6rem 0.6rem 0;
-  background: linear-gradient(90deg, #fbf0d9, #fffaf0);
-  box-shadow: inset 18px 0 24px -14px rgb(0 0 0 / 0.28);
   transform-origin: left center;
   transition: transform 0.26s ease-in;
 }
 .turning .page.right {
   transform: rotateY(-75deg);
+}
+@media (max-width: 38rem) {
+  .book {
+    grid-template-columns: 1fr;
+    border: 3px solid var(--color-ink);
+    border-radius: 1rem;
+    background: #fff4dc;
+  }
 }
 .answer {
   border: 2px solid var(--color-ink);
@@ -195,15 +192,10 @@ async function seal() {
   background: #c62828;
 }
 .wax-seal {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 9rem;
-  height: 9rem;
-  border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%;
-  background: radial-gradient(circle at 35% 30%, #ef5350, #b71c1c 70%);
-  box-shadow: 0 6px 0 #6d1010, inset 0 -6px 0 rgb(0 0 0 / 0.2);
-  font-size: 4rem;
+  max-width: 100%;
+  aspect-ratio: 1;
+  background: url("/art/ui/ui_wax_seal.png") center / contain no-repeat;
   filter: saturate(0.4) brightness(0.9);
   transition: transform 0.15s;
 }

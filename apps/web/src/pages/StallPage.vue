@@ -22,7 +22,7 @@ let game: Phaser.Game | undefined;
 let scene: StallScene | undefined;
 
 /** The places along the stall floor, left to right. */
-const SPOTS: Array<[PlaceId, number]> = [['book', 190], ['gossip', 450], ['ladder', 700], ['mirror', 900], ['shop', 1120], ['gym', 1350], ['start', 1600], ['yard', 1830]];
+const SPOTS: Array<[PlaceId, number]> = [['book', 190], ['gossip', 450], ['ladder', 700], ['mirror', 900], ['shop', 1120], ['gym', 1350], ['start', 1600], ['yard', 1800]];
 
 const me = computed(() => session.me);
 const state = computed(() => ({ next: nextStep.value?.place ?? null, closed: closedPlaces.value }));
@@ -49,6 +49,7 @@ onMounted(async () => {
     hint();
   });
   game.events.on('go', (id: PlaceId) => void router.push(place(id).path));
+  game.events.on('legend', () => void router.push('/legende'));
   game.scene.add('stall', StallScene, true, {
     setup: {
       me: { color: me.value!.chicken.color, hair: me.value!.chicken.hair, equipment: me.value!.chicken.equipment },

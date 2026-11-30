@@ -51,14 +51,14 @@ async function refund(id: AttributeId) {
       <h1 class="place-title mb-4">🏋️ Fitness-Scheune</h1>
       <p v-if="s.locked" class="mb-3 rounded-xl bg-stone-200 p-3">🔒 {{ s.locked }}</p>
       <p v-if="loadout.error" class="mb-3 rounded-xl bg-red-50 p-2 text-sm text-red-700">{{ loadout.error }}</p>
-      <div class="grid grid-cols-3 gap-5">
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <section v-for="id in ATTRIBUTE_IDS" :key="id" class="machine card flex flex-col items-center p-4" :class="{ active: training === id }">
           <h2 class="text-xl font-semibold">{{ label(id) }}</h2>
           <div class="text-sm text-stone-600">{{ MACHINES[id].effect }}</div>
-          <div class="relative my-3 flex h-44 w-full items-end justify-center">
-            <img v-if="hasArt(MACHINES[id].art)" :src="`/art/${MACHINES[id].art}.png`" alt="" class="absolute inset-x-0 bottom-0 mx-auto max-h-40" />
+          <div class="machine-stage relative my-3 flex h-44 w-full items-end justify-center" :data-machine="hasArt(MACHINES[id].art) ? id : undefined">
+            <img v-if="hasArt(MACHINES[id].art)" :src="`/art/${MACHINES[id].art}.png`" alt="" class="machine-art absolute inset-x-0 bottom-0 mx-auto size-40 max-w-full object-contain object-bottom" />
             <span v-else class="machine-icon">{{ MACHINES[id].icon }}</span>
-            <ChickenImg :look="appearanceOf(s)" :pose="training === id ? MACHINES[id].pose : 'idle'" class="relative h-28 w-28" :class="{ 'train-bounce': training === id }" />
+            <ChickenImg :look="appearanceOf(s)" :pose="training === id ? MACHINES[id].pose : 'idle'" class="rider relative size-24" :class="{ 'train-bounce': training === id }" />
             <span v-if="training === id" class="spark pop-in">+{{ per }} %</span>
           </div>
           <!-- Ten notches: trained levels filled. -->
@@ -81,6 +81,20 @@ async function refund(id: AttributeId) {
 <style scoped>
 .machine.active {
   box-shadow: 0 3px 0 var(--color-ink), 0 0 0 4px #ffc83d;
+}
+.machine-stage[data-machine="speed"] .rider {
+  bottom: 30px;
+}
+.machine-stage[data-machine="jump"] .rider {
+  bottom: 62px;
+}
+.machine-stage[data-machine="wings"] .machine-art {
+  width: min(60%, 8rem);
+  left: auto;
+  right: 0;
+}
+.machine-stage[data-machine="wings"] .rider {
+  right: min(23%, 3.125rem);
 }
 .machine-icon {
   position: absolute;

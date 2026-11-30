@@ -13,9 +13,12 @@ export interface LegendSetup {
   name: string;
   /** Pages with a drawn picture (art/story/story_<n>.png); the others are composed from the level art. */
   drawn: number[];
+  drawnEgg?: boolean;
 }
 
 const NIGHT = 0x5a64b4;
+/** Chickens asleep in the moonlit stall (page 2). */
+const MOONLIGHT = 0xbfc3ea;
 const PAGES = 6;
 
 /**
@@ -41,7 +44,10 @@ export class LegendScene extends Phaser.Scene {
     preloadChickenAtlas(this);
     preloadLevelArt(this);
     preloadFx(this);
-    for (const n of this.setup.drawn) this.load.image(`story:${n}`, `/art/story/story_${n}.png`);
+    if (!this.textures.exists('hub:perch')) this.load.image('hub:perch', '/art/hub/perch.png');
+    if (!this.textures.exists('hub:bg')) this.load.image('hub:bg', '/art/hub/hub_bg.png');
+    for (const n of this.setup.drawn) this.load.image(`story:${n}`, `/art/story/story_${n}${n === 2 ? '_bg' : ''}.png`);
+    if (this.setup.drawnEgg) this.load.image('story:egg', '/art/ui/ui_egg.png');
   }
 
   create(): void {
@@ -49,8 +55,9 @@ export class LegendScene extends Phaser.Scene {
     for (let n = 1; n <= PAGES; n++) {
       const c = this.add.container(0, 0).setAlpha(0).setVisible(false);
       this.chickens.push([]);
-      if (this.setup.drawn.includes(n)) c.add(this.add.image(STAGE.width / 2, STAGE.height / 2, `story:${n}`).setDisplaySize(STAGE.width, STAGE.height));
-      else this.compose(n, c);
+      const drawn = this.textures.exists(`story:${n}`);
+      if (drawn) c.add(this.add.image(STAGE.width / 2, STAGE.height / 2, `story:${n}`).setDisplaySize(STAGE.width, STAGE.height));
+      if (!drawn || n === 2 || n === 6) this.compose(n, c, drawn);
       this.pages.push(c);
     }
     this.game.events.emit('legend-ready');
@@ -85,7 +92,7 @@ export class LegendScene extends Phaser.Scene {
     for (const c of this.chickens[this.current] ?? []) c.update(ms / 1000);
   }
 
-  private compose(n: number, c: Phaser.GameObjects.Container): void {
+  private compose(n: number, c: Phaser.GameObjects.Container, drawn: boolean): void {
     const W = STAGE.width;
     const H = STAGE.height;
     const floor = H - 150;
@@ -101,8 +108,10 @@ export class LegendScene extends Phaser.Scene {
       if (door) c.add(door.setTint(0xb0a0d0));
     } else if (n === 2) {
       // The stall at night: perches full of sleeping chickens (the real ones), little Zzz rising.
-      c.add(backdrop(this, 'stall', ['far', 'mid'], NIGHT));
-      c.add(this.add.rectangle(W / 2, H / 2, W, H, 0x101030, 0.3));
+      if (!drawn) {
+        c.add(backdrop(this, 'stall', ['far', 'mid'], NIGHT));
+        c.add(this.add.rectangle(W / 2, H / 2, W, H, 0x101030, 0.3));
+      }
       const rows = [floor - 420, floor - 200, floor];
       const sleepers = this.setup.sleepers.slice(0, 12);
       rows.forEach((y, r) => {
@@ -110,14 +119,17 @@ export class LegendScene extends Phaser.Scene {
         const inRow = sleepers.filter((_, i) => i % 3 === r);
         inRow.forEach((look, i) => {
           const x = W * 0.24 + ((i + 0.5) * (W * 0.52)) / Math.max(1, inRow.length);
-          const ch = new StageChicken(this, look, x, y, { facing: i % 2 ? -1 : 1, scale: 2.2 });
+          const ch = new StageChicken(this, look, x, y + 6, { facing: i % 2 ? -1 : 1, scale: 2.2 });
+          ch.shade = MOONLIGHT;
           c.add(ch.view.container);
           this.chickens[1]!.push(ch);
-          this.time.addEvent({ delay: Phaser.Math.Between(1400, 2600), loop: true, callback: () => c.visible && this.zzz(c, x + 30, y - 150) });
+          this.time.addEvent({ delay: Phaser.Math.Between(1400, 2600), loop: true, callback: () => c.visible && this.zzz(c, x + 40, y - 175) });
         });
       });
-      const lantern = piece(this, 'stall', 'stall_deco_lantern', W * 0.86, 330, 220);
-      if (lantern) c.add(lantern);
+      if (!drawn) {
+        const lantern = piece(this, 'stall', 'stall_deco_lantern', W * 0.86, 330, 220);
+        if (lantern) c.add(lantern);
+      }
     } else if (n === 3) {
       // The barn, the Golden Chicken on its nest, glowing.
       c.add(backdrop(this, 'stall', ['far', 'mid', 'near'], 0xd8c8b0));
@@ -155,18 +167,27 @@ export class LegendScene extends Phaser.Scene {
       for (const o of [nest, statue]) if (o) c.add(o);
       c.add(this.add.text(end.x, end.y - 150, '★', outlined(64, { color: '#ffc83d' })).setOrigin(0.5));
     } else if (n === 5) {
-      // Oma Gertrude close up: the page puts her portrait in the middle, the barn softly behind.
-      c.add(backdrop(this, 'stall', ['far', 'mid'], 0xc8b8a0));
-      c.add(this.add.rectangle(W / 2, H / 2, W, H, 0xfff3d6, 0.35));
+      // Oma Gertrude close up: the page puts her portrait in the middle, the warm barn softly behind.
+      if (this.textures.exists('hub:bg')) {
+        const barn = this.add.image(W / 2, H / 2, 'hub:bg');
+        c.add(barn.setScale(Math.max(W / barn.width, H / barn.height) * 1.15));
+        c.add(this.add.rectangle(W / 2, H / 2, W, H, 0xfff3d6, 0.3));
+        const glow = this.add.pointlight(W / 2, H * 0.4, 0xffd54f, 520, 0.18);
+        c.add(glow);
+      } else {
+        c.add(backdrop(this, 'stall', ['far', 'mid'], 0xc8b8a0));
+        c.add(this.add.rectangle(W / 2, H / 2, W, H, 0xfff3d6, 0.35));
+      }
     } else if (n === 6) {
       // One egg in the straw, in the moonlight, the player's name on it.
-      c.add(backdrop(this, 'stall', ['far', 'mid', 'near'], NIGHT));
-      c.add(this.add.rectangle(W / 2, H / 2, W, H, 0x101030, 0.4));
-      const moon = this.add.pointlight(W / 2, floor - 220, 0xdde6ff, 420, 0.35);
-      c.add(moon);
-      const hay = piece(this, 'stall', 'stall_deco_hay_pile', W / 2, floor + 60, 200);
-      if (hay) c.add(hay.setScale(hay.scale * 1.6, hay.scale));
-      this.egg = this.makeEgg(W / 2, floor + 10, this.setup.name);
+      if (!drawn) {
+        c.add(backdrop(this, 'stall', ['far', 'mid', 'near'], NIGHT));
+        c.add(this.add.rectangle(W / 2, H / 2, W, H, 0x101030, 0.4));
+        c.add(this.add.pointlight(W / 2, floor - 220, 0xdde6ff, 420, 0.35));
+        const hay = piece(this, 'stall', 'stall_deco_hay_pile', W / 2, floor + 60, 200);
+        if (hay) c.add(hay.setScale(hay.scale * 1.6, hay.scale));
+      }
+      this.egg = this.makeEgg(W / 2, drawn ? H * 0.79 : floor + 10, this.setup.name);
       c.add(this.egg);
       this.tweens.add({ targets: this.egg, angle: { from: -4, to: 4 }, duration: 160, yoyo: true, repeat: -1, repeatDelay: 1300, ease: 'Sine.InOut' });
     }
@@ -178,8 +199,12 @@ export class LegendScene extends Phaser.Scene {
     return star;
   }
 
-  /** A perch from the stall's plank art (left end, middle, right end). */
-  private plank(x: number, y: number, width: number): Phaser.GameObjects.Container {
+  /** A perch: the painted perch art stretched along, or the stall's plank art without it. */
+  private plank(x: number, y: number, width: number): Phaser.GameObjects.GameObject {
+    if (this.textures.exists('hub:perch')) {
+      const perch = this.add.image(x, y, 'hub:perch').setOrigin(0, 0);
+      return perch.setDisplaySize(width, 34).setTint(MOONLIGHT);
+    }
     const c = this.add.container(0, 0);
     const tile = 80;
     const n = Math.max(3, Math.round(width / tile));
@@ -211,15 +236,21 @@ export class LegendScene extends Phaser.Scene {
     }
   }
 
-  /** The player's egg (placeholder until the drawn egg exists): cream, speckled, the name in child's handwriting. */
+  /** Paint the player's name separately so the egg art can be reused for every player. */
   private makeEgg(x: number, y: number, name: string): Phaser.GameObjects.Container {
+    // The name written on the egg: smaller for long names, wrapped inside the egg's widest part.
+    const size = name.length > 14 ? 24 : name.length > 9 ? 30 : 38;
+    const label = this.add.text(0, -118, name, { fontFamily: '"Comic Sans MS", Fredoka, cursive', fontSize: `${size}px`, color: '#3b2352', align: 'center', wordWrap: { width: 130 } }).setOrigin(0.5).setAngle(-8);
+    if (this.textures.exists('story:egg')) {
+      const egg = this.add.image(0, 0, 'story:egg').setOrigin(0.5, 1).setDisplaySize(203, 237);
+      return this.add.container(x, y, [egg, label]);
+    }
     const g = this.add.graphics();
     g.fillStyle(0x3b2352).fillEllipse(0, -130, 196, 266);
     g.fillStyle(0xfff6e4).fillEllipse(0, -130, 180, 250);
     g.fillStyle(0xffffff, 0.8).fillEllipse(-40, -190, 40, 60);
     g.fillStyle(0xd9a860, 0.4);
     for (const [dx, dy, r] of [[45, -70, 8], [-50, -60, 6], [30, -200, 6], [-20, -100, 5], [55, -150, 5]] as const) g.fillCircle(dx, dy, r);
-    const label = this.add.text(0, -125, name, { fontFamily: '"Comic Sans MS", Fredoka, cursive', fontSize: name.length > 9 ? '30px' : '40px', color: '#3b2352', align: 'center', wordWrap: { width: 160 } }).setOrigin(0.5).setAngle(-8);
     return this.add.container(x, y, [g, label]);
   }
 }

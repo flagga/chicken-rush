@@ -46,7 +46,7 @@ export class StallScene extends Phaser.Scene {
   private me!: StageChicken;
   private oma!: StageChicken;
   private others: Array<{ c: StageChicken; target: number; wait: number; label: Phaser.GameObjects.Text }> = [];
-  private props = new Map<PlaceId, { box: Phaser.GameObjects.Container; glow: Phaser.GameObjects.PointLight; lock: Phaser.GameObjects.Text; bounce?: Phaser.Tweens.Tween }>();
+  private props = new Map<PlaceId, { box: Phaser.GameObjects.Container; glow: Phaser.GameObjects.PointLight; lock: Phaser.GameObjects.Text; image?: Phaser.GameObjects.Image; bounce?: Phaser.Tweens.Tween }>();
   private walking: { to: number; speed: number; place: PlaceId } | null = null;
   private clock!: Phaser.GameObjects.Graphics;
 
@@ -67,11 +67,16 @@ export class StallScene extends Phaser.Scene {
 
   create(): void {
     const W = STAGE.width;
-    if (this.setup.drawn.includes('bg')) this.add.image(W / 2, STAGE.height / 2, 'hub:bg').setDisplaySize(W, STAGE.height).setDepth(-10);
-    else backdrop(this, 'stall', ['far', 'mid', 'near']);
-    this.floor();
+    if (this.textures.exists('hub:bg')) {
+      const bg = this.add.image(W / 2, STAGE.height / 2, 'hub:bg').setDepth(-10);
+      bg.setScale(Math.max(W / bg.width, STAGE.height / bg.height));
+    } else {
+      backdrop(this, 'stall', ['far', 'mid', 'near']);
+      this.floor();
+    }
     this.decorate();
     for (const spot of this.setup.spots) this.buildProp(spot);
+    this.buildLegendShelf();
     this.buildClock();
 
     // The stall mates wander about; the own chicken stands in the middle with the arrow.
@@ -102,6 +107,9 @@ export class StallScene extends Phaser.Scene {
       const next = state.next === id;
       p.lock.setVisible(closed);
       p.box.setAlpha(closed ? 0.55 : 1);
+      if (id === 'start' && p.image && this.textures.exists('hub:barn_door_open')) {
+        p.image.setTexture(closed ? 'hub:barn_door' : 'hub:barn_door_open');
+      }
       p.glow.setVisible(next);
       p.bounce?.stop();
       p.box.y = 0;
@@ -190,11 +198,12 @@ export class StallScene extends Phaser.Scene {
     const add = (o: Phaser.GameObjects.GameObject | null) => o && box.add(o);
     const art = HUB_ART[spot.id];
     let top = FLOOR - 220;
-    if (art && this.setup.drawn.includes(art)) {
-      const img = this.add.image(x, FLOOR + 40, `hub:${art}`).setOrigin(0.5, 1);
-      img.setScale(Math.min(1, 380 / img.height));
-      top = FLOOR + 40 - img.displayHeight;
-      add(img);
+    let image: Phaser.GameObjects.Image | undefined;
+    if (art && this.textures.exists(`hub:${art}`)) {
+      image = this.add.image(x, FLOOR + 40, `hub:${art}`).setOrigin(0.5, 1);
+      image.setScale(Math.min(1, 216 / image.width, 380 / image.height));
+      top = FLOOR + 40 - image.displayHeight;
+      add(image);
     } else top = this.placeholder(spot.id, x, add);
     // The sign: an icon on the wooden board, the name underneath.
     const sign = this.textures.exists(key(COMMON_ART)) && this.textures.get(key(COMMON_ART)).has('sign_board') ? this.add.image(x, top - 20, key(COMMON_ART), 'sign_board').setOrigin(0.5, 1).setDisplaySize(170, 110) : null;
@@ -211,7 +220,17 @@ export class StallScene extends Phaser.Scene {
       sparkles(this, x, top, 8, 160);
       this.go(spot);
     });
-    this.props.set(spot.id, { box, glow, lock });
+    this.props.set(spot.id, { box, glow, lock, image });
+  }
+
+  private buildLegendShelf(): void {
+    if (!this.textures.exists('hub:shelf')) return;
+    const shelf = this.add.image(170, 432, 'hub:shelf').setOrigin(0.5, 1).setDepth(1);
+    shelf.setScale(Math.min(146 / shelf.width, 170 / shelf.height)).setInteractive({ useHandCursor: true });
+    const label = this.add.text(shelf.x, shelf.y + 8, 'Die Legende', outlined(26)).setOrigin(0.5, 0).setDepth(1).setVisible(false);
+    shelf.on('pointerover', () => label.setVisible(true));
+    shelf.on('pointerout', () => label.setVisible(false));
+    shelf.on('pointerdown', () => this.game.events.emit('legend'));
   }
 
   /** The composed stand-in for each place (until hub art is drawn); returns the top of the thing (sign goes above). */
@@ -273,6 +292,11 @@ export class StallScene extends Phaser.Scene {
   }
 
   private buildClock(): void {
+    if (this.textures.exists('hub:clock')) {
+      this.add.image(STAGE.width / 2, 300, 'hub:clock').setDisplaySize(156, 156).setDepth(-2);
+      this.clock = this.add.graphics().setDepth(-1);
+      return;
+    }
     const g = this.add.graphics().setDepth(-1);
     g.fillStyle(0x7a4520).fillCircle(STAGE.width / 2, 300, 74);
     g.fillStyle(0xfff8e7).fillCircle(STAGE.width / 2, 300, 62);

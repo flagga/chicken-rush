@@ -65,7 +65,11 @@ async function done() {
         </div>
         <!-- Bits of shell still lying around the chick. -->
         <div v-if="stage === 'chick'" class="shell-bits pointer-events-none absolute inset-x-0 bottom-6 flex justify-center gap-24">
-          <span class="bit" /><span class="bit flip" />
+          <template v-if="hasArt('ui/ui_egg_hatched')">
+            <img src="/art/ui/ui_egg_hatched.png" alt="" class="h-16 -rotate-12" />
+            <img src="/art/ui/ui_egg_hatched.png" alt="" class="h-12 rotate-[20deg] scale-x-[-1]" />
+          </template>
+          <template v-else><span class="bit" /><span class="bit flip" /></template>
         </div>
       </div>
     </section>

@@ -37,6 +37,7 @@ onMounted(async () => {
   published.value = r.published;
   awards.value = r.awards ?? [];
   me.value = r.me ?? null;
+  if (r.published && awards.value.length === 0) void makePassport();
 });
 
 const pages = computed(() => awards.value.length + 1);
@@ -73,7 +74,7 @@ async function makePassport() {
     <p v-if="published === false" class="card p-6 text-center text-lg">Die Chronik wird nach dem großen Lauf aufgeschlagen.</p>
     <template v-else-if="published && me">
       <div class="mb-[-6px] flex gap-1.5 pl-10">
-        <button v-for="n in pages" :key="n" class="bookmark" :class="{ filled: n - 1 < awards.length, here: n - 1 === page }" @click="turn(n - 1)" />
+        <button v-for="n in pages" :key="n" class="bookmark" :aria-label="n === pages ? 'Deine Seite' : awards[n - 1]?.title" :aria-current="n - 1 === page ? 'page' : undefined" :class="{ filled: n - 1 < awards.length, here: n - 1 === page }" @click="turn(n - 1)" />
       </div>
       <div class="book" :class="{ turning }">
         <div class="page left flex flex-col items-center justify-center">
@@ -101,7 +102,7 @@ async function makePassport() {
             <p class="text-lg">🏁 {{ me.place ? `Platz ${me.place} im großen Lauf, ${fmt(me.finishMs)}` : me.deaths !== null ? 'Beim großen Lauf dabei – das Nest war diesmal zu weit.' : 'Beim großen Lauf nicht mitgelaufen.' }}</p>
             <p class="text-lg">🪜 {{ me.correct }} richtige Tipps<span v-if="me.quizRank"> · Platz {{ me.quizRank }} der Hackordnung</span></p>
             <p v-if="me.deaths !== null" class="text-lg">🍳 {{ me.deaths }}× Rührei · 🥚 {{ me.hitsDealt }} Treffer verteilt</p>
-            <div v-if="me.knowsYouBest.length" class="flex items-center gap-2 text-lg">
+            <div v-if="me.knowsYouBest.length" class="flex flex-wrap items-center gap-2 text-lg">
               <span>💛 Kennt dich am besten:</span>
               <span v-for="k in me.knowsYouBest" :key="k.name" class="flex items-center gap-1 font-semibold"><ChickenImg :look="k.look" class="h-10 w-10" />{{ k.chickenName }}</span>
             </div>
@@ -112,7 +113,7 @@ async function makePassport() {
           </template>
         </div>
       </div>
-      <div class="mt-4 flex items-center justify-between">
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
         <button class="btn-ghost" :disabled="page === 0" @click="turn(page - 1)">◀ zurückblättern</button>
         <OmaPortrait pose="happy" class="h-20 w-20" />
         <button class="btn-ghost" :disabled="page >= pages - 1" @click="turn(page + 1)">weiterblättern ▶</button>
@@ -124,44 +125,47 @@ async function makePassport() {
 <style scoped>
 .book {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   min-height: 28rem;
-  border: 4px solid var(--color-ink);
-  border-radius: 1rem;
-  background: #6d3b1a;
-  padding: 0.6rem;
-  box-shadow: 0 6px 0 var(--color-ink);
+  background: url("/art/ui/ui_book_spread.png") center / 100% 100% no-repeat;
+  padding: 5% 4%;
   perspective: 1600px;
 }
 .page {
-  padding: 1.75rem 2rem;
-  background: linear-gradient(90deg, #fffaf0, #fbf0d9);
-}
-.page.left {
-  border-radius: 0.6rem 0 0 0.6rem;
-  box-shadow: inset -18px 0 24px -14px rgb(0 0 0 / 0.28);
+  min-width: 0;
+  padding: 1rem clamp(0.75rem, 3vw, 2rem);
+  overflow-wrap: anywhere;
 }
 .page.right {
-  border-radius: 0 0.6rem 0.6rem 0;
-  background: linear-gradient(90deg, #fbf0d9, #fffaf0);
-  box-shadow: inset 18px 0 24px -14px rgb(0 0 0 / 0.28);
   transform-origin: left center;
   transition: transform 0.26s ease-in;
+}
+@media (max-width: 38rem) {
+  .book {
+    grid-template-columns: 1fr;
+    border: 3px solid var(--color-ink);
+    border-radius: 1rem;
+    background: #fff4dc;
+  }
 }
 .turning .page.right {
   transform: rotateY(-75deg);
 }
 .title-band {
-  padding: 0.3rem 1.6rem;
-  background: #e8650f;
-  color: #fff;
-  font-size: 1.6rem;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.55rem 15%;
+  background: url("/art/ui/ui_banner_title.png") center / 100% 100% no-repeat;
+  color: var(--color-ink);
+  font-size: clamp(1rem, 2.4vw, 1.55rem);
+  line-height: 1.15;
   font-weight: 700;
-  text-shadow: 0 2px 0 rgb(59 35 82 / 0.5);
-  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
+  text-align: center;
 }
 .title-band.gold {
-  background: linear-gradient(#ffd54f, #f0a400);
+  filter: drop-shadow(0 2px 5px #ffc83d);
 }
 .bookmark {
   width: 1.1rem;

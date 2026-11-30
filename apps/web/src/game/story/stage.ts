@@ -53,6 +53,10 @@ export class StageChicken {
   vx = 0;
   celebrating = false;
   golden = false;
+  /** Light of the picture (moonlight etc.), multiplied over the chicken. */
+  set shade(color: number | null) {
+    this.view.rig.shade = color;
+  }
   grounded = true;
   vy = 0;
   face(dir: 1 | -1): void {

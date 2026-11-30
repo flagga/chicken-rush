@@ -117,7 +117,7 @@ async function submit(q: Question) {
         <h2 class="mb-4 text-2xl font-semibold">„{{ q.prompt }}“</h2>
         <p v-if="!q.targets?.length" class="text-stone-500">Bei dieser Frage tratschst du nicht mit.</p>
         <template v-else>
-          <div class="grid grid-cols-3 gap-6">
+          <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
             <div v-for="(t, i) in q.targets" :key="t.assignmentId" class="flex flex-col items-center">
               <!-- Before handing in: a thought bubble with the answers. Afterwards: what the chicken really said. -->
               <div v-if="!q.submitted" class="thought mb-2 w-full">
@@ -158,29 +158,26 @@ async function submit(q: Question) {
 <style scoped>
 .thought {
   position: relative;
-  border: 2px solid var(--color-ink);
-  border-radius: 1.5rem;
-  background: #fff;
+  border: 12px solid transparent;
+  border-image: url("/art/ui/ui_thought_bubble.png") 32 fill / 18px stretch;
   padding: 0.6rem;
-  box-shadow: 0 3px 0 var(--color-ink);
 }
 .thought::after {
   content: '';
   position: absolute;
   left: 50%;
-  bottom: -1.1rem;
+  bottom: -1.3rem;
   width: 0.9rem;
   height: 0.9rem;
   border: 2px solid var(--color-ink);
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0.6rem 0.7rem 0 -0.2rem #fff, 0.6rem 0.7rem 0 0 var(--color-ink);
+  background: #fffdfa;
+  box-shadow: 0.6rem 0.7rem 0 -0.2rem #fffdfa, 0.6rem 0.7rem 0 0 var(--color-ink);
 }
 .said {
   position: relative;
-  border: 2px solid var(--color-ink);
-  border-radius: 1.2rem;
-  background: #fffbe6;
+  border: 10px solid transparent;
+  border-image: url("/art/ui/ui_speech_bubble.png") 32 fill / 12px stretch;
   padding: 0.6rem 0.8rem;
   font-weight: 600;
 }
@@ -189,9 +186,8 @@ async function submit(q: Question) {
 }
 .bench {
   height: 1.1rem;
-  border: 2px solid var(--color-ink);
-  border-radius: 0.4rem;
-  background: repeating-linear-gradient(90deg, #f3c45b 0 10px, #e0ad43 10px 12px);
+  border-radius: 0.3rem;
+  background: url("/art/hub/perch.png") center / auto 100% repeat-x;
 }
 .verdict {
   position: absolute;

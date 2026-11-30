@@ -77,11 +77,11 @@ export async function passportPng(p: Passport): Promise<string> {
   ctx.font = '500 26px Fredoka, sans-serif';
   ctx.fillStyle = '#5e4777';
   ctx.fillText(p.name, 410, 212, W - 450);
-  round(ctx, 405, 235, Math.min(W - 450, 30 + ctx.measureText(p.title).width * 1.25), 54, 27);
+  ctx.font = '600 30px Fredoka, sans-serif';
+  round(ctx, 405, 235, Math.min(W - 450, 34 + ctx.measureText(p.title).width), 54, 27);
   ctx.fillStyle = p.golden ? '#ffc83d' : '#e8650f';
   ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.font = '600 30px Fredoka, sans-serif';
+  ctx.fillStyle = p.golden ? ink : '#fff';
   ctx.fillText(p.title, 422, 272, W - 480);
   ctx.fillStyle = ink;
   ctx.font = '500 28px Fredoka, sans-serif';

@@ -45,9 +45,9 @@ const ground = computed(() => session.coop.filter((c) => c.rank === null));
         <div class="flex flex-1 flex-wrap items-end gap-x-2">
           <div v-for="c in p.chickens" :key="c.id" class="flex w-28 flex-col items-center" :class="{ me: c.me }">
             <span v-if="c.me" class="you-arrow">▼</span>
-            <ChickenImg :look="c" :pose="p.rank === 1 ? 'celebrate' : 'idle'" class="h-24 w-24" />
             <span class="max-w-full truncate text-sm font-semibold" :class="{ 'text-amber-700': c.me }">{{ c.chickenName }}</span>
             <span class="max-w-full truncate text-xs text-stone-500">{{ c.name }}</span>
+            <ChickenImg :look="c" :pose="p.rank === 1 ? 'celebrate' : 'idle'" class="-mb-2 h-24 w-24" />
           </div>
         </div>
       </div>
@@ -77,17 +77,17 @@ const ground = computed(() => session.coop.filter((c) => c.rank === null));
   display: flex;
   align-items: flex-end;
   gap: 1rem;
-  padding: 0.75rem 0 0;
-  border-bottom: 16px solid #c98a45;
-  box-shadow: 0 4px 0 #7a4520;
+  padding: 0.75rem 1rem 20px;
+  margin-inline: -1rem;
+  background: url("/art/hub/perch.png") left bottom / auto 20px repeat-x;
   margin-bottom: 1.25rem;
 }
 .perch.top {
-  border-bottom-color: var(--color-gold);
-  box-shadow: 0 4px 0 #b7860b, 0 0 30px rgb(255 200 61 / 0.5);
+  filter: drop-shadow(0 4px 8px rgb(255 200 61 / 0.45));
 }
 .perch.floor {
-  border-bottom-color: #d8b878;
+  background-image: none;
+  border-bottom: 2px solid #d8b878;
 }
 .rank {
   display: flex;

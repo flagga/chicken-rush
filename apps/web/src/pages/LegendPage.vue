@@ -86,13 +86,15 @@ onMounted(async () => {
   const coop = await refreshCoop().catch(() => []);
   const sleepers = coop.filter((c) => !c.me);
   others.value = sleepers.length;
-  const drawn = [1, 2, 3, 4, 5, 6].filter((n) => hasArt(`story/story_${n}`));
+  const drawn = [1, 2, 3, 4, 6].filter((n) => hasArt(n === 2 ? 'story/story_2_bg' : `story/story_${n}`));
   game = new Phaser.Game({ type: Phaser.AUTO, parent: host.value, width: STAGE.width, height: STAGE.height, banner: false, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH } });
   game.events.once('legend-ready', () => {
     scene = game!.scene.getScene('legend') as LegendScene;
     read(1);
   });
-  game.scene.add('legend', LegendScene, true, { setup: { sleepers: sleepers.map((c) => ({ color: c.color, hair: c.hair, equipment: [] })), name: name.value, drawn } });
+  game.scene.add('legend', LegendScene, true, {
+    setup: { sleepers: sleepers.map((c) => ({ color: c.color, hair: c.hair, equipment: [] })), name: name.value, drawn, drawnEgg: hasArt('ui/ui_egg') },
+  });
   window.addEventListener('keydown', key);
 });
 onUnmounted(() => {

@@ -5,6 +5,7 @@ import type { Appearance } from '../game/appearance';
 import { gameConfig } from '../game/data';
 import { ChickenView } from '../game/render';
 import { preloadChickenAtlas } from '../game/rig/ChickenRig';
+import { hasArt } from '../story/art';
 
 /** Live preview of the chicken with its look and visible equipment (same renderer as the race). */
 const props = defineProps<{ appearance: Appearance }>();
@@ -15,11 +16,19 @@ let view: ChickenView | undefined;
 class PreviewScene extends Phaser.Scene {
   preload() {
     preloadChickenAtlas(this);
-    for (const layer of ['far', 'mid']) if (!this.textures.exists(`preview:${layer}`)) this.load.image(`preview:${layer}`, `/art/level/stall_bg_${layer}.png`);
+    // The painted stall interior (hub art) when delivered, else a piece of the stall level's background.
+    if (hasArt('hub/hub_bg')) {
+      if (!this.textures.exists('preview:barn')) this.load.image('preview:barn', '/art/hub/hub_bg.png');
+    } else for (const layer of ['far', 'mid']) if (!this.textures.exists(`preview:${layer}`)) this.load.image(`preview:${layer}`, `/art/level/stall_bg_${layer}.png`);
   }
   create() {
     // Rendered at 2× (camera zoom) so the chicken stays sharp; a piece of the stall behind it, a soft shadow below.
     this.cameras.main.setZoom(2).centerOn(110, 90).setBackgroundColor('#fde7c0');
+    if (this.textures.exists('preview:barn')) {
+      // The wall-floor line of the barn art sits at 84 % of its height: there the chicken stands.
+      const barn = this.add.image(110, 150 + (1 - 0.84) * 180, 'preview:barn').setOrigin(0.5, 1);
+      barn.setScale(180 / barn.height);
+    }
     for (const layer of ['far', 'mid']) {
       if (!this.textures.exists(`preview:${layer}`)) continue;
       const img = this.add.image(110, 180, `preview:${layer}`).setOrigin(0.5, 1);

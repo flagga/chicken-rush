@@ -187,9 +187,7 @@ h2 {
   }
   /* Straw: the warm page background of all places. */
   .straw {
-    background:
-      repeating-linear-gradient(115deg, rgb(214 160 60 / 0.07) 0 2px, transparent 2px 13px),
-      repeating-linear-gradient(65deg, rgb(214 160 60 / 0.06) 0 2px, transparent 2px 17px);
+    background: url("/art/ui/tex_straw.png") repeat 0 0 / 256px 256px;
   }
 
   /* Oma Gertrude */
@@ -208,11 +206,15 @@ h2 {
   }
   .speech {
     position: relative;
+    border: 1px solid transparent;
+    border-image: url("/art/ui/ui_speech_bubble.png") 32 fill / 13px stretch;
+    background: transparent;
+    box-shadow: none;
   }
   .speech::before {
     content: "";
     position: absolute;
-    left: -12px;
+    left: -9px;
     bottom: 18px;
     border: 10px solid transparent;
     border-right: 12px solid var(--color-ink);
@@ -221,10 +223,10 @@ h2 {
   .speech::after {
     content: "";
     position: absolute;
-    left: -8px;
+    left: -6px;
     bottom: 20px;
     border: 8px solid transparent;
-    border-right: 10px solid #fffdf8;
+    border-right: 10px solid #fff4dc;
     border-left: 0;
   }
   .oma-enter-active,

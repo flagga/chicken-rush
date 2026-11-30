@@ -66,7 +66,7 @@ function wear(item: EquipmentItem) {
 
 <template>
   <main v-if="s && stats" class="mx-auto grid max-w-7xl items-start gap-6 p-6 lg:grid-cols-[1fr_22rem]">
-    <div class="space-y-6">
+    <div class="min-w-0 space-y-6">
       <h1 class="place-title">🧺 Hofladen</h1>
       <p v-if="s.locked" class="rounded-xl bg-stone-200 p-3">🔒 Fensterläden zu: {{ s.locked }}</p>
       <p v-if="loadout.error" class="rounded-xl bg-red-50 p-2 text-sm text-red-700">{{ loadout.error }}</p>
@@ -84,6 +84,8 @@ function wear(item: EquipmentItem) {
               :title="item.name"
               @mouseenter="hovered = item"
               @mouseleave="hovered = null"
+              @focus="hovered = item"
+              @blur="hovered = null"
               @click="selected = item"
             >
               <img :src="`/art/icons/icon_${item.id}.png`" :alt="item.name" class="h-14 w-14" />
@@ -92,29 +94,9 @@ function wear(item: EquipmentItem) {
           </div>
         </div>
       </section>
-
-      <!-- The crates: special items for the race, in their kind's colour. -->
-      <section class="grid grid-cols-3 gap-4">
-        <div v-for="kind in KINDS" :key="kind.id" class="crate" :style="{ '--kind': kind.color }">
-          <div class="crate-label">{{ kind.label }}</div>
-          <div v-for="item in gameConfig.specialItems.filter((i) => i.category === kind.id)" :key="item.id" class="flex items-center gap-2 border-t border-black/10 py-2 first-of-type:border-0">
-            <img :src="`/art/icons/icon_${item.id}.png`" :alt="item.name" class="h-12 w-12" />
-            <div class="min-w-0 flex-1">
-              <div class="font-semibold leading-tight">{{ item.name }}</div>
-              <div class="text-xs text-stone-600">{{ item.description }}</div>
-              <div class="text-sm"><CornIcon /> {{ item.price }}</div>
-            </div>
-            <div class="flex flex-col items-center">
-              <button :disabled="!!s.locked || loadout.busy || s.coins < item.price || owned(item.id) >= maxQuantity(gameConfig, item)" class="btn btn-sm h-8 w-9 !px-0" @click="buyItem(item.id)">+</button>
-              <span class="text-lg font-bold tabular-nums">×{{ owned(item.id) }}</span>
-              <button :disabled="!!s.locked || loadout.busy || !owned(item.id)" class="btn-ghost h-7 w-9 !p-0" @click="sellItem(item.id)">−</button>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
 
-    <aside class="sticky top-4 space-y-4">
+    <aside class="min-w-0 space-y-4 lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1 lg:row-span-2">
       <div class="shop-mirror">
         <ChickenPreview v-if="mirror" :appearance="mirror" />
       </div>
@@ -136,26 +118,44 @@ function wear(item: EquipmentItem) {
       </div>
       <StatsPanel v-if="mirrorStats" :stats="mirrorStats" />
     </aside>
+    <!-- The crates: special items for the race, in their kind's colour. -->
+    <section class="crate-grid grid min-w-0 gap-4 lg:col-start-1">
+      <div v-for="kind in KINDS" :key="kind.id" class="crate" :style="{ '--kind': kind.color }">
+        <div class="crate-label">{{ kind.label }}</div>
+        <div v-for="item in gameConfig.specialItems.filter((i) => i.category === kind.id)" :key="item.id" class="flex items-center gap-2 border-t border-black/10 py-2 first-of-type:border-0">
+          <img :src="`/art/icons/icon_${item.id}.png`" :alt="item.name" class="h-12 w-12" />
+          <div class="min-w-0 flex-1">
+            <div class="font-semibold leading-tight">{{ item.name }}</div>
+            <div class="text-xs text-stone-600">{{ item.description }}</div>
+            <div class="text-sm"><CornIcon /> {{ item.price }}</div>
+          </div>
+          <div class="flex flex-col items-center">
+            <button :disabled="!!s.locked || loadout.busy || s.coins < item.price || owned(item.id) >= maxQuantity(gameConfig, item)" class="btn btn-sm h-8 w-9 !px-0" :aria-label="`${item.name} kaufen`" @click="buyItem(item.id)">+</button>
+            <span class="text-lg font-bold tabular-nums">×{{ owned(item.id) }}</span>
+            <button :disabled="!!s.locked || loadout.busy || !owned(item.id)" class="btn-ghost h-7 w-9 !p-0" :aria-label="`${item.name} zurückgeben`" @click="sellItem(item.id)">−</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 </template>
 
 <style scoped>
 .shelf {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.75rem;
-  padding: 0.75rem;
-  border: 4px solid var(--color-ink);
-  border-radius: 1rem;
-  background: linear-gradient(#a8662f, #8b5226);
-  box-shadow: 0 5px 0 var(--color-ink);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  min-height: min(30vw, 21rem);
+  border-radius: 0.8rem;
+  background: #6a3d2b url("/art/hub/shop_shelf.png") center / 100% 100% no-repeat;
+  padding: 4% 4.5%;
+  gap: 1.25rem min(5%, 2rem);
 }
 .compartment {
-  padding: 0.6rem 0.75rem 0;
-  border-radius: 0.6rem;
-  background: rgb(60 30 10 / 0.35);
-  box-shadow: inset 0 -12px 0 #c98a45, inset 0 4px 10px rgb(0 0 0 / 0.35);
-  padding-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.3rem 0.35rem;
 }
 .ware {
   position: relative;
@@ -190,12 +190,17 @@ function wear(item: EquipmentItem) {
 .ware.worn .price-tag {
   background: #a5d6a7;
 }
+.crate-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
 .crate {
   padding: 0.75rem;
-  border: 4px solid var(--color-ink);
+  min-width: 0;
+  border: 3px solid var(--color-ink);
   border-radius: 0.8rem;
-  background: repeating-linear-gradient(0deg, #f1d39a 0 26px, #d9b06a 26px 30px);
-  box-shadow: 0 5px 0 var(--color-ink), inset 0 0 0 5px var(--kind);
+  background: linear-gradient(#fff5df66, #fff5df66),
+    url("/art/hub/shop_crate.png") center / 100% 100%;
+  box-shadow: 0 4px 0 var(--color-ink), inset 0 0 0 5px var(--kind);
 }
 .crate-label {
   display: inline-block;
@@ -203,15 +208,26 @@ function wear(item: EquipmentItem) {
   padding: 0 0.6rem;
   border-radius: 999px;
   background: var(--kind);
-  color: #fff;
+  color: var(--color-ink);
   font-weight: 700;
-  text-shadow: 0 1px 0 rgb(0 0 0 / 0.4);
 }
 .shop-mirror {
   padding: 0.6rem;
   border: 8px solid #b07a3c;
-  border-radius: 45% 45% 1rem 1rem / 25% 25% 1rem 1rem;
+  border-radius: 1.25rem;
   background: #d7ecfa;
   box-shadow: 0 5px 0 #7a4520;
+}
+@media (max-width: 36rem) {
+  .ware {
+    padding-inline: 0.2rem;
+  }
+  .ware img {
+    width: 2.625rem;
+    height: 2.625rem;
+  }
+  .price-tag {
+    padding-inline: 0.18rem;
+  }
 }
 </style>

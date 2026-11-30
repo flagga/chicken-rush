@@ -14,9 +14,10 @@ export interface Runner {
   me: boolean;
 }
 
-const FLOOR = 900;
+const FLOOR = 865;
 const LINE_X = 1380;
 const SCALE = 2.3;
+const YARD = 'startline:yard';
 
 /**
  * The start line (docs/UX_PLAN.md §4): the yard in front of the barn door with a chalk line. Chickens that are ready
@@ -25,36 +26,48 @@ const SCALE = 2.3;
 export class StartLineScene extends Phaser.Scene {
   private runners = new Map<number, { c: StageChicken; ready: boolean; target: { x: number; y: number }; label: Phaser.GameObjects.Text; peck: number }>();
   private initial: Runner[] = [];
+  private drawn = false;
 
   constructor() {
     super('startline');
   }
 
-  init(data: { runners: Runner[] }): void {
+  init(data: { runners: Runner[]; drawn: boolean }): void {
     this.initial = data.runners;
+    this.drawn = data.drawn;
   }
 
   preload(): void {
     preloadChickenAtlas(this);
-    preloadLevelArt(this);
+    if (this.drawn) this.load.image(YARD, '/art/hub/startline_bg.png');
+    else preloadLevelArt(this);
     preloadFx(this);
   }
 
   create(): void {
-    backdrop(this, 'stall', ['far', 'mid']);
-    // The yard: a strip of ground, the barn door the race starts through, the chalk line.
-    const g = this.add.graphics().setDepth(-3);
-    g.fillStyle(0xc99a5b).fillRect(0, FLOOR - 40, STAGE.width, STAGE.height - FLOOR + 40);
-    g.fillStyle(0xb5874a).fillRect(0, FLOOR - 40, STAGE.width, 12);
-    piece(this, 'stall', 'stall_deco_barn_door', 1700, FLOOR - 20, 520)?.setDepth(-2);
-    piece(this, 'stall', 'stall_deco_hay_stand', 230, FLOOR - 20, 200)?.setDepth(-2);
-    piece(this, 'stall', 'stall_deco_string_lights', 900, 120, 120)?.setOrigin(0.5, 0).setDepth(-2);
+    if (this.textures.exists(YARD)) {
+      this.add.image(0, 0, YARD).setOrigin(0).setDisplaySize(STAGE.width, STAGE.height).setDepth(-10);
+    } else {
+      this.drawFallbackYard();
+    }
     const chalk = this.add.graphics().setDepth(-1);
-    chalk.lineStyle(14, 0xffffff, 0.9);
-    for (let y = FLOOR - 40; y < STAGE.height; y += 44) chalk.lineBetween(LINE_X + (y - FLOOR) * 0.25, y, LINE_X + (y + 24 - FLOOR) * 0.25, y + 24);
-    this.add.text(LINE_X + 40, FLOOR - 230, '🏁', { fontSize: '90px' }).setOrigin(0.5).setDepth(-1);
+    chalk.lineStyle(9, 0xfff8e7, 0.86);
+    const chalkTop = this.textures.exists(YARD) ? FLOOR - 110 : FLOOR - 40;
+    for (let y = chalkTop; y < STAGE.height; y += 34) {
+      chalk.lineBetween(LINE_X + (y - FLOOR) * 0.32, y, LINE_X + (y + 22 - FLOOR) * 0.32, y + 22);
+    }
     this.sync(this.initial);
     this.game.events.emit('startline-ready');
+  }
+
+  private drawFallbackYard(): void {
+    this.cameras.main.setBackgroundColor('#efd9a0');
+    backdrop(this, 'stall', ['far', 'mid']);
+    const ground = this.add.graphics().setDepth(-3);
+    ground.fillStyle(0xc99a5b).fillRect(0, FLOOR - 40, STAGE.width, STAGE.height - FLOOR + 40);
+    ground.fillStyle(0xb5874a).fillRect(0, FLOOR - 40, STAGE.width, 12);
+    piece(this, 'stall', 'stall_deco_barn_door', 1700, FLOOR - 20, 520)?.setDepth(-2);
+    piece(this, 'stall', 'stall_deco_hay_stand', 230, FLOOR - 20, 200)?.setDepth(-2);
   }
 
   /** New ready states from the lobby: chickens walk to the line or back into the yard. */
@@ -74,10 +87,11 @@ export class StartLineScene extends Phaser.Scene {
       entry.ready = r.ready;
     }
     // Ready: in a row along the line (two ranks when many). Not ready: scattered in the yard behind.
+    const spacing = Math.min(92, (LINE_X - 220) / Math.max(1, Math.ceil(ready.length / 2) - 1));
     ready.forEach((r, i) => {
       const e = this.runners.get(r.id)!;
       const rank = i % 2;
-      e.target = { x: LINE_X - 70 - Math.floor(i / 2) * 64 - rank * 30, y: FLOOR + 20 + rank * 70 };
+      e.target = { x: LINE_X - 70 - Math.floor(i / 2) * spacing - rank * 30, y: FLOOR + 20 + rank * 70 };
     });
     idle.forEach((r) => {
       const e = this.runners.get(r.id)!;
@@ -116,7 +130,7 @@ export class StartLineScene extends Phaser.Scene {
       }
       c.view.container.setDepth(5 + c.y / 1000);
       c.update(dt);
-      e.label.setPosition(c.x, c.y - 72 * SCALE - 30);
+      e.label.setPosition(c.x, c.y - 60 * c.scale);
     }
   }
 }

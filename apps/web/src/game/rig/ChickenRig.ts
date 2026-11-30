@@ -12,6 +12,12 @@ const GOLD_LIGHT = Phaser.Display.Color.ValueToColor(0xffcf3a);
 /** Warm glow over the unmasked art (outline, beak, legs) so the whole chicken looks golden, not only the feathers. */
 const GOLD_WARM = 0xfff0c0;
 
+/** Two colours multiplied channel by channel (a light colour over a feather colour). */
+function multiply(a: number, b: number): number {
+  const ch = (shift: number) => Math.round((((a >> shift) & 0xff) * ((b >> shift) & 0xff)) / 255) << shift;
+  return ch(16) | ch(8) | ch(0);
+}
+
 export function preloadChickenAtlas(scene: Phaser.Scene): void {
   if (!scene.textures.exists(CHICKEN_ATLAS)) scene.load.atlas(CHICKEN_ATLAS, '/art/chicken/chicken.png', '/art/chicken/chicken.json');
 }
@@ -56,6 +62,8 @@ export class ChickenRig {
   whiteFlash = false;
   /** The Golden Chicken: the whole chicken tinted gold with a shine wandering across it. */
   golden = false;
+  /** Light of the picture the chicken stands in (e.g. moonlight blue at night); null = daylight. */
+  shade: number | null = null;
   private flashed = false;
   readonly debug: Phaser.GameObjects.Graphics;
   layers: LayerView[] = [];
@@ -258,9 +266,12 @@ export class ChickenRig {
         // Painted over (normal blend) rather than multiplied: multiplied onto the light grey art, gold turns olive. The
         // art's own shading shows through the slightly transparent fill.
         l.mask?.setVisible(l.image.visible).setBlendMode(Phaser.BlendModes.NORMAL).setTintFill(Phaser.Display.Color.GetColor(light.r, light.g, light.b)).setAlpha(0.8);
+      } else if (this.shade !== null) {
+        l.image.setTint(this.shade);
+        if (l.mask && this.appearance.color !== null) l.mask.setTint(multiply(this.appearance.color, this.shade));
       } else if (this.flashed) l.image.clearTint();
     }
-    this.flashed = this.whiteFlash || this.golden;
+    this.flashed = this.whiteFlash || this.golden || this.shade !== null;
     this.drawDebug();
   }
 

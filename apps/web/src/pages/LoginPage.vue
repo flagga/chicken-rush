@@ -5,6 +5,7 @@ import { api } from '../api';
 import { cluck, sfx } from '../audio';
 import OmaPortrait from '../components/OmaPortrait.vue';
 import { refreshMe, session } from '../session';
+import { hasArt } from '../story/art';
 
 /**
  * Choosing your name (docs/UX_PLAN.md §4): a nest full of eggs with names on them. Chickens already hatched leave an
@@ -18,6 +19,7 @@ const error = ref('');
 const busy = ref(false);
 const picked = ref<{ id: number; name: string } | null>(null);
 const shown = computed(() => players.value.filter((p) => p.name.toLowerCase().includes(filter.value.trim().toLowerCase())));
+const eggArt = (claimed: boolean) => (claimed ? 'ui/ui_egg_hatched' : 'ui/ui_egg');
 
 onMounted(async () => {
   if (session.me) return void router.replace('/');
@@ -71,7 +73,8 @@ async function claim() {
           :title="p.claimed ? 'Hier ist schon jemand geschlüpft' : p.name"
           @click="pick(p)"
         >
-          <span class="egg" :class="{ hatched: p.claimed, chosen: picked?.id === p.id, wobble: picked?.id === p.id }">
+          <span class="egg" :class="{ drawn: hasArt(eggArt(p.claimed)), hatched: p.claimed, chosen: picked?.id === p.id, wobble: picked?.id === p.id }">
+            <img v-if="hasArt(eggArt(p.claimed))" class="egg-art" :src="`/art/${eggArt(p.claimed)}.png`" alt="" />
             <span v-if="!p.claimed" class="egg-name">{{ p.name }}</span>
           </span>
           <span v-if="p.claimed" class="text-sm text-stone-500 line-through decoration-stone-300">{{ p.name }}</span>
@@ -124,7 +127,9 @@ async function claim() {
   box-shadow: 0 0 0 4px #ffc83d, 0 4px 0 rgb(59 35 82 / 0.35);
 }
 .egg-name {
-  max-width: 5.5rem;
+  position: relative;
+  max-width: 4.6rem;
+  font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.1;
   text-align: center;
@@ -139,5 +144,23 @@ async function claim() {
   border-radius: 0 0 46% 46% / 0 0 70% 70%;
   clip-path: polygon(0 18%, 12% 0, 25% 20%, 38% 2%, 50% 22%, 62% 2%, 75% 20%, 88% 0, 100% 18%, 100% 100%, 0 100%);
   opacity: 0.75;
+}
+.egg.drawn {
+  height: 8rem;
+  margin-top: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+}
+.egg-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.egg.drawn.chosen .egg-art {
+  filter: drop-shadow(0 0 4px #ffc83d);
 }
 </style>
