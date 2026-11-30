@@ -50,7 +50,7 @@ export class TrackScene extends Phaser.Scene {
     this.ctx = ctx;
     this.chicken?.destroy();
     this.chicken = new ChickenView(this, 0xfafafa, ctx.stats.speed, undefined, undefined, { local: true });
-    this.cameras.main.startFollow(this.chicken.container, true, 0.15, 0.12, 0, 40);
+    this.cameras.main.startFollow(this.chicken.container, false, 0.15, 0.12, 0, 40);
     this.resetRun();
   }
 
@@ -70,7 +70,7 @@ export class TrackScene extends Phaser.Scene {
       this.colliderBox.setVisible(this.showCollider);
     });
 
-    this.cameras.main.startFollow(this.chicken.container, true, 0.15, 0.12, 0, 40);
+    this.cameras.main.startFollow(this.chicken.container, false, 0.15, 0.12, 0, 40);
     this.resetRun();
   }
 

@@ -70,7 +70,7 @@ export class TrainingScene extends Phaser.Scene {
     this.me = new ChickenView(this, 0xffffff, config.attributes.list[0]!.base, 'Du', { config, appearance: this.setup.appearance }, { local: true });
     this.combat = new CombatView(this, config, (id) => (id === ME ? this.me : this.dummies.get(id)));
     this.me.showArrow(true);
-    this.cameras.main.startFollow(this.me.container, true, 0.15, 0.12, 0, 40);
+    this.cameras.main.startFollow(this.me.container, false, 0.15, 0.12, 0, 40);
     this.reset();
   }
 

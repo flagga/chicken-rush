@@ -66,7 +66,9 @@ export class RaceScene extends Phaser.Scene {
     }
     this.combat = new CombatView(this, this.conn.ctx.config, (id) => (id === this.conn.you ? (this.me ?? undefined) : this.others.get(id)));
     this.camTarget = this.add.zone(level.level.spawn.x, level.level.spawn.y, 1, 1);
-    this.cameras.main.startFollow(this.camTarget, true, 0.15, 0.12);
+    // No pixel rounding: rounding floors the camera every frame (zoom 2 → 2-px steps, stalled lerp) and makes the
+    // chicken shiver against the background, worst on 120 Hz screens. The art is not pixel art.
+    this.cameras.main.startFollow(this.camTarget, false, 0.15, 0.12);
 
     preloadSfx();
     this.hud = new Hud(this, { place: !this.conn.spectator, items: !this.conn.spectator, progress: true });
@@ -224,7 +226,10 @@ export class RaceScene extends Phaser.Scene {
 
     this.combat.sync(conn.projectiles());
 
-    this.levelView.update(this.nowTick() / this.rate, { music: !this.inIntro() });
+    // Moving platforms, saws and belts at the same in-between time as the own chicken (spectators: the server clock,
+    // already fractional), so on 120 Hz screens they do not step every other frame.
+    const levelTick = this.conn.spectator ? this.nowTick() : this.nowTick() - 1 + alpha;
+    this.levelView.update(levelTick / this.rate, { music: !this.inIntro() });
     this.drawHud();
   }
 
