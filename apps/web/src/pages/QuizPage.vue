@@ -71,6 +71,7 @@ async function submit(q: Question) {
       setTimeout(() => {
         state.spoken = i + 1;
         typewriter(label(q, t.actual), (s) => (state.said[t.assignmentId] = s), {
+          pitch: 1.35,
           onDone: () => {
             sfx(t.correct ? 'quiz_correct' : 'quiz_wrong', { volume: 0.6 });
             if (t.correct) setTimeout(() => sfx('coins', { volume: 0.5 }), 200);

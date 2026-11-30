@@ -13,7 +13,7 @@ export interface Typing {
 const VOWELS = /[aeiouäöüyAEIOUÄÖÜY]/;
 const PAUSE: Record<string, number> = { '.': 260, '!': 260, '?': 260, ',': 140, ':': 160, '…': 320, '–': 140 };
 
-export function typewriter(text: string, onText: (shown: string) => void, opts: { speed?: number; voice?: boolean; onDone?: () => void } = {}): Typing {
+export function typewriter(text: string, onText: (shown: string) => void, opts: { speed?: number; voice?: boolean; pitch?: number; onDone?: () => void } = {}): Typing {
   const speed = opts.speed ?? 32;
   let i = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -37,9 +37,11 @@ export function typewriter(text: string, onText: (shown: string) => void, opts: 
     // A new syllable starts at a vowel that follows a non-vowel.
     if (opts.voice !== false && VOWELS.test(ch) && !VOWELS.test(text[i - 2] ?? ' ')) {
       const now = performance.now();
-      if (now - lastChirp > 75) {
+      if (now - lastChirp > 85) {
         lastChirp = now;
-        chirp(question(i) ? 1.15 : 1, 0.45);
+        // In a question the last words go up, like a real "hm?".
+        const toEnd = text.slice(i).search(/[.!?]/);
+        chirp(opts.pitch ?? 1, 0.75, question(i) && toEnd >= 0 && toEnd < 12 ? 0.22 : 0);
       }
     }
     timer = setTimeout(step, PAUSE[ch] ?? speed);

@@ -14,12 +14,21 @@ export interface LegendSetup {
   /** Pages with a drawn picture (art/story/story_<n>.png); the others are composed from the level art. */
   drawn: number[];
   drawnEgg?: boolean;
+  mapFliers: string[];
 }
 
 const NIGHT = 0x5a64b4;
 /** Chickens asleep in the moonlit stall (page 2). */
 const MOONLIGHT = 0xbfc3ea;
 const PAGES = 6;
+export const MAP_STATIONS = [
+  { world: 'buero', label: 'Cyberhouse', x: 0.079, y: 0.564 },
+  { world: 'stall', label: 'Hühnerstall', x: 0.2, y: 0.718 },
+  { world: 'aquarium', label: 'Aquarium', x: 0.326, y: 0.548 },
+  { world: 'weltall', label: 'Weltall', x: 0.467, y: 0.707 },
+  { world: 'freistadt', label: 'Freistadt', x: 0.611, y: 0.571 },
+  { world: 'comic', label: 'Heldinnen', x: 0.779, y: 0.678 },
+] as const;
 
 /**
  * The legend of the Golden Chicken (docs/STORY.md, Prolog) as a picture book: six pictures with small motions, cross-
@@ -30,6 +39,9 @@ export class LegendScene extends Phaser.Scene {
   private pages: Phaser.GameObjects.Container[] = [];
   private chickens: StageChicken[][] = [];
   private current = -1;
+  private mapFliers: Phaser.GameObjects.Image[] = [];
+  private mapTime = 0;
+  private mapFlightCenter = { x: 1505, y: 412 };
   private egg: Phaser.GameObjects.Container | null = null;
 
   constructor() {
@@ -47,6 +59,7 @@ export class LegendScene extends Phaser.Scene {
     if (!this.textures.exists('hub:perch')) this.load.image('hub:perch', '/art/hub/perch.png');
     if (!this.textures.exists('hub:bg')) this.load.image('hub:bg', '/art/hub/hub_bg.png');
     for (const n of this.setup.drawn) this.load.image(`story:${n}`, `/art/story/story_${n}${n === 2 ? '_bg' : ''}.png`);
+    for (const name of this.setup.mapFliers) this.load.image(name, `/art/${name}.png`);
     if (this.setup.drawnEgg) this.load.image('story:egg', '/art/ui/ui_egg.png');
   }
 
@@ -57,7 +70,7 @@ export class LegendScene extends Phaser.Scene {
       this.chickens.push([]);
       const drawn = this.textures.exists(`story:${n}`);
       if (drawn) c.add(this.add.image(STAGE.width / 2, STAGE.height / 2, `story:${n}`).setDisplaySize(STAGE.width, STAGE.height));
-      if (!drawn || n === 2 || n === 6) this.compose(n, c, drawn);
+      if (!drawn || n === 2 || n === 4 || n === 6) this.compose(n, c, drawn);
       this.pages.push(c);
     }
     this.game.events.emit('legend-ready');
@@ -73,8 +86,8 @@ export class LegendScene extends Phaser.Scene {
     this.tweens.add({ targets: next, alpha: 1, duration: 600 });
     // Slow zoom around the middle: the picture breathes a little while it is read out.
     this.tweens.killTweensOf(this.cameras.main);
-    this.cameras.main.setZoom(1.05);
-    this.tweens.add({ targets: this.cameras.main, zoom: 1, duration: 9000, ease: 'Sine.Out' });
+    this.cameras.main.setZoom(n === 4 ? 1 : 1.05);
+    if (n !== 4) this.tweens.add({ targets: this.cameras.main, zoom: 1, duration: 9000, ease: 'Sine.Out' });
     if (prev) this.tweens.add({ targets: prev, alpha: 0, duration: 600, onComplete: () => prev.setVisible(false) });
   }
 
@@ -90,6 +103,10 @@ export class LegendScene extends Phaser.Scene {
 
   override update(_t: number, ms: number): void {
     for (const c of this.chickens[this.current] ?? []) c.update(ms / 1000);
+    if (this.current === 3) {
+      this.mapTime += ms / 1000;
+      this.positionMapFliers();
+    }
   }
 
   private compose(n: number, c: Phaser.GameObjects.Container, drawn: boolean): void {
@@ -145,27 +162,35 @@ export class LegendScene extends Phaser.Scene {
       }
       this.time.addEvent({ delay: 260, loop: true, callback: () => c.visible && sparkles(this, W / 2 + Phaser.Math.Between(-200, 200), floor - Phaser.Math.Between(150, 550), 1, 40) });
     } else if (n === 4) {
+      if (drawn) {
+        for (const station of MAP_STATIONS) this.mapLabel(c, station.x * W, station.y * H, station.label);
+        this.addMapFliers(c);
+        return;
+      }
       // A treasure map: the worlds of the great run in a row, a dashed path through them, the nest at the end.
       c.add(this.add.rectangle(W / 2, H / 2, W, H, 0xe9d3a4));
       c.add(this.add.rectangle(W / 2, H / 2, W - 80, H - 80, 0xf6e7c4).setStrokeStyle(10, 0x8a5a22));
-      const worlds = ['buero', 'stall', 'aquarium', 'weltall', 'freistadt', 'comic'];
-      const spots = worlds.map((_, i) => ({ x: 230 + i * 248, y: H / 2 + (i % 2 ? 150 : -110) }));
+      const spots = MAP_STATIONS.map((_, i) => ({ x: 230 + i * 248, y: H / 2 + (i % 2 ? 150 : -110) }));
       const path = this.add.graphics();
       c.add(path);
       const end = { x: W - 170, y: H / 2 + 60 };
       const points = [{ x: 120, y: H / 2 + 260 }, ...spots, end];
       this.dashed(path, points);
-      worlds.forEach((w, i) => {
+      MAP_STATIONS.forEach(({ world, label }, i) => {
         const s = spots[i]!;
         const frame = this.add.rectangle(s.x, s.y, 232, 142, 0xffffff).setStrokeStyle(8, 0x3b2352);
-        const img = this.textures.exists(`level:${w}:bg:far`) ? this.add.image(s.x, s.y, `level:${w}:bg:far`).setDisplaySize(220, 130) : null;
+        const img = this.textures.exists(`level:${world}:bg:far`) ? this.add.image(s.x, s.y, `level:${world}:bg:far`).setDisplaySize(220, 130) : null;
         c.add(frame);
         if (img) c.add(img);
+        this.mapLabel(c, s.x, s.y + 105, label);
       });
       const nest = commonPiece(this, 'golden_nest', end.x, end.y + 60, 120);
       const statue = commonPiece(this, 'golden_statue', end.x, end.y + 20, 140);
       for (const o of [nest, statue]) if (o) c.add(o);
       c.add(this.add.text(end.x, end.y - 150, '★', outlined(64, { color: '#ffc83d' })).setOrigin(0.5));
+      const city = spots[5]!;
+      this.mapFlightCenter = { x: city.x, y: city.y - 117 };
+      this.addMapFliers(c);
     } else if (n === 5) {
       // Oma Gertrude close up: the page puts her portrait in the middle, the warm barn softly behind.
       if (this.textures.exists('hub:bg')) {
@@ -197,6 +222,39 @@ export class LegendScene extends Phaser.Scene {
     const star = this.textures.exists(fxKey('sparkle')) ? this.add.image(x, y, fxKey('sparkle')).setScale(Phaser.Math.FloatBetween(0.3, 0.7)) : this.add.circle(x, y, 3, 0xffffff);
     this.tweens.add({ targets: star, alpha: { from: 0.2, to: 1 }, duration: Phaser.Math.Between(700, 1600), yoyo: true, repeat: -1, delay: Phaser.Math.Between(0, 1500) });
     return star;
+  }
+
+  private mapLabel(page: Phaser.GameObjects.Container, x: number, y: number, label: string): void {
+    const text = this.add.text(x, y, label, outlined(35, {
+      color: '#442847', strokeThickness: 0, fontStyle: '700',
+    })).setOrigin(0.5);
+    const plaque = this.add.graphics();
+    const width = text.width + 34;
+    const height = text.height + 14;
+    plaque.fillStyle(0xffedc1, 0.98).fillRoundedRect(x - width / 2, y - height / 2, width, height, 11);
+    plaque.lineStyle(3, 0x8b563a).strokeRoundedRect(x - width / 2, y - height / 2, width, height, 11);
+    page.add([plaque, text]);
+  }
+
+  private addMapFliers(page: Phaser.GameObjects.Container): void {
+    for (const key of this.setup.mapFliers) {
+      if (!this.textures.exists(key)) continue;
+      const flier = this.add.image(0, 0, key);
+      flier.setScale(91 / flier.width);
+      this.mapFliers.push(flier);
+      page.add(flier);
+    }
+    this.positionMapFliers();
+  }
+
+  private positionMapFliers(): void {
+    this.mapFliers.forEach((flier, i) => {
+      const phase = this.mapTime * (0.92 + i * 0.13) + i * Math.PI;
+      const heading = Math.cos(phase);
+      flier.setPosition(this.mapFlightCenter.x + Math.sin(phase) * (122 - i * 22), this.mapFlightCenter.y + Math.cos(phase) * 42 + i * 58);
+      flier.setFlipX(heading < 0);
+      flier.setRotation(-Math.sin(phase) * 0.13);
+    });
   }
 
   /** A perch: the painted perch art stretched along, or the stall's plank art without it. */

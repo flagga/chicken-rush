@@ -4,7 +4,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { sfx } from '../audio';
 import OmaPortrait from '../components/OmaPortrait.vue';
-import { LegendScene } from '../game/story/LegendScene';
+import { LegendScene, MAP_STATIONS } from '../game/story/LegendScene';
 import { STAGE } from '../game/story/stage';
 import { hasSeen, markSeen, refreshCoop, session } from '../session';
 import { hasArt } from '../story/art';
@@ -16,6 +16,7 @@ import { typewriter, type Typing } from '../story/typewriter';
  * Click, Space or → turns the page; "Überspringen" always works. Shown once, then the egg hatches.
  */
 const router = useRouter();
+const mapDescription = `Streckenkarte: ${MAP_STATIONS.map(({ label }) => label).join(', ')}. Über Heldinnen fliegen zwei Heldinnen um die Häuser.`;
 const host = ref<HTMLDivElement>();
 const page = ref(0);
 const shown = ref('');
@@ -87,13 +88,14 @@ onMounted(async () => {
   const sleepers = coop.filter((c) => !c.me);
   others.value = sleepers.length;
   const drawn = [1, 2, 3, 4, 6].filter((n) => hasArt(n === 2 ? 'story/story_2_bg' : `story/story_${n}`));
+  const mapFliers = ['story/map_hero_teal', 'story/map_hero_red'].filter(hasArt);
   game = new Phaser.Game({ type: Phaser.AUTO, parent: host.value, width: STAGE.width, height: STAGE.height, banner: false, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH } });
   game.events.once('legend-ready', () => {
     scene = game!.scene.getScene('legend') as LegendScene;
     read(1);
   });
   game.scene.add('legend', LegendScene, true, {
-    setup: { sleepers: sleepers.map((c) => ({ color: c.color, hair: c.hair, equipment: [] })), name: name.value, drawn, drawnEgg: hasArt('ui/ui_egg') },
+    setup: { sleepers: sleepers.map((c) => ({ color: c.color, hair: c.hair, equipment: [] })), name: name.value, drawn, drawnEgg: hasArt('ui/ui_egg'), mapFliers },
   });
   window.addEventListener('keydown', key);
 });
@@ -106,7 +108,7 @@ onUnmounted(() => {
 
 <template>
   <main class="relative flex h-screen flex-col bg-[#1d1b3a] select-none" @click="advance">
-    <div ref="host" class="min-h-0 flex-1" />
+    <div ref="host" class="min-h-0 flex-1" :role="page === 4 ? 'img' : undefined" :aria-label="page === 4 ? mapDescription : undefined" />
     <!-- Page 5: Oma herself, big in the middle of the picture. -->
     <Transition name="oma">
       <OmaPortrait v-if="page === 5" pose="wink" :talking="talking" class="pointer-events-none absolute top-[12%] left-1/2 h-[55%] w-[40%] -translate-x-1/2" />

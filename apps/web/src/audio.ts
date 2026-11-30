@@ -103,27 +103,44 @@ export function cluck(volume = 0.8): void {
 }
 
 /**
- * One syllable of chicken speech (Oma Gertrude, docs/STORY.md): a short, high slice of a cluck with a soft fade, so a
- * text read out syllable by syllable sounds like gentle gackering. `pitch` 1 = her normal voice, higher for questions.
+ * Where the "bok" sits in each cluck recording (seconds): every file has two short pulses, the first right at the
+ * start and a second one near the end (measured from the files' loudness). A syllable plays exactly one pulse.
  */
-export function chirp(pitch = 1, volume = 0.5): void {
+const PULSES: Array<[name: string, offset: number]> = [
+  ['cluck_1', 0], ['cluck_1', 0.37],
+  ['cluck_2', 0], ['cluck_2', 0.28],
+  ['cluck_3', 0], ['cluck_3', 0.32],
+  ['cluck_4', 0], ['cluck_4', 0.33],
+];
+/** Syllable melody: a small random walk, so a sentence sounds like chatter rather than one repeated note. */
+let melody = 1;
+
+/**
+ * One syllable of chicken speech (Oma Gertrude and the stall mates, docs/STORY.md): one "bok" pulse of a cluck,
+ * pitched and shaped with a quick fade, so text read out syllable by syllable sounds like "blablabla" in chicken.
+ * `pitch` 1 = Oma's voice (higher for younger chickens), `rise` lifts the end of a question.
+ */
+export function chirp(pitch = 1, volume = 0.75, rise = 0): void {
   if (!sound.on || !unlocked) return;
   const c = context();
   if (!c || !master) return;
-  const name = `cluck_${1 + Math.floor(Math.random() * 4)}`;
+  const [name, offset] = PULSES[Math.floor(Math.random() * PULSES.length)]!;
+  melody = Math.min(1.18, Math.max(0.86, melody + (Math.random() - 0.5) * 0.16));
   void load(name).then((buffer) => {
     if (!buffer || !master) return;
     const src = c.createBufferSource();
     src.buffer = buffer;
-    src.playbackRate.value = pitch * (1.75 + Math.random() * 0.3);
+    const rate = 1.22 * pitch * melody * (1 + rise);
+    src.playbackRate.value = rate;
     const gain = c.createGain();
     const t = c.currentTime;
-    const len = 0.09;
+    const len = 0.075 / rate + 0.03;
     gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(volume, t + 0.01);
+    gain.gain.linearRampToValueAtTime(volume, t + 0.006);
+    gain.gain.setValueAtTime(volume, t + len * 0.6);
     gain.gain.linearRampToValueAtTime(0, t + len);
     src.connect(gain).connect(master);
-    src.start(t, 0.03 + Math.random() * 0.05, len * 2);
+    src.start(t, offset, 0.1);
   });
 }
 
