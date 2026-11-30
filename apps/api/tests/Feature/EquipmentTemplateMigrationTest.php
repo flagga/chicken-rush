@@ -10,8 +10,8 @@ class EquipmentTemplateMigrationTest extends GameTestCase
     public function test_existing_purchases_move_to_the_renamed_items_and_slots(): void
     {
         [$player] = $this->playersWithQuestionnaires(1);
-        // Back to the state before the item migrations (000004 templates, 000005 tail feathers, 000006 shoes).
-        $this->artisan('migrate:rollback', ['--step' => 3])->assertSuccessful();
+        // Back to before the equipment templates (000004–000006) and the later fun-race column (000007).
+        $this->artisan('migrate:rollback', ['--step' => 4])->assertSuccessful();
         $now = now();
         DB::table('inventory')->insert([
             ['player_id' => $player->id, 'item_id' => 'double_wings', 'quantity' => 1, 'unit_price_paid' => 900, 'created_at' => $now, 'updated_at' => $now],

@@ -3,6 +3,7 @@ import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { session } from './session';
 import { music, setSound, sound } from './audio';
+import FunRaceBanner from './components/FunRaceBanner.vue';
 
 const route = useRoute();
 /** Players never see the developer links; they show in dev builds and on the admin/dev pages themselves. */
@@ -38,6 +39,7 @@ const devLinks = computed(() => import.meta.env.DEV || route.path.startsWith('/a
     <RouterLink v-if="session.newRound" to="/quiz" class="block bg-green-600 px-4 py-2 text-center font-semibold text-white">
       🐣 Quizrunde {{ session.newRound }} ist freigeschaltet – jetzt tippen!
     </RouterLink>
+    <FunRaceBanner v-if="!route.path.startsWith('/rennen')" />
     <div class="flex-1"><RouterView /></div>
     <footer class="flex flex-wrap gap-4 border-t border-amber-200 px-4 py-2 text-xs text-stone-500">
       <RouterLink to="/credits">Credits</RouterLink>

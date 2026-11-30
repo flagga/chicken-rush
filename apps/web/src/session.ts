@@ -29,7 +29,8 @@ export async function refreshMe(): Promise<Me | null> {
 export async function loadSession(): Promise<void> {
   await Promise.all([refreshEvent(), refreshMe()]);
   session.loaded = true;
-  if (!poller) poller = setInterval(() => void refreshEvent().catch(() => {}), 30_000);
+  // Every 8 s: new quiz rounds and fun races (sign-up, start) reach everyone quickly.
+  if (!poller) poller = setInterval(() => void refreshEvent().catch(() => {}), 8_000);
 }
 
 /** Browser notification if allowed, otherwise (and additionally) the in-app banner; a cluck if sound is on. */

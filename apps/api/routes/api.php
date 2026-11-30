@@ -29,6 +29,8 @@ Route::middleware('player')->group(function () {
     Route::post('/training/{attribute}/refund', [LoadoutController::class, 'refund'])->whereAlpha('attribute');
     Route::put('/chicken', [LoadoutController::class, 'profile']);
     Route::get('/lobby', [RaceController::class, 'lobby']);
+    Route::get('/fun-race', [RaceController::class, 'fun']);
+    Route::post('/fun-race', [RaceController::class, 'joinFun']);
     Route::put('/lobby/ready', [RaceController::class, 'ready']);
     Route::get('/race/current', [RaceController::class, 'current']);
     Route::get('/results', [RaceController::class, 'results']);
@@ -51,6 +53,10 @@ Route::prefix('admin')->group(function () {
         Route::post('/players', [AdminController::class, 'importPlayers']);
         Route::delete('/players/{player}', [AdminController::class, 'deletePlayer'])->whereNumber('player');
         Route::post('/players/{player}/reset-session', [AdminController::class, 'resetSession'])->whereNumber('player');
+        Route::get('/players/{player}', [AdminController::class, 'player'])->whereNumber('player');
+        Route::put('/players/{player}', [AdminController::class, 'updatePlayer'])->whereNumber('player');
+        Route::post('/players/{player}/reset-build', [AdminController::class, 'resetBuild'])->whereNumber('player');
+        Route::post('/fun-race/{action}', [AdminController::class, 'funRace'])->whereIn('action', ['open', 'start', 'cancel']);
         Route::put('/questions', [AdminController::class, 'updateQuestions']);
         Route::post('/demo-players', [AdminController::class, 'demoPlayers']);
     });

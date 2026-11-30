@@ -8,3 +8,16 @@ export const EVENT_STATE_LABEL: Record<string, string> = {
   finished: 'Rennen beendet',
   published: 'Ergebnisse veröffentlicht',
 };
+
+/** Levels the admin can pick for a fun race. */
+export const LEVEL_LABEL: Record<string, string> = {
+  track: 'Ganze Strecke',
+  buero: 'Büro',
+  stall: 'Hühnerstall',
+  aquarium: 'Aquarium',
+  weltall: 'Weltall',
+  freistadt: 'Freistadt',
+  comic: 'Superhelden-Stadt',
+  finale: 'Stall-Finale',
+  training: 'Trainingsplatz',
+};

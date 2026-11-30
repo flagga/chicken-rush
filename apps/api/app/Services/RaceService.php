@@ -60,9 +60,118 @@ final class RaceService
         ];
     }
 
+    /** The event's race (fun races are separate, see funRace). */
     public function activeRace(): ?Race
     {
-        return Race::query()->where('event_id', $this->events->current()->id)->latest('id')->first();
+        return Race::query()->where('event_id', $this->events->current()->id)->where('kind', Race::EVENT)->latest('id')->first();
+    }
+
+    /** The current fun race (open for sign-up or running), if any. */
+    public function funRace(): ?Race
+    {
+        return Race::query()->where('event_id', $this->events->current()->id)->where('kind', Race::FUN)
+            ->whereIn('status', [Race::SIGNUP, Race::PENDING, Race::RUNNING])->latest('id')->first();
+    }
+
+    /** The last fun race (also finished ones), for the admin's result list. */
+    public function lastFunRace(): ?Race
+    {
+        return Race::query()->where('event_id', $this->events->current()->id)->where('kind', Race::FUN)->latest('id')->first();
+    }
+
+    /** Admin opens a fun race on any level: everybody signed in may join until the admin starts it. */
+    public function openFun(string $levelId): Race
+    {
+        return DB::transaction(function () use ($levelId) {
+            $event = $this->events->current()->refresh();
+            if ($event->state === Event::RACING) {
+                throw new GameConflict('Während des Event-Rennens geht kein Spaßrennen.');
+            }
+            if ($this->funRace()) {
+                throw new GameConflict('Es gibt schon ein offenes Spaßrennen.');
+            }
+
+            return Race::create([
+                'event_id' => $event->id,
+                'kind' => Race::FUN,
+                'status' => Race::SIGNUP,
+                'level_id' => $levelId,
+                'config_version' => $this->config->version(),
+                'config_hash' => $this->config->hash,
+            ]);
+        });
+    }
+
+    public function joinFun(Player $player, bool $join): void
+    {
+        DB::transaction(function () use ($player, $join) {
+            $race = $this->funRace();
+            if (! $race || $race->status !== Race::SIGNUP) {
+                throw new GameConflict('Gerade ist kein Spaßrennen offen.');
+            }
+            $entry = $race->entries()->where('player_id', $player->id);
+            if (! $join) {
+                $entry->delete();
+            } elseif (! $entry->exists()) {
+                RaceEntry::create(['race_id' => $race->id, 'player_id' => $player->id, 'snapshot' => $this->snapshot($player)]);
+            }
+        });
+    }
+
+    /** Start with everyone signed up; builds are taken as they are right now. */
+    public function startFun(): Race
+    {
+        $race = DB::transaction(function () {
+            $race = $this->funRace();
+            if (! $race || $race->status !== Race::SIGNUP) {
+                throw new GameConflict('Es ist kein Spaßrennen zum Starten offen.');
+            }
+            $entries = $race->entries()->with('player')->get();
+            if ($entries->isEmpty()) {
+                throw new GameConflict('Noch hat sich niemand angemeldet.');
+            }
+            foreach ($entries as $entry) {
+                $entry->update(['snapshot' => $this->snapshot($entry->player)]);
+            }
+            $race->update(['status' => Race::PENDING]);
+
+            return $race;
+        });
+
+        return $this->handOver($race);
+    }
+
+    /** Close the sign-up or stop a running fun race. */
+    public function cancelFun(): void
+    {
+        $race = $this->funRace() ?? throw new GameConflict('Es gibt kein offenes Spaßrennen.');
+        if ($race->status === Race::RUNNING) {
+            try {
+                $this->game()->post("/internal/races/{$race->gameId()}/abort");
+            } catch (Throwable) {
+                // counts as stopped either way
+            }
+        }
+        $race->update(['status' => Race::ABORTED, 'abort_reason' => 'Vom Admin beendet', 'ended_at' => now()]);
+    }
+
+    /** @return array<string, mixed>|null fun race summary (public part: status, level, how many joined) */
+    public function funInfo(?Player $player = null): ?array
+    {
+        $race = $this->funRace();
+        if (! $race) {
+            return null;
+        }
+        $names = $race->entries()->with('player:id,name')->get()->pluck('player.name')->sort()->values();
+
+        return [
+            'id' => $race->gameId(),
+            'status' => $race->status,
+            'levelId' => $race->level_id,
+            'count' => $names->count(),
+            'names' => $names,
+            'joined' => $player ? $race->entries()->where('player_id', $player->id)->exists() : null,
+        ];
     }
 
     public function start(bool $includeNotReady): Race
@@ -183,7 +292,9 @@ final class RaceService
                 ]);
             }
             $race->update(['status' => Race::FINISHED, 'ended_at' => now()]);
-            $this->events->current()->update(['state' => Event::FINISHED]);
+            if (! $race->isFun()) {
+                $this->events->current()->update(['state' => Event::FINISHED]);
+            }
         });
     }
 
@@ -256,6 +367,9 @@ final class RaceService
             }
         } catch (Throwable $e) {
             $race->update(['status' => Race::FAILED, 'abort_reason' => mb_substr($e->getMessage(), 0, 300), 'ended_at' => now()]);
+            if ($race->isFun()) {
+                throw $e instanceof GameConflict ? $e : new GameConflict('Game-Server nicht erreichbar.');
+            }
             $this->events->current()->update(['state' => Event::LOBBY]);
             throw $e instanceof GameConflict ? $e : new GameConflict('Game-Server nicht erreichbar – zurück in der Lobby.');
         }

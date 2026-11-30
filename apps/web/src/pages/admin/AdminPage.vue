@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { api, ApiError } from '../../api';
-import { EVENT_STATE_LABEL } from '../../labels';
+import { EVENT_STATE_LABEL, LEVEL_LABEL } from '../../labels';
+import { gameConfig } from '../../game/data';
 
 interface Overview {
   event: { name: string; state: string; paused: boolean; timezone: string; eventDate: string | null; raceTime: string | null; rosterFrozenAt: string | null; rounds: Array<{ index: number; time: string | null; override: string | null; open: boolean }> };
@@ -10,6 +11,17 @@ interface Overview {
   allowDemoData: boolean;
   lobby: { readyCount: number; players: Array<{ name: string; ready: boolean }> };
   race: { id: string; status: string; participants: number; abortReason: string | null; results: Array<{ rank: number; name: string; chickenName: string; status: string; finishMs: number | null }> } | null;
+  fun: { id: string; status: string; levelId: string; count: number; names: string[] } | null;
+  lastFun: { id: string; status: string; levelId: string; results: Array<{ rank: number; name: string; chickenName: string; status: string; finishMs: number | null }> } | null;
+}
+
+interface PlayerDetail {
+  id: number;
+  name: string;
+  coins: number;
+  inventory: Array<{ itemId: string; quantity: number; unitPricePaid: number }>;
+  equipment: Record<string, string>;
+  training: Record<string, number>;
 }
 
 const data = ref<Overview | null>(null);
@@ -22,6 +34,33 @@ const demoCount = ref(8);
 const schedule = reactive({ eventDate: '', roundTimes: ['10:00', '11:00', '12:00', '13:00', '14:00'], raceTime: '15:00' });
 const questionsDraft = ref<Array<{ prompt: string; options: string[] }>>([]);
 const includeNotReady = ref(false);
+const funLevel = ref('track');
+const editing = ref<PlayerDetail | null>(null);
+const edit = reactive({ name: '', coins: 0 });
+const itemName = (id: string) => [...gameConfig.equipment, ...gameConfig.specialItems].find((i) => i.id === id)?.name ?? id;
+
+async function openEditor(id: number) {
+  if (editing.value?.id === id) return void (editing.value = null);
+  editing.value = await api<PlayerDetail>(`/admin/players/${id}`);
+  edit.name = editing.value.name;
+  edit.coins = editing.value.coins;
+}
+
+/** Save name/coins, reload the panel's build view. */
+async function saveEditor() {
+  if (!editing.value) return;
+  const id = editing.value.id;
+  await run(put(`/admin/players/${id}`, { name: edit.name, coins: edit.coins }), 'Spieler gespeichert.');
+  editing.value = await api<PlayerDetail>(`/admin/players/${id}`);
+}
+
+async function resetBuild() {
+  if (!editing.value || !confirm(`Ausrüstung, Items und Training von ${editing.value.name} vollständig zurückgeben? Die Coins werden erstattet.`)) return;
+  const id = editing.value.id;
+  await run(post(`/admin/players/${id}/reset-build`), 'Build zurückgesetzt, Coins erstattet.');
+  editing.value = await api<PlayerDetail>(`/admin/players/${id}`);
+  edit.coins = editing.value.coins;
+}
 const fmt = (ms: number | null) => (ms === null ? '–' : `${Math.floor(ms / 60000)}:${((ms % 60000) / 1000).toFixed(2).padStart(5, '0')}`);
 
 function abortRace() {
@@ -136,6 +175,40 @@ const confirmRun = (text: string, fn: () => Promise<Overview>, ok?: string) => c
       </section>
 
       <section class="rounded border bg-white p-4">
+        <h2 class="mb-1 font-semibold">Spaßrennen</h2>
+        <p class="mb-2 text-sm text-stone-600">Jederzeit ein Rennen zum Spaß: alle angemeldeten Spieler sehen ein Banner und können mitmachen, jeder mit seinem aktuellen Build. Zählt nicht fürs Ergebnis, Items werden nicht verbraucht.</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <template v-if="!data.fun">
+            <select v-model="funLevel" class="rounded border px-2 py-1 text-sm">
+              <option v-for="(label, id) in LEVEL_LABEL" :key="id" :value="id">{{ label }}</option>
+            </select>
+            <button class="rounded bg-amber-500 px-3 py-1 text-white" :disabled="data.event.state === 'racing'" @click="run(post('/admin/fun-race/open', { levelId: funLevel }), 'Anmeldung offen – die Spieler sehen jetzt ein Banner.')">Anmeldung öffnen</button>
+          </template>
+          <template v-else-if="data.fun.status === 'signup'">
+            <span class="text-sm">📣 {{ LEVEL_LABEL[data.fun.levelId] ?? data.fun.levelId }} · {{ data.fun.count }} dabei<template v-if="data.fun.names.length">: {{ data.fun.names.join(', ') }}</template></span>
+            <button class="rounded bg-green-600 px-3 py-1 font-semibold text-white" @click="run(post('/admin/fun-race/start'), 'Spaßrennen gestartet.')">Starten</button>
+            <button class="rounded border px-3 py-1 text-sm" @click="run(post('/admin/fun-race/cancel'), 'Anmeldung geschlossen.')">Abbrechen</button>
+          </template>
+          <template v-else>
+            <span class="text-sm">🏁 Spaßrennen läuft ({{ LEVEL_LABEL[data.fun.levelId] ?? data.fun.levelId }}, {{ data.fun.count }} Hühner)</span>
+            <RouterLink to="/rennen?admin=1" class="rounded border px-3 py-1 text-sm">Zuschauen</RouterLink>
+            <button class="rounded border px-3 py-1 text-sm" @click="confirmRun('Spaßrennen beenden?', post('/admin/fun-race/cancel'), 'Spaßrennen beendet.')">Beenden</button>
+          </template>
+          <button class="rounded border px-3 py-1 text-sm" @click="run(() => api<Overview>('/admin/overview'), '')">Aktualisieren</button>
+        </div>
+        <div v-if="data.lastFun?.results.length" class="mt-3 text-sm">
+          <div class="mb-1 text-stone-500">Letztes Spaßrennen ({{ LEVEL_LABEL[data.lastFun.levelId] ?? data.lastFun.levelId }}):</div>
+          <table class="tabular-nums">
+            <tr v-for="r in data.lastFun.results" :key="r.name">
+              <td class="pr-3">{{ r.status === 'dnf' ? 'DNF' : r.rank + '.' }}</td>
+              <td class="pr-3">{{ r.name }}</td>
+              <td class="text-right">{{ fmt(r.finishMs) }}</td>
+            </tr>
+          </table>
+        </div>
+      </section>
+
+      <section class="rounded border bg-white p-4">
         <h2 class="mb-2 font-semibold">Zeitplan ({{ data.event.timezone }})</h2>
         <div class="flex flex-wrap items-end gap-3 text-sm">
           <label>Datum <input v-model="schedule.eventDate" type="date" class="block rounded border px-2 py-1" /></label>
@@ -179,11 +252,27 @@ const confirmRun = (text: string, fn: () => Promise<Overview>, ok?: string) => c
             <td>{{ p.correct }} / {{ p.answeredQuestions * 3 }}</td>
             <td>{{ p.coins }}</td>
             <td class="space-x-1 text-right">
+              <button class="rounded border px-2" @click="openEditor(p.id)">{{ editing?.id === p.id ? 'schließen' : 'bearbeiten' }}</button>
               <button v-if="p.claimed" class="rounded border px-2" @click="confirmRun(`Anmeldung von ${p.name} zurücksetzen? Die Person kann sich dann neu anmelden.`, post(`/admin/players/${p.id}/reset-session`), 'Zurückgesetzt.')">Anmeldung zurücksetzen</button>
               <button v-if="!p.questionnaire" class="rounded border px-2" @click="confirmRun(`${p.name} löschen?`, () => api<Overview>(`/admin/players/${p.id}`, { method: 'DELETE' }), 'Gelöscht.')">löschen</button>
             </td>
           </tr>
         </table>
+        <div v-if="editing" class="mt-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm">
+          <h3 class="mb-2 font-semibold">{{ editing.name }} bearbeiten</h3>
+          <div class="flex flex-wrap items-end gap-2">
+            <label>Name <input v-model="edit.name" maxlength="40" class="block rounded border px-2 py-1" /></label>
+            <label>Coins <input v-model.number="edit.coins" type="number" min="0" max="100000" step="50" class="block w-28 rounded border px-2 py-1" /></label>
+            <button class="rounded bg-stone-800 px-3 py-1 text-white" @click="saveEditor">Speichern</button>
+            <button class="rounded border border-red-300 px-3 py-1 text-red-700" @click="resetBuild">Build zurücksetzen (alles erstatten)</button>
+          </div>
+          <div class="mt-3 grid gap-1 sm:grid-cols-3">
+            <div><strong>Angelegt:</strong> {{ Object.values(editing.equipment).map(itemName).join(', ') || '–' }}</div>
+            <div><strong>Items:</strong> {{ editing.inventory.map((i) => `${itemName(i.itemId)} ×${i.quantity}`).join(', ') || '–' }}</div>
+            <div><strong>Training:</strong> Tempo {{ editing.training.speed }} · Sprung {{ editing.training.jump }} · Ausdauer {{ editing.training.stamina }}</div>
+          </div>
+          <p class="mt-2 text-stone-500">Coins werden als Admin-Korrektur gebucht. Zurücksetzen erstattet jeden Kauf zum bezahlten Preis.</p>
+        </div>
       </section>
 
       <section class="rounded border bg-white p-4">

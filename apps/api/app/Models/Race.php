@@ -17,6 +17,15 @@ class Race extends Model
 
     public const FAILED = 'failed';
 
+    /** Fun race only: open for sign-up, not started yet. */
+    public const SIGNUP = 'signup';
+
+    /** The event's race (counts for the result). */
+    public const EVENT = 'event';
+
+    /** A spontaneous race the admin opens any time; does not count. */
+    public const FUN = 'fun';
+
     protected $guarded = [];
 
     protected function casts(): array
@@ -32,6 +41,11 @@ class Race extends Model
     public function results(): HasMany
     {
         return $this->hasMany(RaceResult::class)->orderBy('rank');
+    }
+
+    public function isFun(): bool
+    {
+        return $this->kind === self::FUN;
     }
 
     /** Id used by the game server and in tickets. */

@@ -36,6 +36,10 @@ class RaceController
     {
         $race = $this->races->activeRace();
         $player = $request->attributes->get('player');
+        // A running fun race when the event race is not running.
+        if ((! $race || $race->status !== Race::RUNNING) && ($fun = $this->races->funRace()) && $fun->status === Race::RUNNING) {
+            $race = $fun;
+        }
         if (! $race || $race->status !== Race::RUNNING) {
             return response()->json(['race' => $race ? ['status' => $race->status] : null]);
         }
@@ -46,6 +50,20 @@ class RaceController
             'participant' => $participant,
             'ticket' => RaceTickets::forPlayer($race->gameId(), $player->id, $player->name, spectator: ! $participant),
         ]);
+    }
+
+    /** The open fun race (sign-up or running) and whether this player joined. */
+    public function fun(Request $request): JsonResponse
+    {
+        return response()->json(['fun' => $this->races->funInfo($request->attributes->get('player'))]);
+    }
+
+    public function joinFun(Request $request): JsonResponse
+    {
+        $d = $request->validate(['join' => ['required', 'boolean']]);
+        $this->races->joinFun($request->attributes->get('player'), $d['join']);
+
+        return $this->fun($request);
     }
 
     /** Published results (players see them only after the admin checked them). */

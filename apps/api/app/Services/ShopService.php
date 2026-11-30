@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Event;
 use App\Models\Player;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Purchases, refunds, equipment, training and appearance. Prices come only from the server-side config;
@@ -149,6 +150,43 @@ final class ShopService
                 throw new AlreadyApplied;
             }
             DB::table('attribute_levels')->where('id', $row->id)->update(['level' => (int) $row->level - 1, 'paid_prices' => json_encode($paid), 'updated_at' => now()]);
+        });
+    }
+
+    /**
+     * Admin: give everything back at the price paid (items, training), unequip all. Works regardless of locks except
+     * during the event race.
+     */
+    public function resetBuild(Player $player): int
+    {
+        return DB::transaction(function () use ($player) {
+            if ($this->events->current()->state === Event::RACING) {
+                throw new GameConflict('Während des Rennens kann die Ausrüstung nicht geändert werden.');
+            }
+            $refund = (int) DB::table('inventory')->where('player_id', $player->id)->get()->sum(fn ($r) => (int) $r->unit_price_paid * (int) $r->quantity);
+            foreach (DB::table('attribute_levels')->where('player_id', $player->id)->get() as $row) {
+                $refund += array_sum(json_decode($row->paid_prices, true) ?: []);
+            }
+            DB::table('equipment')->where('player_id', $player->id)->delete();
+            DB::table('inventory')->where('player_id', $player->id)->delete();
+            DB::table('attribute_levels')->where('player_id', $player->id)->update(['level' => 0, 'paid_prices' => '[]', 'updated_at' => now()]);
+            if ($refund > 0) {
+                $this->ledger->book($player, $refund, 'admin_reset', 'build', 'admin:'.$player->id.':reset:'.Str::uuid());
+            }
+
+            return $refund;
+        });
+    }
+
+    /** Admin: set the balance to exactly `$coins` (booked as a correction, so the ledger stays complete). */
+    public function setCoins(Player $player, int $coins): void
+    {
+        DB::transaction(function () use ($player, $coins) {
+            $player->refresh();
+            $delta = $coins - $player->coins_cached;
+            if ($delta !== 0) {
+                $this->ledger->book($player, $delta, 'admin_adjust', "set:{$coins}", 'admin:'.$player->id.':coins:'.Str::uuid());
+            }
         });
     }
 

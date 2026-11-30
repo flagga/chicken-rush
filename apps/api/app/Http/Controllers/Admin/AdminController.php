@@ -16,13 +16,14 @@ use App\Services\QuizService;
 use App\Services\RaceService;
 use App\Services\RaceTickets;
 use App\Services\SessionTokens;
+use App\Services\ShopService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AdminController
 {
-    public function __construct(private readonly EventSetup $events, private readonly QuizService $quiz, private readonly RaceService $races) {}
+    public function __construct(private readonly EventSetup $events, private readonly QuizService $quiz, private readonly RaceService $races, private readonly ShopService $shop) {}
 
     public function login(Request $request): JsonResponse
     {
@@ -90,6 +91,8 @@ class AdminController
             'allowDemoData' => (bool) config('chicken.allow_demo_data'),
             'lobby' => $this->races->lobby(),
             'race' => $this->raceInfo(),
+            'fun' => $this->races->funInfo(),
+            'lastFun' => $this->lastFunInfo(),
         ]);
     }
 
@@ -111,6 +114,70 @@ class AdminController
         ];
     }
 
+    /** @return array<string, mixed>|null the last finished or stopped fun race with its results */
+    private function lastFunInfo(): ?array
+    {
+        $race = $this->races->lastFunRace();
+        if (! $race || in_array($race->status, [Race::SIGNUP, Race::PENDING, Race::RUNNING], true)) {
+            return null;
+        }
+
+        return ['id' => $race->gameId(), 'status' => $race->status, 'levelId' => $race->level_id, 'results' => $race->status === Race::FINISHED ? $this->races->results($race) : []];
+    }
+
+    /** Fun race: open the sign-up (with a level), start it, or close/stop it. */
+    public function funRace(Request $request, string $action): JsonResponse
+    {
+        $d = $request->validate(['levelId' => ['nullable', 'string', 'regex:/^[a-z0-9-]+$/', 'max:64']]);
+        match ($action) {
+            'open' => $this->races->openFun($d['levelId'] ?? config('chicken.race_level')),
+            'start' => $this->races->startFun(),
+            'cancel' => $this->races->cancelFun(),
+        };
+        AuditLog::record('admin', "fun_race_{$action}", 'race', $d);
+
+        return $this->overview();
+    }
+
+    /** One player's build and balance for the edit panel. */
+    public function player(int $player): JsonResponse
+    {
+        $model = $this->events->current()->players()->findOrFail($player);
+
+        return response()->json(['id' => $model->id, 'name' => $model->name] + $this->shop->loadout($model));
+    }
+
+    /** Edit a player: rename and/or set the coin balance. */
+    public function updatePlayer(Request $request, int $player): JsonResponse
+    {
+        $d = $request->validate(['name' => ['sometimes', 'string', 'min:1', 'max:40'], 'coins' => ['sometimes', 'integer', 'min:0', 'max:100000']]);
+        $model = $this->events->current()->players()->findOrFail($player);
+        if (isset($d['name'])) {
+            $name = trim(preg_replace('/\s+/u', ' ', $d['name']));
+            $taken = $this->events->current()->players()->where('normalized_name', Player::normalize($name))->where('id', '!=', $model->id)->exists();
+            if ($name === '' || $taken) {
+                throw new GameValidation('Dieser Name ist leer oder schon vergeben.');
+            }
+            $model->update(['name' => $name, 'normalized_name' => Player::normalize($name)]);
+        }
+        if (isset($d['coins'])) {
+            $this->shop->setCoins($model, (int) $d['coins']);
+        }
+        AuditLog::record('admin', 'player_update', "player:{$player}", $d);
+
+        return $this->overview();
+    }
+
+    /** Give back the whole build (items and training at the price paid). */
+    public function resetBuild(int $player): JsonResponse
+    {
+        $model = $this->events->current()->players()->findOrFail($player);
+        $refund = $this->shop->resetBuild($model);
+        AuditLog::record('admin', 'player_reset_build', "player:{$player}", ['refund' => $refund]);
+
+        return $this->overview();
+    }
+
     public function race(Request $request, string $action): JsonResponse
     {
         $d = $request->validate(['includeNotReady' => ['boolean'], 'reason' => ['nullable', 'string', 'max:300']]);
@@ -130,6 +197,9 @@ class AdminController
     public function raceTicket(): JsonResponse
     {
         $race = $this->races->activeRace();
+        if (! $race || $race->status !== Race::RUNNING) {
+            $race = $this->races->funRace();
+        }
         if (! $race || $race->status !== Race::RUNNING) {
             throw new GameConflict('Es läuft kein Rennen.');
         }

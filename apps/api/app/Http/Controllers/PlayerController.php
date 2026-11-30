@@ -11,6 +11,7 @@ use App\Services\GameConfig;
 use App\Services\GameConflict;
 use App\Services\GameValidation;
 use App\Services\QuizService;
+use App\Services\RaceService;
 use App\Services\SessionTokens;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 
 class PlayerController
 {
-    public function __construct(private readonly EventSetup $events, private readonly GameConfig $config) {}
+    public function __construct(private readonly EventSetup $events, private readonly GameConfig $config, private readonly RaceService $races) {}
 
     /** Public: event phase, schedule and round releases (times are UTC ISO strings; the UI shows Europe/Vienna). */
     public function event(): JsonResponse
@@ -40,6 +41,8 @@ class PlayerController
                 'opensAt' => $r->opens_at?->toIso8601String(),
                 'open' => $event->quizPhaseActive() && $r->isOpen($now),
             ])->values(),
+            // Public part of an open fun race: the app shows a "join" banner and polls faster meanwhile.
+            'funRace' => ($fun = $this->races->funInfo()) ? ['status' => $fun['status'], 'levelId' => $fun['levelId'], 'count' => $fun['count']] : null,
         ]);
     }
 

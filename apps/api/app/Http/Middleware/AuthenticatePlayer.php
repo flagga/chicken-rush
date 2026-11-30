@@ -24,6 +24,7 @@ class AuthenticatePlayer
             if ($mode === 'optional') {
                 return $next($request);
             }
+
             return response()->json(['message' => 'Nicht angemeldet.'], 401);
         }
         if (! $session->last_seen_at || $session->last_seen_at->diffInMinutes(now()) >= 5) {

@@ -1,0 +1,109 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Event;
+use App\Models\Race;
+use App\Models\RaceResult;
+use App\Services\CoinLedger;
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+/** Admin editing players (coins, name, build) and spontaneous fun races. */
+class AdminExtrasTest extends GameTestCase
+{
+    private array $players;
+
+    private array $tokens = [];
+
+    private string $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['chicken.service_secret' => 'test-secret']);
+        $this->players = $this->playersWithQuestionnaires(4);
+        $this->startQuizWithAllRoundsOpen();
+        foreach ($this->players as $i => $p) {
+            $this->tokens[$i] = $this->loginAs($p);
+        }
+        $this->admin = $this->adminLogin();
+    }
+
+    private function admin(string $method, string $uri, array $body = [])
+    {
+        $this->flushHeaders();
+
+        return $this->withUnencryptedCookie('cr_admin', $this->admin)->json($method, $uri, $body);
+    }
+
+    public function test_admin_sets_coins_as_a_ledger_correction_and_renames(): void
+    {
+        $p = $this->players[0];
+        $this->admin('PUT', "/api/admin/players/{$p->id}", ['coins' => 1500])->assertOk();
+        $this->assertSame(1500, $p->refresh()->coins_cached);
+        $this->admin('PUT', "/api/admin/players/{$p->id}", ['coins' => 200])->assertOk();
+        $this->assertSame(200, $p->refresh()->coins_cached);
+        $this->assertDatabaseHas('coin_ledger', ['player_id' => $p->id, 'reason' => 'admin_adjust', 'delta' => -1300]);
+        $this->admin('PUT', "/api/admin/players/{$p->id}", ['coins' => -5])->assertStatus(422);
+
+        $this->admin('PUT', "/api/admin/players/{$p->id}", ['name' => 'Neuer Name'])->assertOk();
+        $this->assertSame('Neuer Name', $p->refresh()->name);
+        $this->admin('PUT', "/api/admin/players/{$p->id}", ['name' => $this->players[1]->name])->assertStatus(422);
+    }
+
+    public function test_reset_build_refunds_items_and_training_at_the_price_paid(): void
+    {
+        $p = $this->players[0];
+        app(CoinLedger::class)->book($p->refresh(), 2000, 'test', 't', 'test:1');
+        $this->as($this->tokens[0])->postJson('/api/shop/buy', ['itemId' => 'turbo_shoes', 'quantity' => 1, 'key' => (string) Str::uuid()])->assertOk();
+        $this->as($this->tokens[0])->putJson('/api/equipment/legs', ['itemId' => 'turbo_shoes'])->assertOk();
+        $this->as($this->tokens[0])->postJson('/api/shop/buy', ['itemId' => 'egg', 'quantity' => 2, 'key' => (string) Str::uuid()])->assertOk();
+        $this->as($this->tokens[0])->postJson('/api/training/jump/upgrade', ['key' => (string) Str::uuid()])->assertOk();
+        $this->assertSame(2000 - 900 - 500 - 40, $p->refresh()->coins_cached);
+
+        $this->admin('GET', "/api/admin/players/{$p->id}")->assertOk()->assertJsonPath('training.jump', 1)->assertJsonPath('equipment.legs', 'turbo_shoes');
+        $this->admin('POST', "/api/admin/players/{$p->id}/reset-build")->assertOk();
+        $this->assertSame(2000, $p->refresh()->coins_cached);
+        $this->admin('GET', "/api/admin/players/{$p->id}")->assertJsonPath('training.jump', 0)->assertJsonPath('inventory', []);
+    }
+
+    public function test_fun_race_signup_start_and_results_do_not_touch_the_event(): void
+    {
+        [$a, $b] = $this->players;
+        $this->as($this->tokens[0])->postJson('/api/fun-race', ['join' => true])->assertStatus(409); // nothing open
+        $this->admin('POST', '/api/admin/fun-race/open', ['levelId' => 'stall'])->assertOk()->assertJsonPath('fun.status', 'signup');
+        $this->admin('POST', '/api/admin/fun-race/open')->assertStatus(409); // only one at a time
+        $this->admin('POST', '/api/admin/fun-race/start')->assertStatus(409); // nobody joined
+        $this->getJson('/api/event')->assertJsonPath('funRace.status', 'signup');
+
+        $this->as($this->tokens[0])->postJson('/api/fun-race', ['join' => true])->assertOk()->assertJsonPath('fun.joined', true);
+        $this->as($this->tokens[1])->postJson('/api/fun-race', ['join' => true])->assertOk()->assertJsonPath('fun.count', 2);
+        $this->as($this->tokens[1])->postJson('/api/fun-race', ['join' => false])->assertOk()->assertJsonPath('fun.joined', false);
+        $this->as($this->tokens[1])->postJson('/api/fun-race', ['join' => true])->assertOk();
+
+        Http::fake(['*/internal/races*' => Http::response(['created' => true])]);
+        $this->admin('POST', '/api/admin/fun-race/start')->assertOk()->assertJsonPath('fun.status', 'running');
+        Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/internal/races') && $r['levelId'] === 'stall' && count($r['entries']) === 2);
+        $race = Race::query()->where('kind', Race::FUN)->firstOrFail();
+
+        // Participants get a player ticket, others watch; the event's own race is untouched.
+        $this->as($this->tokens[0])->getJson('/api/race/current')->assertJsonPath('participant', true)->assertJsonPath('race.id', $race->gameId());
+        $this->as($this->tokens[2])->getJson('/api/race/current')->assertJsonPath('participant', false);
+        $this->assertSame(Event::QUIZ, $this->event()->state);
+
+        $standings = [
+            ['id' => "p{$b->id}", 'rank' => 1, 'status' => 'finished', 'finishMs' => 30000, 'checkpoint' => 3, 'progress' => 100, 'deaths' => 0, 'hitsDealt' => 0, 'hitsTaken' => 0],
+            ['id' => "p{$a->id}", 'rank' => 2, 'status' => 'finished', 'finishMs' => 31000, 'checkpoint' => 3, 'progress' => 100, 'deaths' => 1, 'hitsDealt' => 0, 'hitsTaken' => 0],
+        ];
+        $this->flushHeaders();
+        $this->withHeader('Authorization', 'Bearer test-secret')->postJson("/api/internal/races/{$race->gameId()}/results", ['standings' => $standings])->assertOk();
+        $this->assertSame(2, RaceResult::query()->where('race_id', $race->id)->count());
+        $this->assertSame(Event::QUIZ, $this->event()->state);
+        $this->admin('GET', '/api/admin/overview')->assertJsonPath('fun', null)->assertJsonPath('lastFun.results.0.playerId', $b->id);
+        // A new one can be opened right away.
+        $this->admin('POST', '/api/admin/fun-race/open')->assertOk();
+        $this->admin('POST', '/api/admin/fun-race/cancel')->assertOk()->assertJsonPath('fun', null);
+    }
+}

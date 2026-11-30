@@ -32,6 +32,8 @@ export interface EventInfo {
   racePlannedAt: string | null;
   serverTime: string;
   rounds: Array<{ index: number; opensAt: string | null; open: boolean }>;
+  /** Open fun race (public part), see FunRaceBanner. */
+  funRace: { status: string; levelId: string; count: number } | null;
 }
 
 export interface Me {
