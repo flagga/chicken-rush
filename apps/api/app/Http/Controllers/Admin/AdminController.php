@@ -207,6 +207,7 @@ class AdminController
             'restart' => $this->races->restart(),
             'back-to-lobby' => $this->races->backToLobby(),
             'publish' => $this->races->publish(),
+            'discard' => $this->races->discard(),
         };
         AuditLog::record('admin', "race_{$action}", 'race', $d);
 

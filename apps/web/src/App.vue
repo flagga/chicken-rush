@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
+import { api } from './api';
 import { session } from './session';
 import { music, setSound, sound } from './audio';
 import FunRaceBanner from './components/FunRaceBanner.vue';
@@ -10,6 +11,20 @@ import StallBar from './components/StallBar.vue';
 import { hush } from './story/say';
 
 const route = useRoute();
+const router = useRouter();
+
+/**
+ * When the great race runs, every participant is taken into it from whatever place they are at (not only from the
+ * start line), so nobody misses the start.
+ */
+watch(
+  () => [session.event?.state, route.path] as const,
+  async ([state, path]) => {
+    if (state !== 'racing' || !session.me || path.startsWith('/rennen') || path.startsWith('/admin') || path.startsWith('/dev')) return;
+    const current = await api<{ race: { status: string } | null; participant?: boolean }>('/race/current').catch(() => null);
+    if (current?.race?.status === 'running' && current.participant) await router.push('/rennen');
+  },
+);
 // Menu music on the pages; the game scenes switch to the music of the world they show.
 watch(
   () => route.path,

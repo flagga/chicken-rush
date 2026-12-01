@@ -168,6 +168,8 @@ export const GameConfigSchema = z
       introSeconds: seconds,
       /** After the admin start: how long the server waits for all participants to connect before the intro. */
       joinWindowSeconds: seconds,
+      /** The race only ends for lack of players after nobody still racing was connected this long (reloads, network hiccups). */
+      abandonGraceSeconds: z.number().min(0).default(30),
     }),
     equipment: z.array(EquipmentItem).min(1),
     /** Max units of one special item a player may own (only a sanity limit; the budget is the real limit). */

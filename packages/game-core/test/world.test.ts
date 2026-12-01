@@ -179,6 +179,24 @@ describe('race world', () => {
     expect(b.combat.hitsTaken).toBe(0);
   });
 
+  it('survives everyone dropping out for a while (reloads, network hiccups) and only ends after the grace period', () => {
+    const w = world([{ id: 'a' }, { id: 'b' }]);
+    startRace(w);
+    const grace = Math.round(config.race.abandonGraceSeconds * TICK);
+    expect(grace).toBeGreaterThan(0);
+    for (const p of w.players) p.connected = false;
+    run(w, grace - 2);
+    expect(w.phase).toBe('running');
+    // One comes back: the clock starts again from zero when everyone is gone the next time.
+    player(w, 'a').connected = true;
+    run(w, 5);
+    player(w, 'a').connected = false;
+    run(w, grace - 2);
+    expect(w.phase).toBe('running');
+    run(w, 5);
+    expect(w.phase).toBe('finished');
+  });
+
   it('ends at the time limit and ranks non-finishers as DNF by validated progress', () => {
     const w = world([{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
     startRace(w);

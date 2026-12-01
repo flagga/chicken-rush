@@ -52,7 +52,7 @@ Route::prefix('admin')->group(function () {
         Route::put('/schedule', [AdminController::class, 'schedule']);
         Route::post('/event/reset', [AdminController::class, 'resetEvent']);
         Route::post('/event/{action}', [AdminController::class, 'transition'])->whereIn('action', ['open', 'start-quiz', 'open-lobby', 'pause', 'resume']);
-        Route::post('/race/{action}', [AdminController::class, 'race'])->whereIn('action', ['start', 'abort', 'restart', 'back-to-lobby', 'publish']);
+        Route::post('/race/{action}', [AdminController::class, 'race'])->whereIn('action', ['start', 'abort', 'restart', 'back-to-lobby', 'publish', 'discard']);
         Route::get('/race/ticket', [AdminController::class, 'raceTicket']);
         Route::put('/rounds/{index}', [AdminController::class, 'roundOverride'])->whereNumber('index');
         Route::post('/players', [AdminController::class, 'importPlayers']);

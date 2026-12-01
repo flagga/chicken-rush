@@ -26,6 +26,7 @@ beforeAll(async () => {
   await new Promise<void>((r) => fake.listen(0, '127.0.0.1', r));
   const loaded = loadGameConfig();
   loaded.config.race.introSeconds = 0; // keep the test short
+  loaded.config.race.abandonGraceSeconds = 0;
   server = createGameServer({ loaded, ticketSecret: SECRET, apiInternalUrl: `http://127.0.0.1:${(fake.address() as AddressInfo).port}/api/internal` });
   await server.gameServer.listen(0, '127.0.0.1');
   base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`;

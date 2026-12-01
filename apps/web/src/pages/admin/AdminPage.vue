@@ -184,6 +184,7 @@ const confirmRun = (text: string, fn: () => Promise<Overview>, ok?: string) => c
             <span class="text-sm text-red-700">Letzter Start fehlgeschlagen: {{ data.race.abortReason }}</span>
           </template>
           <button v-if="data.event.state === 'finished'" class="rounded bg-amber-500 px-3 py-1 text-white" @click="confirmRun('Ergebnis jetzt für alle veröffentlichen?', post('/admin/race/publish'), 'Ergebnis veröffentlicht.')">Ergebnis veröffentlichen</button>
+          <button v-if="data.event.state === 'finished'" class="rounded border border-red-600 px-3 py-1 text-sm text-red-700" @click="confirmRun('Dieses Ergebnis verwerfen? Danach kannst du das Rennen mit gleicher Ausrüstung neu starten oder zurück zur Lobby gehen.', post('/admin/race/discard'), 'Ergebnis verworfen.')">Ergebnis verwerfen</button>
           <span v-if="data.event.state === 'published'" class="text-sm text-green-700">Ergebnis ist veröffentlicht.</span>
         </div>
         <table v-if="data.race?.results.length" class="mt-3 text-sm tabular-nums">

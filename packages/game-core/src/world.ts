@@ -108,6 +108,8 @@ export interface RaceWorld {
   nextEntityId: number;
   /** Accumulated since the consumer last cleared it (snapshot / commentary feed). */
   events: RaceEvent[];
+  /** Tick since which no chicken still racing has been connected (null while someone is). */
+  abandonedSince: number | null;
 }
 
 export interface PlayerEntry {
@@ -126,7 +128,7 @@ const MAX_SEPARATION_PUSH = 1.5;
 const PROJECTILE_SIZE = 12;
 
 export function createWorld(config: GameConfig, level: CompiledLevel): RaceWorld {
-  return { config, level, tick: 0, phase: 'lobby', startTick: null, endTick: null, players: [], projectiles: [], nextEntityId: 1, events: [] };
+  return { config, level, tick: 0, phase: 'lobby', startTick: null, endTick: null, players: [], projectiles: [], nextEntityId: 1, events: [], abandonedSince: null };
 }
 
 function freshCombat(helmetCharges: number): CombatState {
@@ -425,8 +427,13 @@ function updateProjectiles(world: RaceWorld, dt: number): void {
 function checkRaceEnd(world: RaceWorld, nextTick: number): void {
   const limit = world.startTick! + Math.round(world.config.race.timeLimitSeconds * world.config.physics.tickRate);
   const unfinished = world.players.filter((p) => p.state.status !== 'finished');
-  // Ends when everyone finished, nobody who could still finish is connected, or the time limit is hit.
-  if (unfinished.length === 0 || unfinished.every((p) => !p.connected) || nextTick >= limit) {
+  // Nobody still racing connected: only ends after a grace period, so a reload, a network hiccup or players still on
+  // their way into the race do not end it for everyone.
+  if (unfinished.length > 0 && unfinished.every((p) => !p.connected)) world.abandonedSince ??= nextTick;
+  else world.abandonedSince = null;
+  const abandoned = world.abandonedSince !== null && nextTick - world.abandonedSince >= Math.round(world.config.race.abandonGraceSeconds * world.config.physics.tickRate);
+  // Ends when everyone finished, nobody who could still finish was connected for the grace period, or the time limit is hit.
+  if (unfinished.length === 0 || abandoned || nextTick >= limit) {
     world.phase = 'finished';
     world.endTick = nextTick;
     world.events.push({ type: 'raceEnd' });

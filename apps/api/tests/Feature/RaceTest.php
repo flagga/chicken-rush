@@ -126,6 +126,33 @@ class RaceTest extends GameTestCase
         $this->assertTrue(json_decode(base64_decode(strtr(explode('.', $other['ticket'])[0], '-_', '+/')), true)['spectator']);
     }
 
+    public function test_a_finished_race_can_be_discarded_and_restarted_with_the_same_builds(): void
+    {
+        $this->openLobbyAndReady([0, 1]);
+        $this->fakeGameServer();
+        $this->admin('POST', '/api/admin/race/start')->assertOk();
+        [$a, $b] = $this->players;
+        $standings = [
+            ['id' => "p{$a->id}", 'rank' => 1, 'status' => 'dnf', 'finishMs' => null, 'checkpoint' => 0, 'progress' => 0, 'deaths' => 0, 'hitsDealt' => 0, 'hitsTaken' => 0],
+            ['id' => "p{$b->id}", 'rank' => 2, 'status' => 'dnf', 'finishMs' => null, 'checkpoint' => 0, 'progress' => 0, 'deaths' => 0, 'hitsDealt' => 0, 'hitsTaken' => 0],
+        ];
+        $this->flushHeaders();
+        $this->withHeader('Authorization', 'Bearer test-secret')->postJson('/api/internal/races/race-1/results', ['standings' => $standings])->assertOk();
+        $this->assertSame(Event::FINISHED, $this->event()->state);
+
+        $this->admin('POST', '/api/admin/race/discard')->assertOk();
+        $this->assertSame(Event::RACING, $this->event()->state);
+        $this->assertSame(Race::ABORTED, Race::query()->find(1)->status);
+        // Discarding twice or publishing the discarded result is not possible.
+        $this->admin('POST', '/api/admin/race/discard')->assertStatus(409);
+        $this->admin('POST', '/api/admin/race/publish')->assertStatus(409);
+
+        $this->admin('POST', '/api/admin/race/restart')->assertOk();
+        $fresh = Race::query()->latest('id')->first();
+        $this->assertSame(1, $fresh->restart_of);
+        $this->assertSame(2, $fresh->entries()->count());
+    }
+
     public function test_results_are_ingested_once_and_published_by_the_admin(): void
     {
         $this->openLobbyAndReady([0, 1]);

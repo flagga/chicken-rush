@@ -365,6 +365,11 @@
         "joinWindowSeconds": {
           "type": "number",
           "minimum": 0
+        },
+        "abandonGraceSeconds": {
+          "default": 30,
+          "type": "number",
+          "minimum": 0
         }
       },
       "required": [

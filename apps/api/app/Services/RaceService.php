@@ -262,6 +262,23 @@ final class RaceService
         $this->events->current()->update(['state' => Event::LOBBY]);
     }
 
+    /**
+     * Throw away a finished but not yet published race (e.g. it ended because nobody could connect): it counts as
+     * aborted, so the admin can restart it with the same builds or go back to the lobby. The results are ignored.
+     */
+    public function discard(): void
+    {
+        DB::transaction(function () {
+            $event = $this->events->current()->refresh();
+            $race = $this->activeRace();
+            if ($event->state !== Event::FINISHED || ! $race || $race->status !== Race::FINISHED) {
+                throw new GameConflict('Verwerfen geht nur bei einem beendeten, noch nicht veröffentlichten Rennen.');
+            }
+            $race->update(['status' => Race::ABORTED, 'abort_reason' => 'Ergebnis verworfen']);
+            $event->update(['state' => Event::RACING]);
+        });
+    }
+
     public function abort(string $reason): void
     {
         $race = $this->activeRace();
